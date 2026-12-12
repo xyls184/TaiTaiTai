@@ -65,12 +65,25 @@ namespace Core.Servicers.Instances
             pressKeyboardLastTime = DateTime.Now;
 
             //  设置键盘钩子
-            Win32API.SetKeyboardHook(keyboardProc);
+            if (hookKeyboardID == IntPtr.Zero)
+            {
+                hookKeyboardID = Win32API.SetKeyboardHook(keyboardProc);
+            }
         }
 
         public void Stop()
         {
             StopTimer();
+            if (hookKeyboardID != IntPtr.Zero)
+            {
+                Win32API.UnhookWindowsHookEx(hookKeyboardID);
+                hookKeyboardID = IntPtr.Zero;
+            }
+            if (mouseHook != IntPtr.Zero)
+            {
+                Win32API.UnhookWindowsHookEx(mouseHook);
+                mouseHook = IntPtr.Zero;
+            }
         }
 
         private void StartTimer()
@@ -110,7 +123,7 @@ namespace Core.Servicers.Instances
 
             if (nCode >= 0)
             {
-                if (wParam == (IntPtr)Win32API.WM_LBUTTONDBLCLK || wParam == (IntPtr)Win32API.WM_WHEEL)
+                if (wParam == (IntPtr)Win32API.WM_LBUTTONUP || wParam == (IntPtr)Win32API.WM_LBUTTONDBLCLK || wParam == (IntPtr)Win32API.WM_WHEEL)
                 {
                     Logger.Info("鼠标唤醒");
 
@@ -278,7 +291,11 @@ namespace Core.Servicers.Instances
                 status = SleepStatus.Wake;
 
                 //  卸载鼠标钩子
-                Win32API.UnhookWindowsHookEx(mouseHook);
+                if (mouseHook != IntPtr.Zero)
+                {
+                    Win32API.UnhookWindowsHookEx(mouseHook);
+                    mouseHook = IntPtr.Zero;
+                }
 
                 //  启动离开检测
                 StartTimer();

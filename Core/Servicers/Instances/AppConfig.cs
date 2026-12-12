@@ -88,6 +88,7 @@ namespace Core.Servicers.Instances
             config.General.IsStartatboot = false;
 
             config.Behavior = new BehaviorModel();
+            config.Focus = new FocusConfigModel();
         }
 
         public ConfigModel GetConfig()

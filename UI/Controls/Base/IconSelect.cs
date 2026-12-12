@@ -88,7 +88,7 @@ namespace UI.Controls.Base
 
             if (nCode >= 0)
             {
-                if (wParam == (IntPtr)Win32API.WM_LBUTTONDBLCLK || wParam == (IntPtr)Win32API.WM_WHEEL)
+                if (wParam == (IntPtr)Win32API.WM_LBUTTONUP || wParam == (IntPtr)Win32API.WM_WHEEL)
                 {
                     if (!IsFirstClick)
                     {

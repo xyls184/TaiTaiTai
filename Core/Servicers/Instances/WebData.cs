@@ -314,7 +314,16 @@ namespace Core.Servicers.Instances
                     Duration = s.Duration,
                 }).ToList();
 
-                var result = JsonConvert.DeserializeObject<List<WebSiteModel>>(JsonConvert.SerializeObject(list));
+                var result = list.Select(s => new WebSiteModel
+                {
+                    Alias = s.Alias,
+                    Title = s.Title,
+                    Domain = s.Domain,
+                    CategoryID = s.CategoryID,
+                    IconFile = s.IconFile,
+                    ID = s.ID,
+                    Duration = s.Duration,
+                }).ToList();
                 return result;
             }
         }
@@ -750,12 +759,14 @@ namespace Core.Servicers.Instances
         public void Clear(DateTime start_, DateTime end_)
         {
             end_ = new DateTime(end_.Year, end_.Month, DateTime.DaysInMonth(end_.Year, end_.Month));
+            string startStr = start_.Date.ToString("yyyy-MM-01 00:00:00");
+            string endStr = end_.Date.ToString("yyyy-MM-dd 23:59:59");
 
-            using (var db = _database.GetReaderContext())
+            using (var db = _database.GetWriterContext())
             {
                 //db.Database.ExecuteSqlCommand("update WebSiteModels set Duration=0");
 
-                db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels  where LogTime>='" + start_.Date.ToString("yyyy-MM-01 00:00:00") + "' and LogTime<= '" + end_.Date.ToString("yyyy-MM-dd 23:59:59") + "'");
+                db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels where LogTime >= {0} and LogTime <= {1}", startStr, endStr);
             }
         }
 
@@ -810,10 +821,10 @@ namespace Core.Servicers.Instances
 
         public void Clear(int siteId_)
         {
-            using (var db = _database.GetReaderContext())
+            using (var db = _database.GetWriterContext())
             {
-                db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels  where SiteId = " + siteId_);
-                db.Database.ExecuteSqlCommand("update WebSiteModels set Duration = 0  where ID = " + siteId_);
+                db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels where SiteId = {0}", siteId_);
+                db.Database.ExecuteSqlCommand("update WebSiteModels set Duration = 0 where ID = {0}", siteId_);
             }
         }
 

@@ -362,3 +362,22 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 .vscode/settings.json
+
+# JetBrains Rider / CLion
+.idea/
+
+# NuGet restore folder
+/packages/
+
+# Tai runtime data, databases, icons, and logs (anchored so Core/Models/Data/ is never ignored)
+/Data/
+/AppIcons/
+/WebFavicons/
+/Log/
+*.db
+*.db-wal
+*.db-shm
+*.db.version
+*.handle.backup
+AppConfig.json
+

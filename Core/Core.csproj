@@ -178,11 +178,15 @@
     <Compile Include="Models\Config\ConfigAttribute.cs" />
     <Compile Include="Models\Config\ConfigModel.cs" />
     <Compile Include="Models\Config\BehaviorModel.cs" />
+    <Compile Include="Models\Config\FocusConfigModel.cs" />
     <Compile Include="Models\Config\GeneralModel.cs" />
     <Compile Include="Models\Config\Link\LinkModel.cs" />
     <Compile Include="Models\Data\CommonDataModel.cs" />
+    <Compile Include="Models\Data\FocusAnalysisModels.cs" />
     <Compile Include="Models\Data\HoursDataModel.cs" />
+    <Compile Include="Models\Db\FocusSessionModel.cs" />
     <Compile Include="Models\Db\WebBrowseLogModel.cs" />
+    <Compile Include="Models\Db\WebFocusSessionModel.cs" />
     <Compile Include="Models\Db\WebSiteCategoryModel.cs" />
     <Compile Include="Models\Db\WebSiteModel.cs" />
     <Compile Include="Models\Db\WebUrlModel.cs" />
@@ -200,6 +204,7 @@
     <Compile Include="Librarys\Logger.cs" />
     <Compile Include="Servicers\Instances\Database.cs" />
     <Compile Include="Servicers\Instances\DateTimeObserver.cs" />
+    <Compile Include="Servicers\Instances\FocusData.cs" />
     <Compile Include="Servicers\Instances\Main.cs" />
     <Compile Include="Servicers\Instances\AppObserver.cs" />
     <Compile Include="Librarys\SiteCache.cs" />
@@ -216,6 +221,7 @@
     <Compile Include="Servicers\Interfaces\IData.cs" />
     <Compile Include="Servicers\Interfaces\IDatabase.cs" />
     <Compile Include="Servicers\Interfaces\IDateTimeObserver.cs" />
+    <Compile Include="Servicers\Interfaces\IFocusData.cs" />
     <Compile Include="Servicers\Interfaces\IMain.cs" />
     <Compile Include="Servicers\Interfaces\IAppObserver.cs" />
     <Compile Include="Servicers\Interfaces\ISleepdiscover.cs" />

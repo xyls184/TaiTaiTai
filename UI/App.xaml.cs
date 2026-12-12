@@ -100,6 +100,7 @@ namespace UI
             services.AddSingleton<IMain, Main>();
             services.AddSingleton<IData, Data>();
             services.AddSingleton<IWebData, WebData>();
+            services.AddSingleton<IFocusData, FocusData>();
             services.AddSingleton<ISleepdiscover, Sleepdiscover>();
             services.AddSingleton<IAppConfig, AppConfig>();
             services.AddSingleton<IDateTimeObserver, DateTimeObserver>();
@@ -151,6 +152,9 @@ namespace UI
             //  网站详情
             services.AddTransient<WebSiteDetailPage>();
             services.AddTransient<WebSiteDetailPageVM>();
+            //  专注
+            services.AddTransient<FocusPage>();
+            services.AddTransient<FocusPageVM>();
         }
 
         private void OnStartup(object sender, StartupEventArgs e)
@@ -159,6 +163,7 @@ namespace UI
             if (IsRuned())
             {
                 Shutdown();
+                return;
             }
 
             var main = serviceProvider.GetService<IMainServicer>();

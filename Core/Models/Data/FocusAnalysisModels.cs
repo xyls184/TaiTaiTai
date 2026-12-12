@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Core.Models.Data
+{
+    public enum FocusEndReason
+    {
+        Switch = 0,
+        Sleep = 1,
+        Exit = 2
+    }
+
+    public class FocusQueryOptions
+    {
+        public int TopX { get; set; } = 3;
+        public int RankMode { get; set; } = 0; // 0 = TotalDuration, 1 = MaxStreak
+        public int HyperfocusMinutes { get; set; } = 90;
+        public int MergeGapSeconds { get; set; } = 5;
+        public bool FilterInternalPages { get; set; } = true;
+        public List<string> PinnedKeys { get; set; } = new List<string>();
+        public List<string> IgnoredKeys { get; set; } = new List<string>();
+    }
+
+    public class FocusSelectableItem
+    {
+        public string ItemKey { get; set; }
+        public string DisplayName { get; set; }
+        public string SubLabel { get; set; }
+        public bool IsWeb { get; set; }
+        public string IconFile { get; set; }
+        public bool IsPinned { get; set; }
+        public bool IsIgnored { get; set; }
+        public int DaySeconds { get; set; }
+        public int HistorySeconds { get; set; }
+    }
+
+    public class FocusLaneInfo
+    {
+        public int LaneIndex { get; set; }
+        public string ItemKey { get; set; }
+        public string DisplayName { get; set; }
+        public bool IsOther { get; set; }
+        public bool IsWeb { get; set; }
+        public bool IsPinned { get; set; }
+        public string ColorHex { get; set; }
+        public int TotalSeconds { get; set; }
+        public int MaxStreakSeconds { get; set; }
+        public int SessionCount { get; set; }
+    }
+
+    public class FocusTimelineSegment
+    {
+        public string ItemKey { get; set; }
+        public string DisplayName { get; set; }
+        public bool IsWeb { get; set; }
+        public int LaneIndex { get; set; }
+        public DateTime StartTime { get; set; }
+        public DateTime EndTime { get; set; }
+        public int DurationSeconds { get; set; }
+        public bool IsHyperfocus { get; set; }
+        public string ColorHex { get; set; }
+    }
+
+    public class FocusItemStat
+    {
+        public string ItemKey { get; set; }
+        public string DisplayName { get; set; }
+        public string SubLabel { get; set; }
+        public bool IsWeb { get; set; }
+        public string IconFile { get; set; }
+        public int TotalSeconds { get; set; }
+        public int MaxStreakSeconds { get; set; }
+        public int MedianSeconds { get; set; }
+        public int SessionCount { get; set; }
+        public bool IsPinned { get; set; }
+    }
+
+    public class FocusPingPongStat
+    {
+        public string ItemAKey { get; set; }
+        public string ItemAName { get; set; }
+        public string ItemBKey { get; set; }
+        public string ItemBName { get; set; }
+        public int RoundTrips { get; set; }
+        public int TotalSwitches { get; set; }
+        public int TotalSeconds { get; set; }
+    }
+
+    public class FocusHyperfocusEvent
+    {
+        public string ItemKey { get; set; }
+        public string DisplayName { get; set; }
+        public DateTime StartTime { get; set; }
+        public DateTime EndTime { get; set; }
+        public int DurationSeconds { get; set; }
+    }
+
+    public class FocusDayReport
+    {
+        public DateTime Date { get; set; }
+        public bool HasData { get; set; }
+        public DateTime WindowStart { get; set; }
+        public DateTime WindowEnd { get; set; }
+
+        public List<FocusLaneInfo> Lanes { get; set; } = new List<FocusLaneInfo>();
+        public List<FocusTimelineSegment> Segments { get; set; } = new List<FocusTimelineSegment>();
+
+        public int TotalActiveSeconds { get; set; }
+        public int MaxStreakSeconds { get; set; }
+        public string MaxStreakItemName { get; set; } = "--";
+        public string MaxStreakRangeText { get; set; } = "--";
+
+        public int MedianSessionSeconds { get; set; }
+        public int P90SessionSeconds { get; set; }
+        public int TotalSessionCount { get; set; }
+
+        public int FragUnder30sCount { get; set; }
+        public int Frag30sTo3mCount { get; set; }
+        public int Frag3mTo25mCount { get; set; }
+        public int FragOver25mCount { get; set; }
+
+        public int TotalSwitches { get; set; }
+        public double AvgSwitchesPerActiveHour { get; set; }
+        public int[] HourlySwitches { get; set; } = new int[24];
+        public double[] HourlyAvgSessionSeconds { get; set; } = new double[24];
+
+        public List<FocusHyperfocusEvent> HyperfocusEvents { get; set; } = new List<FocusHyperfocusEvent>();
+        public List<FocusPingPongStat> PingPongStats { get; set; } = new List<FocusPingPongStat>();
+        public List<FocusItemStat> ItemStats { get; set; } = new List<FocusItemStat>();
+        public List<FocusSelectableItem> AvailableItems { get; set; } = new List<FocusSelectableItem>();
+
+        public int LateNightActiveSeconds { get; set; }
+        public int LateNightMaxStreakSeconds { get; set; }
+
+        public int WebRabbitHoleCount { get; set; }
+        public int WebMaxDistinctDomainsIn15Min { get; set; }
+    }
+}

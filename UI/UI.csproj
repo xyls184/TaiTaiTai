@@ -165,6 +165,7 @@
     <Compile Include="Controls\DatePickerBar\DatePickerBarItem.cs" />
     <Compile Include="Controls\DatePickerBar\DatePickerShowType.cs" />
     <Compile Include="Controls\Expander\Expander.cs" />
+    <Compile Include="Controls\Focus\FocusSwimlaneChart.cs" />
     <Compile Include="Controls\Input\InputBox.cs" />
     <Compile Include="Controls\List\BaseList.cs" />
     <Compile Include="Controls\List\BaseListItem.cs" />
@@ -198,6 +199,7 @@
     <Compile Include="Models\ContextMenuItemModel.cs" />
     <Compile Include="Models\DataPageModel.cs" />
     <Compile Include="Models\DetailPageModel.cs" />
+    <Compile Include="Models\FocusPageModel.cs" />
     <Compile Include="Models\IndexPageModel.cs" />
     <Compile Include="Models\MainWindowModel.cs" />
     <Compile Include="Models\ModelBase.cs" />
@@ -226,6 +228,7 @@
     <Compile Include="ViewModels\ChartPageVM.cs" />
     <Compile Include="ViewModels\DataPageVM.cs" />
     <Compile Include="ViewModels\DetailPageVM.cs" />
+    <Compile Include="ViewModels\FocusPageVM.cs" />
     <Compile Include="ViewModels\IndexPageVM.cs" />
     <Compile Include="ViewModels\MainViewModel.cs" />
     <Compile Include="ViewModels\SettingPageVM.cs" />
@@ -247,6 +250,9 @@
     </Compile>
     <Compile Include="Views\DetailPage.xaml.cs">
       <DependentUpon>DetailPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\FocusPage.xaml.cs">
+      <DependentUpon>FocusPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\IndexPage.xaml.cs">
       <DependentUpon>IndexPage.xaml</DependentUpon>
@@ -463,6 +469,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\DetailPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\FocusPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

@@ -3,6 +3,7 @@ using Core.Librarys;
 using Core.Models.AppObserver;
 using Core.Servicers.Interfaces;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -27,6 +28,7 @@ namespace Core.Servicers.Instances
         public static extern bool QueryFullProcessImageName([In] IntPtr hProcess, [In] int dwFlags, [Out] StringBuilder lpExeName, ref int lpdwSize);
         public const int PROCESS_QUERY_INFORMATION = 0x0400;
         public const int PROCESS_VM_READ = 0x0010;
+        public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
         [DllImport("psapi.dll", SetLastError = true)]
         public static extern uint GetModuleBaseName(IntPtr hProcess, IntPtr hModule, [Out] StringBuilder lpBaseName, ref uint nSize);
@@ -66,12 +68,12 @@ namespace Core.Servicers.Instances
         public static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
         #endregion
 
-        private Dictionary<string, AppInfo> _apps;
+        private ConcurrentDictionary<string, AppInfo> _apps;
         private int _outTime = 5000;
         //private string _windowsVersionName;
         public AppManager()
         {
-            _apps = new Dictionary<string, AppInfo>();
+            _apps = new ConcurrentDictionary<string, AppInfo>();
             //_windowsVersionName = SystemCommon.GetWindowsVersionName();
         }
 
@@ -93,9 +95,9 @@ namespace Core.Servicers.Instances
                 {
                     return AppInfo.Empty;
                 }
-                else if (_apps.ContainsKey(processName))
+                else if (_apps.TryGetValue(processName, out AppInfo cachedApp))
                 {
-                    return _apps[processName];
+                    return cachedApp;
                 }
                 else if (processName == "ApplicationFrameHost")
                 {
@@ -157,9 +159,9 @@ namespace Core.Servicers.Instances
 
                 appType = IsSystemComponent(processName, hwnd_) ? AppType.SystemComponent : AppType.Win32;
                 app = new AppInfo(hwnd_, processId, processName, description, executablePath, appType);
-                if (processName != "explorer" && !_apps.ContainsKey(processName))
+                if (processName != "explorer")
                 {
-                    _apps.Add(processName, app);
+                    _apps.TryAdd(processName, app);
                 }
                 return app;
             }
@@ -179,14 +181,30 @@ namespace Core.Servicers.Instances
         private string GetAppExecutablePath(int processId_)
         {
             IntPtr processHandle = IntPtr.Zero;
-            processHandle = OpenProcess(0x001F0FFF, false, processId_);
             string executablePath = string.Empty;
-            if (processHandle != IntPtr.Zero)
+            try
             {
-                int MaxPathLength = 4096;
-                var buffer = new StringBuilder(MaxPathLength);
-                QueryFullProcessImageName(processHandle, 0, buffer, ref MaxPathLength);
-                executablePath = buffer.ToString();
+                processHandle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, processId_);
+                if (processHandle == IntPtr.Zero)
+                {
+                    processHandle = OpenProcess((uint)PROCESS_QUERY_INFORMATION, false, processId_);
+                }
+                if (processHandle != IntPtr.Zero)
+                {
+                    int MaxPathLength = 4096;
+                    var buffer = new StringBuilder(MaxPathLength);
+                    if (QueryFullProcessImageName(processHandle, 0, buffer, ref MaxPathLength))
+                    {
+                        executablePath = buffer.ToString();
+                    }
+                }
+            }
+            finally
+            {
+                if (processHandle != IntPtr.Zero)
+                {
+                    CloseHandle(processHandle);
+                }
             }
             return executablePath;
         }
@@ -204,27 +222,45 @@ namespace Core.Servicers.Instances
             windowinfo.childpid = windowinfo.ownerpid;
 
             IntPtr pWindowinfo = Marshal.AllocHGlobal(Marshal.SizeOf(windowinfo));
-
-            Marshal.StructureToPtr(windowinfo, pWindowinfo, false);
-
-            Win32API.EnumWindowProc lpEnumFunc = new Win32API.EnumWindowProc(EnumChildWindowsCallback);
-            Win32API.EnumChildWindows(hWnd_, lpEnumFunc, pWindowinfo);
-
-            windowinfo = (WINDOWINFO)Marshal.PtrToStructure(pWindowinfo, typeof(WINDOWINFO));
-            if (windowinfo.childpid == windowinfo.ownerpid)
+            IntPtr proc = IntPtr.Zero;
+            try
             {
+                Marshal.StructureToPtr(windowinfo, pWindowinfo, false);
+
+                Win32API.EnumWindowProc lpEnumFunc = new Win32API.EnumWindowProc(EnumChildWindowsCallback);
+                Win32API.EnumChildWindows(hWnd_, lpEnumFunc, pWindowinfo);
+
+                windowinfo = (WINDOWINFO)Marshal.PtrToStructure(pWindowinfo, typeof(WINDOWINFO));
+                if (windowinfo.childpid == windowinfo.ownerpid)
+                {
+                    return null;
+                }
+                proc = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, false, (int)windowinfo.childpid);
+                if (proc == IntPtr.Zero)
+                {
+                    proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, (int)windowinfo.childpid);
+                }
+                if (proc == IntPtr.Zero) return null;
+
+                int capacity = 2000;
+                StringBuilder sb = new StringBuilder(capacity);
+                if (QueryFullProcessImageName(proc, 0, sb, ref capacity))
+                {
+                    return sb.ToString(0, capacity);
+                }
                 return null;
             }
-            IntPtr proc;
-            if ((proc = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, false, (int)windowinfo.childpid)) == IntPtr.Zero) return null;
-
-            int capacity = 2000;
-            StringBuilder sb = new StringBuilder(capacity);
-            QueryFullProcessImageName(proc, 0, sb, ref capacity);
-
-            Marshal.FreeHGlobal(pWindowinfo);
-
-            return sb.ToString(0, capacity);
+            finally
+            {
+                if (proc != IntPtr.Zero)
+                {
+                    CloseHandle(proc);
+                }
+                if (pWindowinfo != IntPtr.Zero)
+                {
+                    Marshal.FreeHGlobal(pWindowinfo);
+                }
+            }
         }
         private bool EnumChildWindowsCallback(IntPtr hWnd_, IntPtr lParam_)
         {

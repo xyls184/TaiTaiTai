@@ -27,5 +27,10 @@ namespace Core.Models.Config
         /// </summary>
         public BehaviorModel Behavior { get; set; }
 
+        /// <summary>
+        /// 专注行为分析
+        /// </summary>
+        public FocusConfigModel Focus { get; set; }
+
     }
 }

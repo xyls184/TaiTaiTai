@@ -141,10 +141,10 @@ namespace Core.Servicers.Instances
                     }
                     //  更新时段数据
                     var startDataTime = new DateTime(startTime_.Year, startTime_.Month, startTime_.Day, startTime_.Hour, 0, 0);
-                    var hoursLogs = db.HoursLog.Where(m => m.DataTime >= startDataTime && startDataTime <= endTime && m.AppModelID == app.ID).ToList();
+                    var hoursLogs = db.HoursLog.Where(m => m.DataTime >= startDataTime && m.DataTime <= endTime && m.AppModelID == app.ID).ToList();
                     foreach (var item in durationHoursData)
                     {
-                        var log = hoursLogs.Where(m => startDataTime == item.Key).FirstOrDefault();
+                        var log = hoursLogs.Where(m => m.DataTime == item.Key).FirstOrDefault();
                         if (log == null)
                         {
                             //  没有记录时创建
@@ -317,7 +317,7 @@ namespace Core.Servicers.Instances
         public void Clear(int appID, DateTime month)
         {
 
-            using (var db = _database.GetReaderContext())
+            using (var db = _database.GetWriterContext())
             {
 
                 db.DailyLog.RemoveRange(
@@ -637,12 +637,14 @@ namespace Core.Servicers.Instances
         public void ClearRange(DateTime start, DateTime end)
         {
             end = new DateTime(end.Year, end.Month, DateTime.DaysInMonth(end.Year, end.Month));
+            string startStr = start.Date.ToString("yyyy-MM-01 00:00:00");
+            string endStr = end.Date.ToString("yyyy-MM-dd 23:59:59");
 
-            using (var db = _database.GetReaderContext())
+            using (var db = _database.GetWriterContext())
             {
-                db.Database.ExecuteSqlCommand("delete from DailyLogModels  where Date>='" + start.Date.ToString("yyyy-MM-01 00:00:00") + "' and Date<= '" + end.Date.ToString("yyyy-MM-dd 23:59:59") + "'");
+                db.Database.ExecuteSqlCommand("delete from DailyLogModels where Date >= {0} and Date <= {1}", startStr, endStr);
 
-                db.Database.ExecuteSqlCommand("delete from HoursLogModels  where DataTime>='" + start.Date.ToString("yyyy-MM-01 00:00:00") + "' and DataTime<= '" + end.Date.ToString("yyyy-MM-dd 23:59:59") + "'");
+                db.Database.ExecuteSqlCommand("delete from HoursLogModels where DataTime >= {0} and DataTime <= {1}", startStr, endStr);
             }
         }
 
@@ -799,11 +801,11 @@ namespace Core.Servicers.Instances
 
         public void Clear(int appID_)
         {
-            using (var db = _database.GetReaderContext())
+            using (var db = _database.GetWriterContext())
             {
-                db.Database.ExecuteSqlCommand("delete from DailyLogModels  where AppModelID = " + appID_);
-                db.Database.ExecuteSqlCommand("delete from HoursLogModels  where AppModelID = " + appID_);
-                db.Database.ExecuteSqlCommand("update AppModels set TotalTime = 0  where ID = " + appID_);
+                db.Database.ExecuteSqlCommand("delete from DailyLogModels where AppModelID = {0}", appID_);
+                db.Database.ExecuteSqlCommand("delete from HoursLogModels where AppModelID = {0}", appID_);
+                db.Database.ExecuteSqlCommand("update AppModels set TotalTime = 0 where ID = {0}", appID_);
             }
         }
     }

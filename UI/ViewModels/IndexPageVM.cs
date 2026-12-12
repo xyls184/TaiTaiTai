@@ -67,6 +67,7 @@ namespace UI.ViewModels
         public override void Dispose()
         {
             PropertyChanged -= IndexPageVM_PropertyChanged;
+            inputServicer.OnKeyUpInput -= InputServicer_OnKeyUpInput;
             base.Dispose();
         }
 

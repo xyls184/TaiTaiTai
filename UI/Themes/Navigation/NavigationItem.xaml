@@ -101,10 +101,10 @@
                                     <Storyboard>
                                         <!--<ColorAnimation Duration="0:0:0.3"
                     Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" Storyboard.TargetName="Border" To="{DynamicResource NavSelectedColor}" />-->
-                                        <DoubleAnimation Duration="0:0:0.5"
+                                        <DoubleAnimation Duration="0:0:0.2"
                     Storyboard.TargetProperty="(base:Icon.RenderTransform).Children[0].(TranslateTransform.Y)" Storyboard.TargetName="Icon" To="0" >
                                             <DoubleAnimation.EasingFunction>
-                                                <BackEase EasingMode="EaseIn"/>
+                                                <CubicEase EasingMode="EaseOut"/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
 
@@ -116,10 +116,10 @@
                                     <Storyboard>
                                         <!--<ColorAnimation Duration="0:0:0.3"
                     Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" Storyboard.TargetName="Border" To="#00ffffff" />-->
-                                        <DoubleAnimation Duration="0:0:0.25"
+                                        <DoubleAnimation Duration="0:0:0.2"
                     Storyboard.TargetProperty="(base:Icon.RenderTransform).Children[0].(TranslateTransform.Y)" Storyboard.TargetName="Icon" To="-5" >
                                             <DoubleAnimation.EasingFunction>
-                                                <BackEase EasingMode="EaseOut"/>
+                                                <CubicEase EasingMode="EaseOut"/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
 

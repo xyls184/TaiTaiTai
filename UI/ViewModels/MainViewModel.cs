@@ -20,7 +20,7 @@ namespace UI.ViewModels
         public Command OnSelectedCommand { get; set; }
         public Command GotoPageCommand { get; set; }
 
-        private string[] pages = { nameof(IndexPage), nameof(ChartPage), nameof(DataPage), nameof(CategoryPage) };
+        private string[] pages = { nameof(IndexPage), nameof(ChartPage), nameof(DataPage), nameof(CategoryPage), nameof(FocusPage) };
         public MainViewModel(
             IServiceProvider serviceProvider,
             IAppConfig appConfig,
@@ -118,6 +118,14 @@ namespace UI.ViewModels
                 ID = 3,
                 Uri = nameof(CategoryPage),
 
+            });
+            Items.Add(new Controls.Navigation.Models.NavigationItemModel()
+            {
+                UnSelectedIcon = Controls.Base.IconTypes.Stopwatch,
+                SelectedIcon = IconTypes.Stopwatch,
+                Title = "专注",
+                ID = 4,
+                Uri = nameof(FocusPage),
             });
         }
 

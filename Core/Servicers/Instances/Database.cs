@@ -14,77 +14,50 @@ namespace Core.Servicers.Instances
 {
     public class Database : IDatabase
     {
-        private TaiDbContext _writerContext;
-        private readonly object _writeLocker = new object();
-        private readonly object _readLocker = new object();
-        private readonly object _closeLocker = new object();
-        private int _outTime = 60;
-        private int _readerNum = 0;
-        private bool _isWriting = false;
-        private bool _isReading = false;
+        private readonly SemaphoreSlim _writeSemaphore = new SemaphoreSlim(1, 1);
+        private Action _currentWriteRelease;
+        private readonly TimeSpan _writeTimeout = TimeSpan.FromSeconds(30);
+
         public TaiDbContext GetReaderContext()
         {
-            lock (_readLocker)
-            {
-                _isReading = true;
-                int duration = 0;
-                while (_isWriting)
-                {
-                    Thread.Sleep(1000);
-                    duration++;
-                    if (duration >= _outTime)
-                    {
-                        break;
-                    }
-                }
-                _writerContext?.Dispose();
-                _readerNum++;
-                var db = new TaiDbContext();
-                db.Database.Connection.StateChange += Connection_StateChange;
-                return db;
-            }
+            return new TaiDbContext();
         }
 
-        private void Connection_StateChange(object sender, System.Data.StateChangeEventArgs e)
-        {
-            if (e.CurrentState == System.Data.ConnectionState.Closed)
-            {
-                _readerNum--;
-                _isReading = _readerNum > 0;
-            }
-        }
-       
         public void CloseReader()
         {
         }
 
         public TaiDbContext GetWriterContext()
         {
-            lock (_writeLocker)
+            if (!_writeSemaphore.Wait(_writeTimeout))
             {
-                int duration = 0;
-                while (_isWriting || _isReading)
+                throw new TimeoutException("Acquire database writer lock timed out.");
+            }
+
+            int released = 0;
+            Action release = () =>
+            {
+                if (Interlocked.Exchange(ref released, 1) == 0)
                 {
-                    Thread.Sleep(1000);
-                    duration++;
-                    if (duration >= _outTime)
-                    {
-                        break;
-                    }
+                    _writeSemaphore.Release();
                 }
-                _isWriting = true;
-                _writerContext = new TaiDbContext();
-                return _writerContext;
+            };
+            _currentWriteRelease = release;
+
+            try
+            {
+                return new TaiDbContext(release);
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _currentWriteRelease, null)?.Invoke();
+                throw;
             }
         }
 
         public void CloseWriter()
         {
-            lock (_closeLocker)
-            {
-                _writerContext?.Dispose();
-                _isWriting = false;
-            }
+            Interlocked.Exchange(ref _currentWriteRelease, null)?.Invoke();
         }
     }
 }

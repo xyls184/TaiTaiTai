@@ -7,6 +7,7 @@ using Core.Librarys.SQLite;
 using Core.Models;
 using Core.Models.Config;
 using Core.Models.Config.Link;
+using Core.Models.Data;
 using Core.Servicers.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,7 @@ namespace Core.Servicers.Instances
         private readonly IAppTimerServicer _appTimer;
         private readonly IWebServer _webServer;
         private readonly IWebData _webData;
+        private readonly IFocusData _focusData;
         //  忽略的进程
         private readonly string[] DefaultIgnoreProcess = new string[] {
             "Tai",
@@ -93,7 +95,8 @@ namespace Core.Servicers.Instances
             IWebFilter webFilter_,
             IAppTimerServicer appTimer_,
             IWebServer webServer_,
-            IWebData webData_)
+            IWebData webData_,
+            IFocusData focusData_)
         {
             this.appObserver = appObserver;
             this.data = data;
@@ -105,6 +108,7 @@ namespace Core.Servicers.Instances
             _appTimer = appTimer_;
             _webServer = webServer_;
             _webData = webData_;
+            _focusData = focusData_;
 
             IgnoreProcessCacheList = new List<string>();
             ConfigIgnoreProcessRegxList = new List<string>();
@@ -168,6 +172,10 @@ namespace Core.Servicers.Instances
             //  初始化过滤器
             _webFilter.Init();
 
+            //  后台清理超期专注流水
+            int retentionDays = config.Focus != null ? config.Focus.RetentionDays : 90;
+            Task.Run(() => _focusData.PruneOldSessions(retentionDays));
+
             //  启动主服务
             Start();
 
@@ -196,7 +204,16 @@ namespace Core.Servicers.Instances
         }
         public void Exit()
         {
-            appObserver?.Stop();
+            try
+            {
+                appObserver?.Stop();
+                _appTimer?.Stop();
+                UpdateAppDuration(_appTimer?.GetAppDuration(), FocusEndReason.Exit);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex.ToString());
+            }
         }
 
         /// <summary>
@@ -255,8 +272,9 @@ namespace Core.Servicers.Instances
                 //  停止服务
                 Stop();
 
-                //  更新时间
-                UpdateAppDuration();
+                //  更新时间并重置连续切换链
+                UpdateAppDuration(_appTimer.GetAppDuration(), FocusEndReason.Sleep);
+                _focusData.ResetActiveChain();
             }
             else
             {
@@ -446,14 +464,14 @@ namespace Core.Servicers.Instances
 
         private void _appTimer_OnAppDurationUpdated(object sender, Event.AppDurationUpdatedEventArgs e)
         {
-            UpdateAppDuration(e);
+            UpdateAppDuration(e, FocusEndReason.Switch);
         }
 
         private void UpdateAppDuration()
         {
-            UpdateAppDuration(_appTimer.GetAppDuration());
+            UpdateAppDuration(_appTimer.GetAppDuration(), FocusEndReason.Switch);
         }
-        private void UpdateAppDuration(AppDurationUpdatedEventArgs e)
+        private void UpdateAppDuration(AppDurationUpdatedEventArgs e, FocusEndReason reason = FocusEndReason.Switch)
         {
             if (e == null) return;
 
@@ -468,6 +486,12 @@ namespace Core.Servicers.Instances
                 {
                     //  更新统计时长
                     data.UpdateAppDuration(app.Process, duration, startTime);
+                    //  记录专注连续停留流水（不保存窗口标题）
+                    var appModel = appData.GetApp(app.Process);
+                    if (appModel != null)
+                    {
+                        _focusData.RecordAppSession(appModel.ID, startTime, e.EndTime, duration, reason);
+                    }
                     //  关联进程更新
                     HandleLinks(app.Process, duration, startTime);
                     OnUpdateTime?.Invoke(this, null);
@@ -501,6 +525,9 @@ namespace Core.Servicers.Instances
 
                 _webData.AddUrlBrowseTime(site, args.Duration, args.ActiveDateTime);
 
+                //  记录网页域名级连续停留流水（仅记录域名，保留 Duration=0 的快速切换信号）
+                Task.Run(() => _focusData.RecordWebSession(args.Url, args.Duration, args.ActiveDateTime));
+
                 //  处理图标
                 Task.Run(async () =>
                 {
@@ -526,7 +553,7 @@ namespace Core.Servicers.Instances
             try
             {
                 AppModel app = appData.GetApp(processName_);
-                if (app != null)
+                if (app != null && app.CategoryID == 0)
                 {
                     var categoryList = categories.GetCategories().Where(c => c.IsDirectoryMath && c.DirectoryList.Count > 0).ToList();
                     CategoryModel mathCategory = null;
@@ -538,8 +565,8 @@ namespace Core.Servicers.Instances
                         }
                         foreach (var item in category.DirectoryList)
                         {
-                            string path = item.Replace("\\", "\\\\");
-                            if (Regex.IsMatch(executablePath_, @"^" + path))
+                            string pattern = "^" + Regex.Escape(item);
+                            if (Regex.IsMatch(executablePath_, pattern, RegexOptions.IgnoreCase))
                             {
                                 mathCategory = category;
                                 Debug.WriteLine("匹配成功：" + category.Name);

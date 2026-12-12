@@ -223,16 +223,13 @@ namespace UI.Controls.Navigation
         public event RoutedEventHandler OnSelected;
         public event RoutedEventHandler OnMouseRightButtonUP;
 
+        private Grid MenuGrid;
         private StackPanel ItemsPanel;
         private Dictionary<int, NavigationItem> ItemsDictionary;
         //  选中标记块
         private Border ActiveBlock;
-        //  动画
-        Storyboard storyboard;
-        //  滚动动画
-        DoubleAnimation scrollAnimation;
-        //  伸缩动画
-        DoubleAnimation stretchAnimation;
+        private TranslateTransform _activeTranslate;
+        private ScaleTransform _activeScale;
 
         public Navigation()
         {
@@ -243,7 +240,7 @@ namespace UI.Controls.Navigation
 
         private void Navigation_Loaded(object sender, RoutedEventArgs e)
         {
-            ScrollToActive();
+            ScrollToActive(0);
         }
 
         #region create animation
@@ -251,32 +248,14 @@ namespace UI.Controls.Navigation
         {
             if (ActiveBlock != null)
             {
+                double centerY = ActiveBlock.Height > 0 ? ActiveBlock.Height / 2.0 : 12.5;
+                _activeTranslate = new TranslateTransform(0, 0);
+                _activeScale = new ScaleTransform(1, 1, 0, centerY);
                 var tfg = new TransformGroup();
-                tfg.Children.Add(new TranslateTransform() { X = 0, Y = 0 });
-                tfg.Children.Add(new ScaleTransform() { ScaleX = 0, ScaleY = 0 });
+                tfg.Children.Add(_activeTranslate);
+                tfg.Children.Add(_activeScale);
                 ActiveBlock.RenderTransform = tfg;
             }
-            storyboard = new Storyboard();
-            scrollAnimation = new DoubleAnimation();
-            stretchAnimation = new DoubleAnimation();
-
-            //  滚动动画
-            scrollAnimation.EasingFunction = new SineEase() { EasingMode = EasingMode.EaseIn };
-            scrollAnimation.Duration = new Duration(TimeSpan.FromSeconds(0.35));
-
-            Storyboard.SetTarget(scrollAnimation, ActiveBlock);
-            Storyboard.SetTargetProperty(scrollAnimation, new PropertyPath("RenderTransform.Children[0].Y"));
-
-            //  伸缩动画
-            stretchAnimation.AutoReverse = true;
-            stretchAnimation.EasingFunction = new SineEase() { EasingMode = EasingMode.EaseIn };
-            stretchAnimation.Duration = new Duration(TimeSpan.FromSeconds(0.35));
-
-            Storyboard.SetTarget(stretchAnimation, ActiveBlock);
-            Storyboard.SetTargetProperty(stretchAnimation, new PropertyPath("RenderTransform.Children[1].ScaleY"));
-
-            storyboard.Children.Add(stretchAnimation);
-            storyboard.Children.Add(scrollAnimation);
         }
         #endregion
 
@@ -314,6 +293,7 @@ namespace UI.Controls.Navigation
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
+            MenuGrid = GetTemplateChild("MenuGrid") as Grid;
             ItemsPanel = GetTemplateChild("ItemsPanel") as StackPanel;
             ActiveBlock = GetTemplateChild("ActiveBlock") as Border;
 
@@ -428,51 +408,54 @@ namespace UI.Controls.Navigation
 
 
         }
-        private void ScrollToActive(double animationDuration = 0.35)
+        private void ScrollToActive(double animationDuration = 0.24)
         {
             //  获取选中项
-            if (SelectedItem == null || ItemsDictionary.Count == 0 || !ItemsDictionary.ContainsKey(SelectedItem.ID))
+            if (SelectedItem == null || ActiveBlock == null || _activeTranslate == null || _activeScale == null || ItemsDictionary.Count == 0 || !ItemsDictionary.ContainsKey(SelectedItem.ID))
             {
                 return;
             }
             var item = ItemsDictionary[SelectedItem.ID];
             item.IsSelected = true;
 
-            scrollAnimation.Duration = new Duration(TimeSpan.FromSeconds(animationDuration));
-            stretchAnimation.Duration = new Duration(TimeSpan.FromSeconds(animationDuration));
-
-
-            //  选中项的坐标
-            Point relativePoint = item.TransformToAncestor(this).Transform(new Point(0, 0));
-
-            //  设定动画方向
-            var activeBlockTTF = (ActiveBlock.RenderTransform as TransformGroup).Children[0] as TranslateTransform;
-            scrollAnimation.To = relativePoint.Y + 8;
-
-            //  伸缩动画
-
-            stretchAnimation.To = 1.6;
-
-            if (relativePoint.Y > activeBlockTTF.Y)
+            Visual ancestor = (Visual)MenuGrid ?? this;
+            if (!ancestor.IsAncestorOf(item))
             {
-                //  向下移动
-                var transformGroup = new TransformGroup();
-                transformGroup.Children.Add(new TranslateTransform(0, activeBlockTTF.Y));
-                transformGroup.Children.Add(new ScaleTransform(1, 1, 0, 200));
-
-                ActiveBlock.RenderTransform = transformGroup;
-            }
-            else
-            {
-                var transformGroup = new TransformGroup();
-                transformGroup.Children.Add(new TranslateTransform(0, activeBlockTTF.Y));
-                transformGroup.Children.Add(new ScaleTransform(1, 1, 0, 0));
-
-                ActiveBlock.RenderTransform = transformGroup;
-
+                return;
             }
 
-            storyboard.Begin();
+            Point relativePoint = item.TransformToAncestor(ancestor).Transform(new Point(0, 0));
+            double itemHeight = item.ActualHeight > 0 ? item.ActualHeight : 60;
+            double blockHeight = ActiveBlock.Height > 0 ? ActiveBlock.Height : 25;
+            double targetY = relativePoint.Y + (itemHeight - blockHeight) / 2.0;
+            _activeScale.CenterY = blockHeight / 2.0;
+
+            if (animationDuration <= 0)
+            {
+                _activeTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                _activeScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                _activeTranslate.Y = targetY;
+                _activeScale.ScaleY = 1.0;
+                return;
+            }
+
+            var slideAnim = new DoubleAnimation
+            {
+                To = targetY,
+                Duration = TimeSpan.FromSeconds(animationDuration),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            var stretchAnim = new DoubleAnimation
+            {
+                From = 1.0,
+                To = 1.32,
+                AutoReverse = true,
+                Duration = TimeSpan.FromSeconds(animationDuration / 2.0),
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            };
+
+            _activeTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
+            _activeScale.BeginAnimation(ScaleTransform.ScaleYProperty, stretchAnim);
         }
     }
 }

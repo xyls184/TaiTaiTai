@@ -1,0 +1,389 @@
+<Page x:Class="UI.Views.FocusPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:base="clr-namespace:UI.Controls.Base"
+      xmlns:select="clr-namespace:UI.Controls.Select"
+      xmlns:charts="clr-namespace:UI.Controls.Charts"
+      xmlns:focus="clr-namespace:UI.Controls.Focus"
+      xmlns:toggle="clr-namespace:UI.Controls.Toggle"
+      xmlns:btn="clr-namespace:UI.Controls.Button"
+      mc:Ignorable="d"
+      d:DesignHeight="820" d:DesignWidth="800"
+      Title="FocusPage"
+      Foreground="{DynamicResource StandardTextBrush}"
+      Background="Transparent">
+    <Page.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="刷新" Command="{Binding RefreshCommand}"/>
+        </ContextMenu>
+    </Page.ContextMenu>
+
+    <StackPanel Margin="20">
+        <!-- 顶部标题与日期栏 -->
+        <Grid Margin="0,5,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="auto"/>
+                <ColumnDefinition Width="auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="专注" FontSize="18" VerticalAlignment="Center"/>
+            <select:DateSelect Grid.Column="1" Margin="18,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding FilterBadgeText}" Foreground="{DynamicResource SubTextBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <btn:Button Content="屏蔽与置顶设置" Padding="12,6" Command="{Binding ToggleFilterPanelCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 泳道快速调控条 -->
+        <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                    <TextBlock Text="泳道数：" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" FontSize="12"/>
+                    <select:Select IsShowIcon="False" Padding="8,4" SelectedItem="{Binding SelectedTopX, Mode=TwoWay}" Options="{Binding TopXOptions}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                    <TextBlock Text="排序：" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" FontSize="12"/>
+                    <select:Select IsShowIcon="False" Padding="8,4" SelectedItem="{Binding SelectedRankMode, Mode=TwoWay}" Options="{Binding RankModeOptions}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                    <TextBlock Text="时间轴：" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" FontSize="12"/>
+                    <select:Select IsShowIcon="False" Padding="8,4" SelectedItem="{Binding SelectedTimeRangeMode, Mode=TwoWay}" Options="{Binding TimeRangeModeOptions}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                    <select:Select IsShowIcon="False" Padding="8,4" SelectedItem="{Binding SelectedHyperfocusThreshold, Mode=TwoWay}" Options="{Binding HyperfocusOptions}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,2" VerticalAlignment="Center">
+                    <toggle:Toggle IsChecked="{Binding FilterInternalPages, Mode=TwoWay}" Text="过滤内部页(about:*)" OnText="开" OffText="关"/>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- 可折叠：屏蔽软件/域名与置顶管理面板 -->
+        <base:View Condition="True" Value="{Binding IsFilterPanelOpen}">
+            <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="选择要置顶到主泳道或屏蔽（不参与计算）的软件 / 域名" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" VerticalAlignment="Center"/>
+                        <btn:Button Grid.Column="1" Content="清空已屏蔽" Padding="10,4" Command="{Binding ClearIgnoredCommand}"/>
+                    </Grid>
+
+                    <!-- 已置顶标签 -->
+                    <base:View Value="{Binding PinnedChips}" Condition="not empty">
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="已置顶（固定占主泳道）：" FontSize="12" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding PinnedChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BaseListItemBgBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,6,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="{DynamicResource DefaultTextBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding SubLabel, StringFormat=' ({0})'}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                                <Button Content="×" Margin="6,0,0,0" Padding="4,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource SubTextBrush}" Cursor="Hand"
+                                                        Command="{Binding DataContext.TogglePinCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                        CommandParameter="{Binding ItemKey}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </base:View>
+
+                    <!-- 已屏蔽标签 -->
+                    <base:View Value="{Binding IgnoredChips}" Condition="not empty">
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="已屏蔽（不参与时间轴、切换次数与最长时长计算）：" FontSize="12" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding IgnoredChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource BaseListItemBgBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,6,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="{DynamicResource DefaultTextBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding SubLabel, StringFormat=' ({0})'}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                                <Button Content="×" Margin="6,0,0,0" Padding="4,0" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource SubTextBrush}" Cursor="Hand"
+                                                        Command="{Binding DataContext.ToggleIgnoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                        CommandParameter="{Binding ItemKey}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </base:View>
+
+                    <!-- 搜索并快速切换置顶/屏蔽 -->
+                    <Grid Margin="0,4,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="auto"/>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="筛选对象：" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,8,0"/>
+                        <TextBox Grid.Column="1" Text="{Binding FilterSearchText, UpdateSourceTrigger=PropertyChanged}" Padding="8,5" FontSize="12"
+                                 Background="{DynamicResource BaseListItemBgBrush}" Foreground="{DynamicResource DefaultTextBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1"/>
+                    </Grid>
+
+                    <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding PickerItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="44"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="auto"/>
+                                            <ColumnDefinition Width="auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource BaseListItemBgBrush}" CornerRadius="4" Padding="4,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TypeLabel}" FontSize="10" Foreground="{DynamicResource SubTextBrush}"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="{DynamicResource DefaultTextBrush}"/>
+                                            <TextBlock Text="{Binding SubLabel, StringFormat='  {0}'}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding TotalText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                        <btn:Button Grid.Column="3" Content="{Binding PinActionText}" Padding="8,3" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.TogglePinCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding ItemKey}"/>
+                                        <btn:Button Grid.Column="4" Content="{Binding IgnoreActionText}" Padding="8,3"
+                                                    Command="{Binding DataContext.ToggleIgnoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding ItemKey}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </base:View>
+
+        <!-- 4 个核心 KPI 卡片 -->
+        <Grid Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" Padding="12" CornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="最长单次停留" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                    <TextBlock Text="{Binding MaxStreakText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,4,0,4"/>
+                    <TextBlock Text="{Binding MaxStreakSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" Padding="12" CornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="单次停留中位数 (P50)" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                    <TextBlock Text="{Binding MedianSessionText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,4,0,4"/>
+                    <TextBlock Text="{Binding FragmentSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="4" Background="{DynamicResource SettingPanelBgBrush}" Padding="12" CornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="窗口/域名切换" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                    <TextBlock Text="{Binding SwitchCountText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,4,0,4"/>
+                    <TextBlock Text="{Binding SwitchSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="6" Background="{DynamicResource SettingPanelBgBrush}" Padding="12" CornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="超聚焦事件" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                    <TextBlock Text="{Binding HyperfocusCountText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,4,0,4"/>
+                    <TextBlock Text="{Binding LateNightSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 主视图：类 Apple 睡眠的多泳道时间轴 -->
+        <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10" Margin="0,0,0,15">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="专注时间轴（前 X 项各占一行，其余归入「其他」，右键泳道可置顶或屏蔽）" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding SwimlaneSummaryText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                </Grid>
+
+                <base:View Condition="True" Value="{Binding HasData}">
+                    <focus:FocusSwimlaneChart
+                        Lanes="{Binding Lanes}"
+                        Segments="{Binding Segments}"
+                        WindowStart="{Binding WindowStart}"
+                        WindowEnd="{Binding WindowEnd}"
+                        ShowActiveRangeOnly="{Binding ShowActiveRangeOnly}"
+                        TextBrush="{DynamicResource DefaultTextBrush}"
+                        SubTextBrush="{DynamicResource SubTextBrush}"
+                        PinCommand="{Binding TogglePinCommand}"
+                        IgnoreCommand="{Binding ToggleIgnoreCommand}"/>
+                </base:View>
+
+                <base:View Condition="False" Value="{Binding HasData}">
+                    <StackPanel Margin="0,20">
+                        <base:EmptyData/>
+                        <TextBlock Text="当日暂无连续停留明细流水；升级后继续使用电脑与浏览器即可自动生成时间轴。" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}" FontSize="12" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </base:View>
+            </StackPanel>
+        </Border>
+
+        <!-- 下方分析区：单次停留排行 + 横跳/碎片/兔子洞 + 24小时节律 -->
+        <Grid Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="0.85*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：单次停留排行表 -->
+            <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10">
+                <StackPanel>
+                    <TextBlock Text="单次停留排行（支持快速置顶 / 屏蔽）" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,0,0,10"/>
+                    <base:View Condition="not empty" Value="{Binding ItemStats}">
+                        <ItemsControl ItemsSource="{Binding ItemStats}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource SettingPanelSpliteLineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="38"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="72"/>
+                                                <ColumnDefinition Width="68"/>
+                                                <ColumnDefinition Width="auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{DynamicResource BaseListItemBgBrush}" CornerRadius="4" Padding="4,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TypeLabel}" FontSize="10" Foreground="{DynamicResource SubTextBrush}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" Foreground="{DynamicResource DefaultTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock FontSize="10.5" Foreground="{DynamicResource SubTextBrush}">
+                                                    <Run Text="{Binding SessionCount}"/>
+                                                    <Run Text="次 · 中位"/>
+                                                    <Run Text="{Binding MedianText}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding MaxStreakText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="最长" FontSize="10" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding TotalText}" FontSize="12" Foreground="{DynamicResource DefaultTextBrush}" HorizontalAlignment="Right"/>
+                                                <TextBlock Text="累计" FontSize="10" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Right"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <btn:Button Content="{Binding PinActionText}" Padding="6,2" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.TogglePinCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                            CommandParameter="{Binding ItemKey}"/>
+                                                <btn:Button Content="{Binding IgnoreActionText}" Padding="6,2"
+                                                            Command="{Binding DataContext.ToggleIgnoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                            CommandParameter="{Binding ItemKey}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </base:View>
+                    <base:View Condition="empty" Value="{Binding ItemStats}">
+                        <base:EmptyData/>
+                    </base:View>
+                </StackPanel>
+            </Border>
+
+            <!-- 右：来回横跳 + 注意力碎片 + 24小时切换频次 -->
+            <StackPanel Grid.Column="2">
+                <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="注意力碎片与网页漫游" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding FragBarSummaryText}" FontSize="11.5" Foreground="{DynamicResource DefaultTextBrush}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding WebRabbitHoleText}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="高频来回横跳 (A ↔ B)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,0,0,8"/>
+                        <base:View Condition="not empty" Value="{Binding PingPongList}">
+                            <ItemsControl ItemsSource="{Binding PingPongList}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding PairText}" FontSize="12" Foreground="{DynamicResource DefaultTextBrush}"/>
+                                            <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </base:View>
+                        <base:View Condition="empty" Value="{Binding PingPongList}">
+                            <TextBlock Text="当日暂无显著高频往返横跳" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"/>
+                        </base:View>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10">
+                    <StackPanel>
+                        <TextBlock Text="24 小时切屏次数分布" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,0,0,10"/>
+                        <ItemsControl ItemsSource="{Binding HourlySwitchBars}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="24" Height="96"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ToolTip="{Binding ToolTipText}" Background="Transparent">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="18"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Width="6" Height="{Binding BarHeight}" VerticalAlignment="Bottom" CornerRadius="2" Background="{DynamicResource ThemeBrush}"/>
+                                        <TextBlock Grid.Row="1" Text="{Binding HourLabel}" FontSize="9.5" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- 24 小时平均单次停留节律柱图 -->
+        <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="16" CornerRadius="10">
+            <StackPanel>
+                <TextBlock Text="24 小时专注节律（每小时平均单次停留时长）" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,0,0,10"/>
+                <charts:Charts Height="220" ChartsType="Column" IsShowTotal="False" IsStack="False" Data="{Binding HourlyFocusDurationChart}"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Page>

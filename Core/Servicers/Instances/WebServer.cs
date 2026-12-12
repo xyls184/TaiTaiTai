@@ -61,10 +61,17 @@ namespace Core.Servicers.Instances
 
         protected override void OnMessage(MessageEventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(e.Data) || e.Data == "ping")
+            {
+                return;
+            }
             try
             {
                 var log = JsonConvert.DeserializeObject<NotifyWeb>(e.Data);
-                WebSocketEvent.Invoke(log);
+                if (log != null)
+                {
+                    WebSocketEvent.Invoke(log);
+                }
             }
             catch
             {

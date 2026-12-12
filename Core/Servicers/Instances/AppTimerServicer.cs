@@ -3,6 +3,7 @@ using Core.Event;
 using Core.Models.AppObserver;
 using Core.Servicers.Interfaces;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -24,7 +25,7 @@ namespace Core.Servicers.Instances
         private DateTime _endTime = DateTime.MinValue;
         private string _activeProcess;
 
-        private Dictionary<string, AppData> _appData;
+        private ConcurrentDictionary<string, AppData> _appData;
         private System.Timers.Timer _timer;
         private AppDurationUpdatedEventArgs _lastInvokeEventArgs;
 
@@ -42,7 +43,7 @@ namespace Core.Servicers.Instances
 
         private void Init()
         {
-            _appData = new Dictionary<string, AppData>();
+            _appData = new ConcurrentDictionary<string, AppData>();
             _appDuration = 0;
             _activeProcess = string.Empty;
 
@@ -97,16 +98,7 @@ namespace Core.Servicers.Instances
                     App = e.App,
                     Window = e.Window,
                 };
-                if (!_appData.ContainsKey(processName))
-                {
-                    //  缓存应用信息
-                    _appData.Add(processName, data);
-                }
-                else
-                {
-                    //  更新缓存
-                    _appData[processName] = data;
-                }
+                _appData[processName] = data;
             }
         }
 
@@ -158,10 +150,24 @@ namespace Core.Servicers.Instances
 
         public AppDurationUpdatedEventArgs GetAppDuration()
         {
-            if (_appDuration > 0 && !string.IsNullOrEmpty(_activeProcess) && _appData.ContainsKey(_activeProcess))
+            if (string.IsNullOrEmpty(_activeProcess) || !_appData.TryGetValue(_activeProcess, out AppData data))
             {
-                var data = _appData[_activeProcess];
-                var args = new AppDurationUpdatedEventArgs(_appDuration, data.App, data.Window, _startTime, _endTime);
+                return null;
+            }
+
+            int duration = _appDuration;
+            if (_startTime != DateTime.MinValue && _endTime > _startTime)
+            {
+                int elapsed = (int)Math.Round((_endTime - _startTime).TotalSeconds);
+                if (elapsed > 0)
+                {
+                    duration = elapsed;
+                }
+            }
+
+            if (duration > 0)
+            {
+                var args = new AppDurationUpdatedEventArgs(duration, data.App, data.Window, _startTime, _endTime);
                 return args;
             }
             return null;

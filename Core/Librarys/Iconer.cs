@@ -165,13 +165,19 @@ namespace Core.Librarys
 
                 //  exe app icon handle
 
-                Icon ico = Icon.ExtractAssociatedIcon(file);
-
-                using (var fileStream = new FileStream(iconPath, FileMode.Create))
+                using (Icon ico = Icon.ExtractAssociatedIcon(file))
                 {
-                    BitmapEncoder encoder = new PngBitmapEncoder();
-                    encoder.Frames.Add(BitmapFrame.Create(ToImageSource(ico) as BitmapSource));
-                    encoder.Save(fileStream);
+                    if (ico == null)
+                    {
+                        return string.Empty;
+                    }
+
+                    using (var fileStream = new FileStream(iconPath, FileMode.Create))
+                    {
+                        BitmapEncoder encoder = new PngBitmapEncoder();
+                        encoder.Frames.Add(BitmapFrame.Create(ToImageSource(ico) as BitmapSource));
+                        encoder.Save(fileStream);
+                    }
                 }
 
                 if (isRelativePath)
