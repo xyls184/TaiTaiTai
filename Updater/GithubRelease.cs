@@ -64,7 +64,39 @@ namespace Updater
         }
         public bool IsCanUpdate()
         {
-            return !(nowVersion == Info.Version);
+            if (TryParseNormalizedVersion(nowVersion, out System.Version localVer)
+                && TryParseNormalizedVersion(Info?.Version, out System.Version remoteVer))
+            {
+                return remoteVer > localVer;
+            }
+            string localStr = (nowVersion ?? string.Empty).Trim().TrimStart('v', 'V');
+            string remoteStr = (Info?.Version ?? string.Empty).Trim().TrimStart('v', 'V');
+            return !string.IsNullOrEmpty(remoteStr) && !string.Equals(localStr, remoteStr, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool TryParseNormalizedVersion(string versionText, out System.Version normalized)
+        {
+            normalized = null;
+            if (string.IsNullOrWhiteSpace(versionText))
+            {
+                return false;
+            }
+            string cleaned = versionText.Trim().TrimStart('v', 'V');
+            int dashIdx = cleaned.IndexOf('-');
+            if (dashIdx >= 0)
+            {
+                cleaned = cleaned.Substring(0, dashIdx);
+            }
+            if (!System.Version.TryParse(cleaned, out System.Version parsed))
+            {
+                return false;
+            }
+            normalized = new System.Version(
+                Math.Max(0, parsed.Major),
+                Math.Max(0, parsed.Minor),
+                Math.Max(0, parsed.Build),
+                Math.Max(0, parsed.Revision));
+            return true;
         }
         public async Task<VersionInfo> GetRequest()
         {
@@ -92,10 +124,22 @@ namespace Updater
                           string body = Encoding.UTF8.GetString(bodyBytes, 0, bodyBytes.Length);
 
                           var data = JsonConvert.DeserializeObject<GithubModel>(body);
+                          if (data == null || data.assets == null || data.assets.Count == 0)
+                          {
+                              return null;
+                          }
+                          var zipAsset = data.assets.FirstOrDefault(a =>
+                              !string.IsNullOrWhiteSpace(a.browser_download_url)
+                              && a.browser_download_url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                              ?? data.assets[0];
+                          if (zipAsset == null || string.IsNullOrWhiteSpace(zipAsset.browser_download_url))
+                          {
+                              return null;
+                          }
                           Info.IsPre = data.prerelease;
                           Info.Title = data.name;
                           Info.Version = data.tag_name;
-                          Info.DownloadUrl = data.assets[0].browser_download_url;
+                          Info.DownloadUrl = zipAsset.browser_download_url;
                           Info.HtmlUrl = data.html_url;
                           return Info;
                       }

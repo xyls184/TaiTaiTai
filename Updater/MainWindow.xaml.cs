@@ -58,7 +58,7 @@ namespace Updater
         {
             if (e.PropertyName == nameof(mainModel.Version))
             {
-                githubRelease = new GithubRelease("https://api.github.com/repos/planshit/tai/releases/latest", mainModel.Version);
+                githubRelease = new GithubRelease("https://api.github.com/repos/xyls184/TaiTaiTai/releases/latest", mainModel.Version);
 
                 Check();
             }
@@ -83,9 +83,12 @@ namespace Updater
                         Directory.CreateDirectory(SaveDir);
                     }
 
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                     Uri uri = new Uri(NewVersionZipURL);
                     HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(uri);
                     httpWebRequest.Timeout = 120 * 1000;
+                    httpWebRequest.AllowAutoRedirect = true;
+                    httpWebRequest.UserAgent = "TaiTaiTai-Updater";
                     HttpWebResponse httpWebResponse = (HttpWebResponse)httpWebRequest.GetResponse();
 
 
@@ -106,9 +109,12 @@ namespace Updater
                         osize = st.Read(by, 0, (int)by.Length);
 
                         //进度计算
-                        double process = double.Parse(String.Format("{0:F}",
-                               ((double)totalDownloadedByte / (double)totalBytes * 100)));
-                        mainModel.ProcessValue = process;
+                        if (totalBytes > 0)
+                        {
+                            double process = double.Parse(String.Format("{0:F}",
+                                   ((double)totalDownloadedByte / (double)totalBytes * 100)));
+                            mainModel.ProcessValue = process;
+                        }
                         //Debug.WriteLine(ProcessValue);
                     }
                     //关闭资源
@@ -128,10 +134,9 @@ namespace Updater
             if (res)
             {
                 //  准备更新
-                var process = Process.GetProcessesByName("Tai");
-                if (process != null && process.Length > 0)
+                foreach (var p in Process.GetProcessesByName("Tai"))
                 {
-                    process[0].Kill();
+                    try { p.Kill(); } catch { }
                 }
 
                 SetStatus("下载完成，正在解压请勿关闭此窗口...");

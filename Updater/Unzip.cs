@@ -24,16 +24,26 @@ namespace Updater
 
                 using (ZipArchive archive = ZipFile.OpenRead(zipPath))
                 {
+                    string commonRootPrefix = DetectCommonRootPrefix(archive);
+
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
-
-                        if (!IsIgnoreFile(entry.FullName))
+                        string relativeName = entry.FullName;
+                        if (!string.IsNullOrEmpty(commonRootPrefix)
+                            && relativeName.StartsWith(commonRootPrefix, StringComparison.OrdinalIgnoreCase))
                         {
-                            // Gets the full path to ensure that relative segments are removed.
-                            string destinationPath = Path.GetFullPath(Path.Combine(extractPath, entry.FullName));
-                            if (!IsDir(destinationPath))
+                            relativeName = relativeName.Substring(commonRootPrefix.Length);
+                        }
+                        if (string.IsNullOrEmpty(relativeName))
+                        {
+                            continue;
+                        }
+
+                        if (!IsIgnoreFile(relativeName))
+                        {
+                            string destinationPath = Path.GetFullPath(Path.Combine(extractPath, relativeName));
+                            if (!IsDir(destinationPath) && !string.IsNullOrEmpty(entry.Name))
                             {
-                                //  判断路径是否存在
                                 string dir = Path.GetDirectoryName(destinationPath);
                                 if (!Directory.Exists(dir))
                                 {
@@ -44,15 +54,12 @@ namespace Updater
                                 {
                                     File.Delete(destinationPath);
                                 }
-                                // Ordinal match is safest, case-sensitive volumes can be mounted within volumes that
-                                // are case-insensitive.
                                 Debug.WriteLine($"抽取：{destinationPath}");
                                 if (destinationPath.StartsWith(extractPath, StringComparison.Ordinal))
                                     entry.ExtractToFile(destinationPath);
                             }
                             else
                             {
-                                //创建目录
                                 Directory.CreateDirectory(destinationPath);
                             }
                         }
@@ -64,6 +71,30 @@ namespace Updater
             {
                 return false;
             }
+        }
+
+        private static string DetectCommonRootPrefix(ZipArchive archive)
+        {
+            string prefix = null;
+            foreach (ZipArchiveEntry entry in archive.Entries)
+            {
+                string norm = (entry.FullName ?? string.Empty).Replace('\\', '/');
+                int slash = norm.IndexOf('/');
+                if (slash <= 0)
+                {
+                    return string.Empty;
+                }
+                string candidate = norm.Substring(0, slash + 1);
+                if (prefix == null)
+                {
+                    prefix = candidate;
+                }
+                else if (!string.Equals(prefix, candidate, StringComparison.OrdinalIgnoreCase))
+                {
+                    return string.Empty;
+                }
+            }
+            return prefix ?? string.Empty;
         }
 
         /// <summary>
