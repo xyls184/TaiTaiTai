@@ -41,21 +41,23 @@
                                 Placement="Bottom"
                                 PlacementTarget="{Binding ElementName=Main}"
                                 IsOpen="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:Select}}, Path=IsOpen,Mode=TwoWay}" AllowsTransparency="True" StaysOpen="False" PopupAnimation="Slide">
-                                <Border 
-                                    CornerRadius="10"
-                                      BorderBrush="{DynamicResource PopupBorderBrush}"
+                                <Grid Margin="10" MaxHeight="300">
+                                    <Border CornerRadius="10" Background="{DynamicResource StandardBackgroundBrush2}" IsHitTestVisible="False">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="315" Color="Gray" Opacity=".1"/>
+                                        </Border.Effect>
+                                    </Border>
+                                    <Border CornerRadius="10"
+                                            BorderBrush="{DynamicResource PopupBorderBrush}"
                                             BorderThickness="1"
-                                    Background="{DynamicResource StandardBackgroundBrush2}" Padding="5" MaxHeight="300" Margin="10">
-                                    <Border.Effect>
-                                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="315" Color="Gray" Opacity=".1"/>
-                                    </Border.Effect>
-                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel x:Name="OptionsContainer">
+                                            Background="{DynamicResource StandardBackgroundBrush2}" Padding="5">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                            <StackPanel x:Name="OptionsContainer">
 
-                                        </StackPanel>
-                                    </ScrollViewer>
-
-                                </Border>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
                             </Popup>
                         </Grid>
                         <VisualStateManager.VisualStateGroups>

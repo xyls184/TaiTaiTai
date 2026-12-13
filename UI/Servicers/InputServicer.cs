@@ -1,12 +1,6 @@
-﻿using Core.Librarys;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Input;
 
 namespace UI.Servicers
 {
@@ -15,42 +9,52 @@ namespace UI.Servicers
         public event InputEventHandler OnKeyDownInput;
         public event InputEventHandler OnKeyUpInput;
 
-        private Win32API.LowLevelKeyboardProc keyboardProc;
-        private static IntPtr hookKeyboardID = IntPtr.Zero;
-        private IntPtr keyboardHook;
-        public InputServicer()
-        {
-            keyboardProc = HookCallback;
-        }
+        private bool _isStarted = false;
+
         public void Start()
         {
-            //  设置键盘钩子
-            keyboardHook = Win32API.SetKeyboardHook(keyboardProc);
+            if (_isStarted)
+            {
+                return;
+            }
+            _isStarted = true;
+
+            EventManager.RegisterClassHandler(
+                typeof(System.Windows.Window),
+                UIElement.PreviewKeyDownEvent,
+                new System.Windows.Input.KeyEventHandler(OnWindowPreviewKeyDown));
+            EventManager.RegisterClassHandler(
+                typeof(System.Windows.Window),
+                UIElement.PreviewKeyUpEvent,
+                new System.Windows.Input.KeyEventHandler(OnWindowPreviewKeyUp));
         }
 
-        private IntPtr HookCallback(
-         int nCode, IntPtr wParam, IntPtr lParam)
+        private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (nCode >= 0)
+            Keys key = ToWinFormsKey(e.Key == Key.System ? e.SystemKey : e.Key);
+            if (key != Keys.None)
             {
-                Win32API.KeyboardHookStruct MyKeyboardHookStruct = (Win32API.KeyboardHookStruct)Marshal.PtrToStructure(lParam, typeof(Win32API.KeyboardHookStruct));
-
-                Keys key = (Keys)MyKeyboardHookStruct.vkCode;
-
-                //  键盘按下
-                if (wParam == (IntPtr)Win32API.WM_KEYDOWN)
-                {
-                    OnKeyDownInput?.Invoke(this, key);
-                }
-
-                //  键盘抬起
-                if ((wParam == (IntPtr)Win32API.WM_KEYUP || wParam == (IntPtr)Win32API.WM_SYSKEYUP))
-                {
-                    OnKeyUpInput?.Invoke(this, key);
-                }
+                OnKeyDownInput?.Invoke(this, key);
             }
-            return Win32API.CallNextHookEx(hookKeyboardID, nCode, wParam, lParam);
+        }
 
+        private void OnWindowPreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            Keys key = ToWinFormsKey(e.Key == Key.System ? e.SystemKey : e.Key);
+            if (key != Keys.None)
+            {
+                OnKeyUpInput?.Invoke(this, key);
+            }
+        }
+
+        private static Keys ToWinFormsKey(Key wpfKey)
+        {
+            if (wpfKey == Key.None)
+            {
+                return Keys.None;
+            }
+            int vk = KeyInterop.VirtualKeyFromKey(wpfKey);
+            return (Keys)vk;
         }
     }
 }

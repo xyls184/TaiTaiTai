@@ -155,6 +155,110 @@ namespace Core.Librarys
             return lpPoint;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LASTINPUTINFO
+        {
+            public uint cbSize;
+            public uint dwTime;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+        /// <summary>
+        /// 获取距离系统最后一次键鼠输入经过的时长
+        /// </summary>
+        public static TimeSpan GetLastInputIdleTimeSpan()
+        {
+            LASTINPUTINFO info = new LASTINPUTINFO
+            {
+                cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO))
+            };
+            if (!GetLastInputInfo(ref info))
+            {
+                return TimeSpan.Zero;
+            }
+            uint nowTicks = unchecked((uint)Environment.TickCount);
+            uint idleMs = unchecked(nowTicks - info.dwTime);
+            return TimeSpan.FromMilliseconds(idleMs);
+        }
+
+        private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public uint dwFlags;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+        private static readonly HashSet<string> NonFullscreenShellClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Progman",
+            "WorkerW",
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "LockApp"
+        };
+
+        /// <summary>
+        /// 判断当前前台窗口是否全屏覆盖所在显示器
+        /// </summary>
+        public static bool IsForegroundWindowFullscreen()
+        {
+            try
+            {
+                IntPtr hwnd = GetForegroundWindow();
+                if (hwnd == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                string className = GetWindowClassName(hwnd);
+                if (!string.IsNullOrEmpty(className) && NonFullscreenShellClasses.Contains(className))
+                {
+                    return false;
+                }
+
+                if (!GetWindowRect(hwnd, out RECT winRect))
+                {
+                    return false;
+                }
+
+                IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                if (monitor == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                MONITORINFO mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+                if (!GetMonitorInfo(monitor, ref mi))
+                {
+                    return false;
+                }
+
+                const int tol = 2;
+                return winRect.Left <= mi.rcMonitor.Left + tol
+                    && winRect.Top <= mi.rcMonitor.Top + tol
+                    && winRect.Right >= mi.rcMonitor.Right - tol
+                    && winRect.Bottom >= mi.rcMonitor.Bottom - tol;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         #region 声音判断
         /// <summary>
         /// 指示系统当前是否在播放声音
@@ -162,32 +266,31 @@ namespace Core.Librarys
         /// <returns></returns>
         public static bool IsWindowsPlayingSound()
         {
+            IMMDeviceEnumerator enumerator = null;
+            IMMDevice speakers = null;
+            IAudioMeterInformation meter = null;
             try
             {
-                IMMDeviceEnumerator enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
-                IMMDevice speakers = enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
-                IAudioMeterInformation meter = (IAudioMeterInformation)speakers.Activate(typeof(IAudioMeterInformation).GUID, 0, IntPtr.Zero);
+                enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+                speakers = enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
+                meter = (IAudioMeterInformation)speakers.Activate(typeof(IAudioMeterInformation).GUID, 0, IntPtr.Zero);
                 if (meter != null)
                 {
-
                     float value = meter.GetPeakValue();
-
-                    // this is a bit tricky. 0 is the official "no sound" value
-                    // but for example, if you open a video and plays/stops with it (w/o killing the app/window/stream),
-                    // the value will not be zero, but something really small (around 1E-09)
-                    // so, depending on your context, it is up to you to decide
-                    // if you want to test for 0 or for a small value
-                    return value > 1E-08;
+                    return value > 0.001f;
                 }
-                else
-                {
-                    return false;
-                }
+                return false;
             }
             catch (Exception ec)
             {
                 Logger.Error(ec.Message);
                 return false;
+            }
+            finally
+            {
+                if (meter != null && Marshal.IsComObject(meter)) Marshal.ReleaseComObject(meter);
+                if (speakers != null && Marshal.IsComObject(speakers)) Marshal.ReleaseComObject(speakers);
+                if (enumerator != null && Marshal.IsComObject(enumerator)) Marshal.ReleaseComObject(enumerator);
             }
         }
 

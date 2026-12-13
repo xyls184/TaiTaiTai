@@ -341,7 +341,7 @@ namespace Core.Servicers.Instances
             {
                 //  先通过类名判定
                 string className = Win32API.GetWindowClassName(windowHandle_);
-                Logger.Info($"IsSystemComponent,process:{processName_},className:{className}");
+                Debug.WriteLine($"IsSystemComponent,process:{processName_},className:{className}");
                 if (!string.IsNullOrEmpty(className))
                 {
                     isSys = sysClassNameArr.Contains(className);

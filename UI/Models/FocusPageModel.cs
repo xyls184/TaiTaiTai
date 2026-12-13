@@ -26,6 +26,9 @@ namespace UI.Models
         public int MedianSeconds { get; set; }
         public string MedianShortText { get; set; }
         public int SessionCount { get; set; }
+        public string SessionCountBadgeText => SessionCount > 0 ? $"{SessionCount} 次" : "--";
+        public double EffectiveFocusRate { get; set; }
+        public string EffectiveFocusRateText { get; set; }
         public double GlowSize { get; set; }
         public double GlowBlurRadius { get; set; }
         public bool IsPinned { get; set; }

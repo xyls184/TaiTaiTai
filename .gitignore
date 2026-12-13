@@ -381,3 +381,6 @@ FodyWeavers.xsd
 *.handle.backup
 AppConfig.json
 
+# Local agent context
+AGENTS.md
+

@@ -544,7 +544,7 @@ namespace UI.Controls.Charts
         /// 容器
         /// </summary>
         private StackPanel _typeATempContainer;
-        private WrapPanel CardContainer;
+        private Panel CardContainer;
         private Grid MonthContainer;
         private Border RadarContainer;
         private ListView _listView;
@@ -574,7 +574,7 @@ namespace UI.Controls.Charts
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
-            CardContainer = GetTemplateChild("CardContainer") as WrapPanel;
+            CardContainer = GetTemplateChild("CardContainer") as Panel;
             MonthContainer = GetTemplateChild("MonthContainer") as Grid;
             RadarContainer = GetTemplateChild("Radar") as Border;
             _listView = GetTemplateChild("ListView") as ListView;

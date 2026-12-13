@@ -4,17 +4,15 @@ using Core.Models;
 using Core.Servicers.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Diagnostics;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Threading;
 
 namespace Core.Servicers.Instances
 {
     public class AppData : IAppData
     {
-        private List<AppModel> _apps;
+        private List<AppModel> _apps = new List<AppModel>();
 
         private readonly IDatabase _databse;
         private readonly object _locker = new object();
@@ -24,7 +22,10 @@ namespace Core.Servicers.Instances
         }
         public List<AppModel> GetAllApps()
         {
-            return _apps;
+            lock (_locker)
+            {
+                return _apps.ToList();
+            }
         }
 
         public void Load()
@@ -32,43 +33,53 @@ namespace Core.Servicers.Instances
             Debug.WriteLine("加载app开始");
             using (var db = _databse.GetReaderContext())
             {
-                _apps = (
-                    from app in db.App
-                    join c in db.Categorys
-                    on app.CategoryID equals c.ID into itdata
-                    from n in itdata.DefaultIfEmpty()
-                    select app
-                    ).ToList()
-                    .Select(m => new AppModel
+                var categoryMap = db.Categorys
+                    .AsNoTracking()
+                    .ToList()
+                    .ToDictionary(c => c.ID, c => c);
+
+                var loaded = db.App
+                    .AsNoTracking()
+                    .ToList()
+                    .Select(m =>
                     {
-                        ID = m.ID,
-                        Category = m.Category != null ? m.Category : null,
-                        CategoryID = m.CategoryID,
-                        Description = m.Description,
-                        File = m.File,
-                        IconFile = m.IconFile,
-                        Name = m.Name,
-                        Alias = m.Alias,
-                        TotalTime = m.TotalTime
+                        categoryMap.TryGetValue(m.CategoryID, out var category);
+                        return new AppModel
+                        {
+                            ID = m.ID,
+                            Category = category,
+                            CategoryID = m.CategoryID,
+                            Description = m.Description,
+                            File = m.File,
+                            IconFile = m.IconFile,
+                            Name = m.Name,
+                            Alias = m.Alias,
+                            TotalTime = m.TotalTime
+                        };
                     })
                     .ToList();
+
+                lock (_locker)
+                {
+                    _apps = loaded;
+                }
             }
         }
 
         /// <summary>
-        /// 更新app数据，要先调用GetApp获得后更改并传回才有效
+        /// 更新app元数据（不覆盖数据库累计总时长 TotalTime，避免内存缓存陈旧值覆盖持久化时长）
         /// </summary>
-        /// <param name="app"></param>
         public void UpdateApp(AppModel app_)
         {
+            if (app_ == null) return;
+
             try
             {
                 using (var db = _databse.GetWriterContext())
                 {
-                    var app = db.App.FirstOrDefault(c => c.ID.Equals(app_.ID));
+                    var app = db.App.FirstOrDefault(c => c.ID == app_.ID);
                     if (app != null)
                     {
-                        app.TotalTime = app_.TotalTime;
                         app.IconFile = app_.IconFile;
                         app.Name = app_.Name;
                         app.Description = app_.Description;
@@ -76,8 +87,23 @@ namespace Core.Servicers.Instances
                         app.CategoryID = app_.CategoryID;
                         app.Alias = app_.Alias;
                         db.SaveChanges();
+
+                        lock (_locker)
+                        {
+                            var cached = _apps.FirstOrDefault(c => c.ID == app_.ID);
+                            if (cached != null)
+                            {
+                                cached.IconFile = app.IconFile;
+                                cached.Name = app.Name;
+                                cached.Description = app.Description;
+                                cached.File = app.File;
+                                cached.CategoryID = app.CategoryID;
+                                cached.Alias = app.Alias;
+                                cached.Category = app_.Category;
+                                cached.TotalTime = app.TotalTime;
+                            }
+                        }
                     }
-                    _databse.CloseWriter();
                 }
             }
             catch (Exception e)
@@ -89,43 +115,67 @@ namespace Core.Servicers.Instances
         {
             lock (_locker)
             {
-                return _apps.Where(m => m.Name == name).FirstOrDefault();
+                return _apps.FirstOrDefault(m => m.Name == name);
             }
         }
         public AppModel GetApp(int id)
         {
             lock (_locker)
             {
-                return _apps.Where(m => m.ID == id).FirstOrDefault();
+                return _apps.FirstOrDefault(m => m.ID == id);
             }
         }
         public void AddApp(AppModel app)
         {
+            if (app == null || string.IsNullOrEmpty(app.Name))
+            {
+                return;
+            }
+
             lock (_locker)
             {
-                if (_apps.Where(m => m.Name == app.Name).Any())
+                if (_apps.Any(m => m.Name == app.Name))
                 {
                     return;
                 }
-                try
+            }
+
+            try
+            {
+                AppModel addedOrExisting = null;
+                using (var db = _databse.GetWriterContext())
                 {
-                    using (var db = _databse.GetWriterContext())
+                    var existing = db.App.FirstOrDefault(m => m.Name == app.Name);
+                    if (existing != null)
+                    {
+                        addedOrExisting = existing;
+                    }
+                    else
                     {
                         var r = db.App.Add(app);
                         int res = db.SaveChanges();
                         if (res > 0)
                         {
                             Debug.WriteLine("add done!" + r.ID);
-
-                            _apps.Add(app);
+                            addedOrExisting = app;
                         }
-                        _databse.CloseWriter();
                     }
                 }
-                catch (Exception e)
+
+                if (addedOrExisting != null)
                 {
-                    Logger.Error(e.ToString());
+                    lock (_locker)
+                    {
+                        if (!_apps.Any(m => m.Name == addedOrExisting.Name))
+                        {
+                            _apps.Add(addedOrExisting);
+                        }
+                    }
                 }
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e.ToString());
             }
         }
 

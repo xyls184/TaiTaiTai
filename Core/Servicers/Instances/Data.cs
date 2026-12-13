@@ -34,7 +34,7 @@ namespace Core.Servicers.Instances
             //  过滤无效值
             if (string.IsNullOrEmpty(process_) || duration_ <= 0 || startTime_ == DateTime.MinValue) return;
 
-            Logger.Info($"UpdateAppDuration,process:{process_},duration:{duration_},start:{startTime_}");
+            Debug.WriteLine($"UpdateAppDuration,process:{process_},duration:{duration_},start:{startTime_}");
             //  开始时间剩余最大统计时长
             int startTimeMaxHoursDuration = (59 - startTime_.Minute) * 60 + (60 - startTime_.Second);
             //  开始时间使用时长
@@ -162,15 +162,17 @@ namespace Core.Servicers.Instances
                         }
                     }
                     db.SaveChanges();
+
+                    var cachedApp = _appData.GetApp(app.ID);
+                    if (cachedApp != null)
+                    {
+                        cachedApp.TotalTime = app.TotalTime;
+                    }
                 }
             }
             catch (Exception e)
             {
                 Logger.Error($"UpdateAppDuration error!Process:{process_},Duration:{duration_},StartDateTime:{startTime_}.\r\nError:\r\n{e.Message}");
-            }
-            finally
-            {
-                _database.CloseWriter();
             }
         }
 
@@ -186,9 +188,6 @@ namespace Core.Servicers.Instances
 
         public IEnumerable<DailyLogModel> GetDateRangelogList(DateTime start, DateTime end, int take = -1, int skip = -1)
         {
-
-            IEnumerable<AppModel> apps = _appData.GetAllApps();
-
             using (var db = _database.GetReaderContext())
             {
                 var data = db.DailyLog
@@ -291,68 +290,80 @@ namespace Core.Servicers.Instances
 
         public List<DailyLogModel> GetProcessMonthLogList(int appID, DateTime month)
         {
-            //var app = appData.GetApp(processName);
-            //if (app == null)
-            //{
-            //    return new List<DailyLogModel>();
-            //}
+            var range = Time.GetMonthDate(month);
+            DateTime monthStart = range[0].Date;
+            DateTime monthEndExclusive = range[1].Date.AddDays(1);
             using (var db = _database.GetReaderContext())
             {
-
-                var res = db.DailyLog.Include(m => m.AppModel).Where(
-                m =>
-                m.Date.Year == month.Year
-                && m.Date.Month == month.Month
-                && m.AppModelID == appID
-                );
-                if (res != null)
+                var res = db.DailyLog
+                    .AsNoTracking()
+                    .Where(m => m.AppModelID == appID && m.Date >= monthStart && m.Date < monthEndExclusive)
+                    .ToList();
+                var app = _appData.GetApp(appID);
+                foreach (var log in res)
                 {
-                    return res.ToList();
+                    log.AppModel = app;
                 }
-                return new List<DailyLogModel>();
+                return res;
             }
         }
 
 
         public void Clear(int appID, DateTime month)
         {
+            DateTime monthStart = new DateTime(month.Year, month.Month, 1);
+            DateTime monthEndExclusive = monthStart.AddMonths(1);
 
             using (var db = _database.GetWriterContext())
             {
-
                 db.DailyLog.RemoveRange(
-                db.DailyLog.Where(m =>
-                m.AppModelID == appID
-                && m.Date.Year == month.Year
-                && m.Date.Month == month.Month));
+                    db.DailyLog.Where(m =>
+                        m.AppModelID == appID
+                        && m.Date >= monthStart
+                        && m.Date < monthEndExclusive));
 
                 db.HoursLog.RemoveRange(
-                    db.HoursLog.Where(m => m.AppModelID == appID
-                    && m.DataTime.Year == month.Year
-                    && m.DataTime.Month == month.Month));
+                    db.HoursLog.Where(m =>
+                        m.AppModelID == appID
+                        && m.DataTime >= monthStart
+                        && m.DataTime < monthEndExclusive));
+
+                db.FocusSessions.RemoveRange(
+                    db.FocusSessions.Where(m =>
+                        m.AppModelID == appID
+                        && m.StartTime >= monthStart
+                        && m.StartTime < monthEndExclusive));
 
                 db.SaveChanges();
+
+                int updatedTotal = db.DailyLog
+                    .Where(m => m.AppModelID == appID)
+                    .Select(m => (int?)m.Time)
+                    .Sum() ?? 0;
+
+                db.Database.ExecuteSqlCommand("update AppModels set TotalTime = {0} where ID = {1}", updatedTotal, appID);
+
+                var cachedApp = _appData.GetApp(appID);
+                if (cachedApp != null)
+                {
+                    cachedApp.TotalTime = updatedTotal;
+                }
             }
         }
 
         public DailyLogModel GetProcess(int appID, DateTime day)
         {
-
+            DateTime dayStart = day.Date;
+            DateTime dayEndExclusive = dayStart.AddDays(1);
 
             using (var db = _database.GetReaderContext())
             {
-
-
-                var res = db.DailyLog.Where(m =>
-            m.AppModelID == appID
-            && m.Date.Year == day.Year
-            && m.Date.Month == day.Month
-            && m.Date.Day == day.Day);
-                if (res != null)
-                {
-                    return res.FirstOrDefault();
-                }
-                return null;
+                return db.DailyLog
+                    .AsNoTracking()
+                    .FirstOrDefault(m =>
+                        m.AppModelID == appID
+                        && m.Date >= dayStart
+                        && m.Date < dayEndExclusive);
             }
         }
 
@@ -368,39 +379,36 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                //  查出有数据的分类
+                string startStr = date.Date.ToString("yyyy-MM-dd 00:00:00");
+                string endStr = date.Date.ToString("yyyy-MM-dd 23:59:59");
+                var data = db.Database.SqlQuery<CategoryHoursDataModel>(
+                    "select sum(HoursLogModels.Time) as Total,AppModels.CategoryID,HoursLogModels.DataTime as Time from HoursLogModels join AppModels on AppModels.ID=HoursLogModels.AppModelID where HoursLogModels.DataTime>={0} and HoursLogModels.DataTime<={1} GROUP BY AppModels.CategoryID,HoursLogModels.DataTime",
+                    startStr, endStr).ToArray();
 
-                //var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,HoursLogModels.DataTime as Time from HoursLogModels join AppModels on AppModels.ID=HoursLogModels.AppModelID where AppModels.CategoryID<>0 and HoursLogModels.DataTime>='" + date.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and HoursLogModels.DataTime<= '" + date.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY AppModels.CategoryID ").ToArray();
-
-
-                //var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,HoursLogModels.DataTime as Time from HoursLogModels join AppModels on AppModels.ID=HoursLogModels.AppModelID where AppModels.CategoryID<>0 and HoursLogModels.DataTime>='" + date.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and HoursLogModels.DataTime<= '" + date.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY AppModels.CategoryID,HoursLogModels.DataTime ").ToArray();
-                var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,HoursLogModels.DataTime as Time from HoursLogModels join AppModels on AppModels.ID=HoursLogModels.AppModelID where  HoursLogModels.DataTime>='" + date.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and HoursLogModels.DataTime<= '" + date.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY AppModels.CategoryID ").OrderByDescending(m => m.CategoryID).ToArray();
-
-
-                var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,HoursLogModels.DataTime as Time from HoursLogModels join AppModels on AppModels.ID=HoursLogModels.AppModelID where  HoursLogModels.DataTime>='" + date.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and HoursLogModels.DataTime<= '" + date.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY AppModels.CategoryID,HoursLogModels.DataTime ").ToArray();
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-                foreach (var category in categorys)
+                var categoryIds = data.Select(m => m.CategoryID).Distinct().OrderByDescending(id => id).ToList();
+                var lookup = new Dictionary<Tuple<int, int>, int>();
+                foreach (var row in data)
                 {
-                    list.Add(new ColumnDataModel()
-                    {
-                        CategoryID = category.CategoryID,
-                        Values = new double[24]
-                    });
+                    var key = Tuple.Create(row.CategoryID, row.Time.Hour);
+                    lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Total;
                 }
 
-                for (int i = 0; i < 24; i++)
+                var list = new List<ColumnDataModel>(categoryIds.Count);
+                foreach (int categoryId in categoryIds)
                 {
-                    string hours = i < 10 ? "0" + i : i.ToString();
-                    var time = date.ToString($"yyyy-MM-dd {hours}:00:00");
-                    foreach (var category in categorys)
+                    var values = new double[24];
+                    for (int h = 0; h < 24; h++)
                     {
-                        var log = data.Where(m => m.CategoryID == category.CategoryID && m.Time.ToString("yyyy-MM-dd HH:00:00") == time).FirstOrDefault();
-
-                        var item = list.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-
-                        item.Values[i] = log.Total;
+                        if (lookup.TryGetValue(Tuple.Create(categoryId, h), out int total))
+                        {
+                            values[h] = total;
+                        }
                     }
+                    list.Add(new ColumnDataModel
+                    {
+                        CategoryID = categoryId,
+                        Values = values
+                    });
                 }
                 return list;
             }
@@ -410,48 +418,38 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                //  查出有数据的分类
+                string startStr = start.Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = end.Date.ToString("yyyy-MM-dd HH:mm:ss");
+                var data = db.Database.SqlQuery<CategoryHoursDataModel>(
+                    "select sum(DailyLogModels.Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where DailyLogModels.Date>={0} and DailyLogModels.Date<={1} GROUP BY AppModels.CategoryID,DailyLogModels.Date",
+                    startStr, endStr).ToArray();
 
-                //var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where AppModels.CategoryID<>0 and DailyLogModels.Date>='" + start.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + end.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID").ToArray();
-
-
-                //var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where AppModels.CategoryID<>0 and DailyLogModels.Date>='" + start.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + end.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID,DailyLogModels.Date ").ToArray();
-                var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where  DailyLogModels.Date>='" + start.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + end.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID").OrderByDescending(m => m.CategoryID).ToArray();
-
-
-                var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where  DailyLogModels.Date>='" + start.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + end.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID,DailyLogModels.Date ").ToArray();
-
-                var ts = end - start;
-                var days = ts.TotalDays + 1;
-
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-
-
-                foreach (var category in categorys)
+                var categoryIds = data.Select(m => m.CategoryID).Distinct().OrderByDescending(id => id).ToList();
+                int days = (int)(end.Date - start.Date).TotalDays + 1;
+                var lookup = new Dictionary<Tuple<int, DateTime>, int>();
+                foreach (var row in data)
                 {
-                    list.Add(new ColumnDataModel()
-                    {
-                        CategoryID = category.CategoryID,
-                        Values = new double[(int)days]
-                    });
+                    var key = Tuple.Create(row.CategoryID, row.Time.Date);
+                    lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Total;
                 }
 
-
-
-                for (int i = 0; i < days; i++)
+                var list = new List<ColumnDataModel>(categoryIds.Count);
+                foreach (int categoryId in categoryIds)
                 {
-                    string day = i < 10 ? "0" + i : i.ToString();
-                    var time = start.AddDays(i).ToString($"yyyy-MM-dd 00:00:00");
-                    Debug.WriteLine(time);
-                    foreach (var category in categorys)
+                    var values = new double[days];
+                    for (int i = 0; i < days; i++)
                     {
-                        var log = data.Where(m => m.CategoryID == category.CategoryID && m.Time.ToString("yyyy-MM-dd 00:00:00") == time).FirstOrDefault();
-
-                        var item = list.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-
-                        item.Values[i] = log.Total;
+                        DateTime day = start.Date.AddDays(i);
+                        if (lookup.TryGetValue(Tuple.Create(categoryId, day), out int total))
+                        {
+                            values[i] = total;
+                        }
                     }
+                    list.Add(new ColumnDataModel
+                    {
+                        CategoryID = categoryId,
+                        Values = values
+                    });
                 }
                 return list;
             }
@@ -461,51 +459,37 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                //  查出有数据的分类
-
                 var dateArr = Time.GetYearDate(date);
+                string startStr = dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                var data = db.Database.SqlQuery<CategoryHoursDataModel>(
+                    "select sum(DailyLogModels.Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where DailyLogModels.Date>={0} and DailyLogModels.Date<={1} GROUP BY AppModels.CategoryID,DailyLogModels.Date",
+                    startStr, endStr).ToArray();
 
-                //var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where AppModels.CategoryID<>0 and DailyLogModels.Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID").ToArray();
-
-
-                //var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where AppModels.CategoryID<>0 and DailyLogModels.Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID,DailyLogModels.Date ").ToArray();
-
-                var categorys = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where  DailyLogModels.Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID").OrderByDescending(m => m.CategoryID).ToArray();
-
-
-                var data = db.Database.SqlQuery<CategoryHoursDataModel>("select sum(Time) as Total,AppModels.CategoryID,DailyLogModels.Date as Time from DailyLogModels join AppModels on AppModels.ID=DailyLogModels.AppModelID where DailyLogModels.Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DailyLogModels.Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY AppModels.CategoryID,DailyLogModels.Date ").ToArray();
-                //var ts = end - start;
-                //var days = ts.TotalDays + 1;
-
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-
-
-                foreach (var category in categorys)
+                var categoryIds = data.Select(m => m.CategoryID).Distinct().OrderByDescending(id => id).ToList();
+                var lookup = new Dictionary<Tuple<int, int>, int>();
+                foreach (var row in data)
                 {
-                    list.Add(new ColumnDataModel()
-                    {
-                        CategoryID = category.CategoryID,
-                        Values = new double[12]
-                    });
+                    var key = Tuple.Create(row.CategoryID, row.Time.Month);
+                    lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Total;
                 }
 
-
-
-                for (int i = 1; i < 13; i++)
+                var list = new List<ColumnDataModel>(categoryIds.Count);
+                foreach (int categoryId in categoryIds)
                 {
-                    string month = i < 10 ? "0" + i : i.ToString();
-                    var dayArr = Time.GetMonthDate(new DateTime(date.Year, i, 1));
-
-                    Debug.WriteLine(dayArr);
-                    foreach (var category in categorys)
+                    var values = new double[12];
+                    for (int m = 1; m <= 12; m++)
                     {
-                        var total = data.Where(m => m.CategoryID == category.CategoryID && m.Time >= dayArr[0] && m.Time <= dayArr[1]).Sum(m => m.Total);
-
-                        var item = list.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-
-                        item.Values[i - 1] = total;
+                        if (lookup.TryGetValue(Tuple.Create(categoryId, m), out int total))
+                        {
+                            values[m - 1] = total;
+                        }
                     }
+                    list.Add(new ColumnDataModel
+                    {
+                        CategoryID = categoryId,
+                        Values = values
+                    });
                 }
                 return list;
             }
@@ -523,33 +507,35 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
+                string startStr = date.Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = date.Date.ToString("yyyy-MM-dd 23:59:59");
+                var data = db.Database.SqlQuery<ColumnItemDataModel>(
+                    "select sum(Time) as Total,AppModelID as AppID,DataTime as Time from HoursLogModels where AppModelID={0} and DataTime>={1} and DataTime<={2} GROUP BY AppModelID,DataTime",
+                    appID, startStr, endStr).ToArray();
 
-                var data = db.Database.SqlQuery<ColumnItemDataModel>("select sum(Time) as Total,AppModelID as AppID,DataTime as Time from HoursLogModels  where AppModelID=" + appID + " and DataTime>='" + date.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and DataTime<= '" + date.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY AppModelID,DataTime ").ToArray();
-
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-
-
-                list.Add(new ColumnDataModel()
+                var lookup = new Dictionary<int, int>();
+                foreach (var row in data)
                 {
-                    AppId = appID,
-                    Values = new double[24]
-                });
-
-                var item = list[0];
-
-                for (int i = 0; i < 24; i++)
-                {
-                    string hours = i < 10 ? "0" + i : i.ToString();
-                    var time = date.ToString($"yyyy-MM-dd {hours}:00:00");
-
-                    var log = data.Where(m => m.Time.ToString("yyyy-MM-dd HH:00:00") == time).FirstOrDefault();
-
-
-
-                    item.Values[i] = log.Total;
+                    lookup[row.Time.Hour] = (lookup.TryGetValue(row.Time.Hour, out int existing) ? existing : 0) + row.Total;
                 }
-                return list;
+
+                var values = new double[24];
+                for (int h = 0; h < 24; h++)
+                {
+                    if (lookup.TryGetValue(h, out int total))
+                    {
+                        values[h] = total;
+                    }
+                }
+
+                return new List<ColumnDataModel>
+                {
+                    new ColumnDataModel
+                    {
+                        AppId = appID,
+                        Values = values
+                    }
+                };
             }
         }
 
@@ -557,38 +543,37 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                //  查出有数据的分类
+                string startStr = start.Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = end.Date.ToString("yyyy-MM-dd HH:mm:ss");
+                var data = db.Database.SqlQuery<ColumnItemDataModel>(
+                    "select sum(Time) as Total,AppModelID as AppID,Date as Time from DailyLogModels where AppModelID={0} and Date>={1} and Date<={2} GROUP BY Date",
+                    appID, startStr, endStr).ToArray();
 
-                var data = db.Database.SqlQuery<ColumnItemDataModel>("select sum(Time) as Total,AppModelID as AppID,Date as Time from DailyLogModels where AppModelID=" + appID + " and Date>='" + start.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and Date<= '" + end.Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY Date ").ToArray();
-
-
-                var ts = end - start;
-                var days = ts.TotalDays + 1;
-
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-
-
-
-                list.Add(new ColumnDataModel()
+                int days = (int)(end.Date - start.Date).TotalDays + 1;
+                var lookup = new Dictionary<DateTime, int>();
+                foreach (var row in data)
                 {
-                    AppId = appID,
-                    Values = new double[(int)days]
-                });
+                    DateTime key = row.Time.Date;
+                    lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Total;
+                }
 
-
-                var item = list[0];
-
+                var values = new double[days];
                 for (int i = 0; i < days; i++)
                 {
-                    string day = i < 10 ? "0" + i : i.ToString();
-                    var time = start.AddDays(i).ToString($"yyyy-MM-dd 00:00:00");
-
-                    var log = data.Where(m => m.Time.ToString("yyyy-MM-dd 00:00:00") == time).FirstOrDefault();
-
-                    item.Values[i] = log.Total;
+                    if (lookup.TryGetValue(start.Date.AddDays(i), out int total))
+                    {
+                        values[i] = total;
+                    }
                 }
-                return list;
+
+                return new List<ColumnDataModel>
+                {
+                    new ColumnDataModel
+                    {
+                        AppId = appID,
+                        Values = values
+                    }
+                };
             }
         }
 
@@ -596,41 +581,36 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                //  查出有数据的分类
-
                 var dateArr = Time.GetYearDate(date);
+                string startStr = dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                var data = db.Database.SqlQuery<ColumnItemDataModel>(
+                    "select sum(Time) as Total,AppModelID as AppID,Date as Time from DailyLogModels where AppModelID={0} and Date>={1} and Date<={2} GROUP BY Date",
+                    appID, startStr, endStr).ToArray();
 
-
-                var data = db.Database.SqlQuery<ColumnItemDataModel>("select sum(Time) as Total,AppModelID as AppID,Date as Time from DailyLogModels  where  AppModelID=" + appID + " and Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY Date").ToArray();
-
-
-
-
-                List<ColumnDataModel> list = new List<ColumnDataModel>();
-
-
-                list.Add(new ColumnDataModel()
+                var lookup = new Dictionary<int, int>();
+                foreach (var row in data)
                 {
-                    AppId = appID,
-                    Values = new double[12]
-                });
-
-
-                var item = list[0];
-
-                for (int i = 1; i < 13; i++)
-                {
-                    string month = i < 10 ? "0" + i : i.ToString();
-                    var dayArr = Time.GetMonthDate(new DateTime(date.Year, i, 1));
-
-                    Debug.WriteLine(dayArr);
-
-                    var total = data.Where(m => m.Time >= dayArr[0] && m.Time <= dayArr[1]).Sum(m => m.Total);
-
-
-                    item.Values[i - 1] = total;
+                    lookup[row.Time.Month] = (lookup.TryGetValue(row.Time.Month, out int existing) ? existing : 0) + row.Total;
                 }
-                return list;
+
+                var values = new double[12];
+                for (int m = 1; m <= 12; m++)
+                {
+                    if (lookup.TryGetValue(m, out int total))
+                    {
+                        values[m - 1] = total;
+                    }
+                }
+
+                return new List<ColumnDataModel>
+                {
+                    new ColumnDataModel
+                    {
+                        AppId = appID,
+                        Values = values
+                    }
+                };
             }
         }
 
@@ -643,8 +623,19 @@ namespace Core.Servicers.Instances
             using (var db = _database.GetWriterContext())
             {
                 db.Database.ExecuteSqlCommand("delete from DailyLogModels where Date >= {0} and Date <= {1}", startStr, endStr);
-
                 db.Database.ExecuteSqlCommand("delete from HoursLogModels where DataTime >= {0} and DataTime <= {1}", startStr, endStr);
+                db.Database.ExecuteSqlCommand("delete from FocusSessionModels where StartTime >= {0} and StartTime <= {1}", startStr, endStr);
+                db.Database.ExecuteSqlCommand("update AppModels set TotalTime = COALESCE((select sum(Time) from DailyLogModels where DailyLogModels.AppModelID = AppModels.ID), 0)");
+
+                var refreshedTotals = db.App.AsNoTracking().Select(a => new { a.ID, a.TotalTime }).ToList();
+                foreach (var item in refreshedTotals)
+                {
+                    var cachedApp = _appData.GetApp(item.ID);
+                    if (cachedApp != null)
+                    {
+                        cachedApp.TotalTime = item.TotalTime;
+                    }
+                }
             }
         }
 
@@ -655,27 +646,60 @@ namespace Core.Servicers.Instances
 
             using (var db = _database.GetReaderContext())
             {
-                var day = db.DailyLog.Where(m => m.Date >= start.Date && m.Date <= end.Date)
+                var categoryMap = db.Categorys
+                    .AsNoTracking()
                     .ToList()
-                    .Select(m => new
-                    {
-                        日期 = m.Date,
-                        应用 = m.AppModel != null ? m.AppModel.Name : "未知",
-                        描述 = m.AppModel != null ? m.AppModel.Description : "未知",
-                        时长 = m.Time,
-                        分类 = m.AppModel != null && m.AppModel.Category != null ? m.AppModel.Category.Name : "未知"
-                    });
+                    .ToDictionary(c => c.ID, c => c);
+                var appMap = db.App
+                    .AsNoTracking()
+                    .ToList()
+                    .ToDictionary(a => a.ID, a => a);
 
-                var hours = db.HoursLog.Where(m => m.DataTime >= start && m.DataTime <= end)
+                var day = db.DailyLog
+                    .AsNoTracking()
+                    .Where(m => m.Date >= start.Date && m.Date <= end.Date)
                     .ToList()
-                    .Select(m => new
+                    .Select(m =>
                     {
-                        时段 = m.DataTime,
-                        应用 = m.AppModel != null ? m.AppModel.Name : "未知",
-                        描述 = m.AppModel != null ? m.AppModel.Description : "未知",
-                        时长 = m.Time,
-                        分类 = m.AppModel != null && m.AppModel.Category != null ? m.AppModel.Category.Name : "未知"
-                    });
+                        appMap.TryGetValue(m.AppModelID, out var app);
+                        CategoryModel category = null;
+                        if (app != null)
+                        {
+                            categoryMap.TryGetValue(app.CategoryID, out category);
+                        }
+                        return new
+                        {
+                            日期 = m.Date,
+                            应用 = app != null ? app.Name : "未知",
+                            描述 = app != null ? app.Description : "未知",
+                            时长 = m.Time,
+                            分类 = category != null ? category.Name : "未知"
+                        };
+                    })
+                    .ToList();
+
+                var hours = db.HoursLog
+                    .AsNoTracking()
+                    .Where(m => m.DataTime >= start && m.DataTime <= end)
+                    .ToList()
+                    .Select(m =>
+                    {
+                        appMap.TryGetValue(m.AppModelID, out var app);
+                        CategoryModel category = null;
+                        if (app != null)
+                        {
+                            categoryMap.TryGetValue(app.CategoryID, out category);
+                        }
+                        return new
+                        {
+                            时段 = m.DataTime,
+                            应用 = app != null ? app.Name : "未知",
+                            描述 = app != null ? app.Description : "未知",
+                            时长 = m.Time,
+                            分类 = category != null ? category.Name : "未知"
+                        };
+                    })
+                    .ToList();
                 var mapper = new Mapper();
                 mapper.Put(day, "每日");
                 mapper.Put(hours, "时段");
@@ -704,8 +728,6 @@ namespace Core.Servicers.Instances
 
         public int GetDateRangeAppCount(DateTime start, DateTime end)
         {
-            IEnumerable<AppModel> apps = _appData.GetAllApps();
-
             using (var db = _database.GetReaderContext())
             {
                 var res = db.DailyLog
@@ -744,34 +766,51 @@ namespace Core.Servicers.Instances
             {
                 if (start.Date == end.Date)
                 {
-                    //  获取24小时
-                    var data = db.Database.SqlQuery<TimeDataModel>("select sum(Time) as Total,DataTime as Time from HoursLogModels where  HoursLogModels.DataTime>='" + start.Date.ToString("yyyy-MM-dd 00:00:00") + "' and HoursLogModels.DataTime<= '" + start.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY DataTime ").ToArray();
+                    string startStr = start.Date.ToString("yyyy-MM-dd 00:00:00");
+                    string endStr = start.Date.ToString("yyyy-MM-dd 23:59:59");
+                    var data = db.Database.SqlQuery<TimeDataModel>(
+                        "select sum(Time) as Total,DataTime as Time from HoursLogModels where HoursLogModels.DataTime>={0} and HoursLogModels.DataTime<={1} GROUP BY DataTime",
+                        startStr, endStr).ToArray();
+
+                    var lookup = new Dictionary<int, int>();
+                    foreach (var row in data)
+                    {
+                        lookup[row.Time.Hour] = (lookup.TryGetValue(row.Time.Hour, out int existing) ? existing : 0) + row.Total;
+                    }
 
                     double[] result = new double[24];
-                    for (int i = 0; i < 24; i++)
+                    for (int h = 0; h < 24; h++)
                     {
-                        string hours = i < 10 ? "0" + i : i.ToString();
-                        var time = start.ToString($"yyyy-MM-dd {hours}:00:00");
-                        var log = data.Where(m => m.Time.ToString("yyyy-MM-dd HH:00:00") == time).FirstOrDefault();
-                        result[i] = log.Total;
+                        if (lookup.TryGetValue(h, out int total))
+                        {
+                            result[h] = total;
+                        }
                     }
                     return result;
                 }
                 else
                 {
-                    //  获取日期
-                    var ts = end.Date - start.Date;
-                    int days = (int)ts.TotalDays + 1;
+                    int days = (int)(end.Date - start.Date).TotalDays + 1;
+                    string startStr = start.Date.ToString("yyyy-MM-dd 00:00:00");
+                    string endStr = end.Date.ToString("yyyy-MM-dd 23:59:59");
+                    var data = db.Database.SqlQuery<TimeDataModel>(
+                        "select sum(Time) as Total,Date as Time from DailyLogModels where DailyLogModels.Date>={0} and DailyLogModels.Date<={1} GROUP BY Date",
+                        startStr, endStr).ToArray();
 
-
-                    var data = db.Database.SqlQuery<TimeDataModel>("select sum(Time) as Total,Date as Time from DailyLogModels where  DailyLogModels.Date>='" + start.Date.ToString("yyyy-MM-dd 00:00:00") + "' and DailyLogModels.Date<= '" + end.Date.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY Date ").ToArray();
+                    var lookup = new Dictionary<DateTime, int>();
+                    foreach (var row in data)
+                    {
+                        DateTime key = row.Time.Date;
+                        lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Total;
+                    }
 
                     double[] result = new double[days];
                     for (int i = 0; i < days; i++)
                     {
-                        var time = start.Date.AddDays(i).ToString($"yyyy-MM-dd 00:00:00");
-                        var log = data.Where(m => m.Time.ToString("yyyy-MM-dd 00:00:00") == time).FirstOrDefault();
-                        result[i] = log.Total;
+                        if (lookup.TryGetValue(start.Date.AddDays(i), out int total))
+                        {
+                            result[i] = total;
+                        }
                     }
 
                     return result;
@@ -784,16 +823,25 @@ namespace Core.Servicers.Instances
             using (var db = _database.GetReaderContext())
             {
                 var dateArr = Time.GetYearDate(date);
-                var data = db.Database.SqlQuery<TimeDataModel>("select sum(Time) as Total,Date as Time from DailyLogModels  where   Date>='" + dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' and Date<= '" + dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss") + "' GROUP BY Date").ToArray();
-                double[] result = new double[12];
+                string startStr = dateArr[0].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                string endStr = dateArr[1].Date.ToString("yyyy-MM-dd HH:mm:ss");
+                var data = db.Database.SqlQuery<TimeDataModel>(
+                    "select sum(Time) as Total,Date as Time from DailyLogModels where Date>={0} and Date<={1} GROUP BY Date",
+                    startStr, endStr).ToArray();
 
-                for (int i = 1; i < 13; i++)
+                var lookup = new Dictionary<int, int>();
+                foreach (var row in data)
                 {
-                    string month = i < 10 ? "0" + i : i.ToString();
-                    var dayArr = Time.GetMonthDate(new DateTime(date.Year, i, 1));
-                    var total = data.Where(m => m.Time >= dayArr[0] && m.Time <= dayArr[1]).Sum(m => m.Total);
+                    lookup[row.Time.Month] = (lookup.TryGetValue(row.Time.Month, out int existing) ? existing : 0) + row.Total;
+                }
 
-                    result[i - 1] = total;
+                double[] result = new double[12];
+                for (int m = 1; m <= 12; m++)
+                {
+                    if (lookup.TryGetValue(m, out int total))
+                    {
+                        result[m - 1] = total;
+                    }
                 }
                 return result;
             }
@@ -805,7 +853,14 @@ namespace Core.Servicers.Instances
             {
                 db.Database.ExecuteSqlCommand("delete from DailyLogModels where AppModelID = {0}", appID_);
                 db.Database.ExecuteSqlCommand("delete from HoursLogModels where AppModelID = {0}", appID_);
+                db.Database.ExecuteSqlCommand("delete from FocusSessionModels where AppModelID = {0}", appID_);
                 db.Database.ExecuteSqlCommand("update AppModels set TotalTime = 0 where ID = {0}", appID_);
+
+                var cachedApp = _appData.GetApp(appID_);
+                if (cachedApp != null)
+                {
+                    cachedApp.TotalTime = 0;
+                }
             }
         }
     }

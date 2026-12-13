@@ -211,6 +211,13 @@ namespace UI.Controls.SettingPanel
         private void RenderSinglePanel()
         {
             configData = Activator.CreateInstance(Data.GetType());
+            foreach (PropertyInfo prop in Data.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (prop.CanRead && prop.CanWrite)
+                {
+                    prop.SetValue(configData, prop.GetValue(Data, null), null);
+                }
+            }
 
             // 遍历方法特性
             foreach (PropertyInfo pi in Data.GetType().GetProperties())
@@ -391,7 +398,12 @@ namespace UI.Controls.SettingPanel
             }
             control.Options = options;
             control.IsShowIcon = false;
-            control.SelectedItem = options[(int)pi.GetValue(Data)];
+            int selectedIndex = (int)pi.GetValue(Data);
+            if (selectedIndex < 0 || selectedIndex >= options.Count)
+            {
+                selectedIndex = 0;
+            }
+            control.SelectedItem = options[selectedIndex];
             control.Tag = this;
             control.OnSelectedItemChanged += (e, c) =>
             {

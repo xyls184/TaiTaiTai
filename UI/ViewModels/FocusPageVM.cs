@@ -239,11 +239,11 @@ namespace UI.ViewModels
             var cards = new List<FocusItemCardModel>();
             if (report.ItemStats != null && report.ItemStats.Count > 0)
             {
-                int maxCount = Math.Max(1, report.ItemStats.Max(s => s.SessionCount));
                 foreach (var stat in report.ItemStats)
                 {
-                    double ratio = Math.Sqrt((double)stat.SessionCount / maxCount);
-                    double glowSize = 24.0 + ratio * 72.0;
+                    double rate = Math.Max(0.0, Math.Min(1.0, stat.EffectiveFocusRate));
+                    double glowSize = rate <= 0.001 ? 0.0 : (54.0 + rate * 106.0);
+                    double blurRadius = 0.0;
 
                     List<FocusSegmentRowModel> segRows = new List<FocusSegmentRowModel>();
                     if (segsByKey.TryGetValue(stat.ItemKey, out List<FocusTimelineSegment> itemSegs))
@@ -271,8 +271,10 @@ namespace UI.ViewModels
                         MedianSeconds = stat.MedianSeconds,
                         MedianShortText = FocusFormatHelper.FormatShortDuration(stat.MedianSeconds),
                         SessionCount = stat.SessionCount,
+                        EffectiveFocusRate = rate,
+                        EffectiveFocusRateText = $"{(int)Math.Round(rate * 100)}%",
                         GlowSize = glowSize,
-                        GlowBlurRadius = glowSize * 0.55,
+                        GlowBlurRadius = blurRadius,
                         IsPinned = stat.IsPinned,
                         IsIgnored = false,
                         Segments = segRows
@@ -299,6 +301,8 @@ namespace UI.ViewModels
                         MedianSeconds = 0,
                         MedianShortText = "--",
                         SessionCount = 0,
+                        EffectiveFocusRate = 0,
+                        EffectiveFocusRateText = "--",
                         GlowSize = 0,
                         GlowBlurRadius = 0,
                         IsPinned = false,

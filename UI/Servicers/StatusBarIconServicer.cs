@@ -127,6 +127,7 @@ namespace UI.Servicers
                 while (AppState.IsLoading)
                 {
                     _statusBarIcon.Text = $"[{AppState.ProcessValue}%] Tai [{AppState.ActionText}]";
+                    System.Threading.Thread.Sleep(150);
                 }
                 _statusBarIcon.Text = "Tai!";
                 SetIcon();
@@ -175,18 +176,126 @@ namespace UI.Servicers
                 _mainWindow.DataContext = _mainVM;
                 _mainWindow.Loaded += _mainWindow_Loaded;
                 _mainVM.LoadDefaultPage();
+
+                ApplySavedWindowBounds(_mainWindow, config.General);
+                _mainWindow.Show();
+                _mainWindow.Activate();
+                _uIServicer.InitWindow(_mainWindow);
+                return;
             }
-            if (config.General.IsSaveWindowSize)
+
+            if (_mainWindow.WindowState == WindowState.Minimized)
             {
-                _mainWindow.Width = config.General.WindowWidth;
-                _mainWindow.Height = config.General.WindowHeight;
+                _mainWindow.WindowState = config.General.IsSaveWindowSize && config.General.IsWindowMaximized
+                    ? WindowState.Maximized
+                    : WindowState.Normal;
             }
-            _mainWindow.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            _mainWindow.WindowState = WindowState.Normal;
             _mainWindow.Show();
             _mainWindow.Activate();
+        }
 
-            _uIServicer.InitWindow(_mainWindow);
+        private static void ApplySavedWindowBounds(MainWindow window, Core.Models.Config.GeneralModel general)
+        {
+            if (window == null || general == null || !general.IsSaveWindowSize)
+            {
+                if (window != null)
+                {
+                    window.Width = 815;
+                    window.Height = 585;
+                    window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                    window.WindowState = WindowState.Normal;
+                }
+                return;
+            }
+
+            double minW = Math.Max(814, window.MinWidth);
+            double minH = Math.Max(585, window.MinHeight);
+            double width = !double.IsNaN(general.WindowWidth) && !double.IsInfinity(general.WindowWidth) && general.WindowWidth >= minW
+                ? general.WindowWidth
+                : 815;
+            double height = !double.IsNaN(general.WindowHeight) && !double.IsInfinity(general.WindowHeight) && general.WindowHeight >= minH
+                ? general.WindowHeight
+                : 585;
+
+            double dpiScale = GetSystemDpiScale();
+            var screens = System.Windows.Forms.Screen.AllScreens;
+            bool hasValidPosition = !double.IsNaN(general.WindowLeft) && !double.IsInfinity(general.WindowLeft)
+                && !double.IsNaN(general.WindowTop) && !double.IsInfinity(general.WindowTop);
+
+            if (screens != null && screens.Length > 0)
+            {
+                System.Windows.Forms.Screen targetScreen = null;
+                if (hasValidPosition)
+                {
+                    Rect titleStrip = new Rect(general.WindowLeft, general.WindowTop, width, 40);
+                    double bestOverlapArea = 0;
+                    foreach (var s in screens)
+                    {
+                        Rect workDip = new Rect(
+                            s.WorkingArea.Left / dpiScale,
+                            s.WorkingArea.Top / dpiScale,
+                            s.WorkingArea.Width / dpiScale,
+                            s.WorkingArea.Height / dpiScale);
+                        Rect overlap = Rect.Intersect(titleStrip, workDip);
+                        if (!overlap.IsEmpty && overlap.Width >= 120 && overlap.Height >= 24)
+                        {
+                            double area = overlap.Width * overlap.Height;
+                            if (area > bestOverlapArea)
+                            {
+                                bestOverlapArea = area;
+                                targetScreen = s;
+                            }
+                        }
+                    }
+                }
+
+                if (targetScreen != null)
+                {
+                    double workW = targetScreen.WorkingArea.Width / dpiScale;
+                    double workH = targetScreen.WorkingArea.Height / dpiScale;
+                    width = Math.Min(width, Math.Max(minW, workW));
+                    height = Math.Min(height, Math.Max(minH, workH));
+
+                    window.WindowStartupLocation = WindowStartupLocation.Manual;
+                    window.Left = general.WindowLeft;
+                    window.Top = general.WindowTop;
+                    window.Width = width;
+                    window.Height = height;
+                }
+                else
+                {
+                    var primary = System.Windows.Forms.Screen.PrimaryScreen ?? screens[0];
+                    double workW = primary.WorkingArea.Width / dpiScale;
+                    double workH = primary.WorkingArea.Height / dpiScale;
+                    window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                    window.Width = Math.Min(width, Math.Max(minW, workW));
+                    window.Height = Math.Min(height, Math.Max(minH, workH));
+                }
+            }
+            else
+            {
+                window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                window.Width = width;
+                window.Height = height;
+            }
+
+            window.WindowState = general.IsWindowMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        private static double GetSystemDpiScale()
+        {
+            try
+            {
+                using (var g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    double scale = g.DpiX / 96.0;
+                    return scale > 0.25 ? scale : 1.0;
+                }
+            }
+            catch
+            {
+                return 1.0;
+            }
         }
 
         private void _mainWindow_Loaded(object sender, RoutedEventArgs e)

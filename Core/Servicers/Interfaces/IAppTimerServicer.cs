@@ -27,5 +27,11 @@ namespace Core.Servicers.Interfaces
         /// </summary>
         /// <returns></returns>
         AppDurationUpdatedEventArgs GetAppDuration();
+        /// <summary>
+        /// 获取当前应用的计时信息（可选指定结束时间以扣除空闲等待时长）
+        /// </summary>
+        /// <param name="overrideEndTime"></param>
+        /// <returns></returns>
+        AppDurationUpdatedEventArgs GetAppDuration(DateTime? overrideEndTime);
     }
 }

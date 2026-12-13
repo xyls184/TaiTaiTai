@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -57,6 +58,10 @@ namespace UI.ViewModels
         /// 目录菜单命令
         /// </summary>
         public Command DirectoriesCommand { get; set; }
+        /// <summary>
+        /// 复制 AI 分类提示词命令
+        /// </summary>
+        public Command CopyAiPromptCommand { get; set; }
 
 
         public CategoryPageVM(ICategorys categorys, MainViewModel mainVM, IAppData appData, IWebData webData_, IUIServicer uIServicer_, IFocusData focusData)
@@ -76,6 +81,7 @@ namespace UI.ViewModels
             RefreshCommand = new Command(new Action<object>(OnRefresh));
             AddDirectoryCommand = new Command(OnAddDirectory);
             DirectoriesCommand = new Command(OnDirectoriesCommand);
+            CopyAiPromptCommand = new Command(OnCopyAiPrompt);
 
             LoadData();
 
@@ -85,6 +91,78 @@ namespace UI.ViewModels
         private void OnRefresh(object obj)
         {
             LoadData();
+        }
+
+        private void OnCopyAiPrompt(object obj)
+        {
+            try
+            {
+                string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "data.db");
+                var appCategories = categorys.GetCategories() ?? new List<Core.Models.CategoryModel>();
+                var webCategories = _webData.GetWebSiteCategories() ?? new List<Core.Models.Db.WebSiteCategoryModel>();
+                int unclassifiedApps = (appData.GetAllApps() ?? new List<Core.Models.AppModel>()).Count(a => a.CategoryID == 0);
+                int unclassifiedSites = (_webData.GetUnSetCategoryWebSites() ?? new List<Core.Models.Db.WebSiteModel>()).Count;
+
+                var sb = new StringBuilder();
+                sb.AppendLine("You are helping classify desktop applications and websites in my Tai SQLite database.");
+                sb.AppendLine();
+                sb.AppendLine($"Database path: {dbPath}");
+                sb.AppendLine("Schema:");
+                sb.AppendLine("- AppModels(ID, Name, Alias, Description, File, CategoryID, TotalTime)");
+                sb.AppendLine("- CategoryModels(ID, Name, Color)");
+                sb.AppendLine("- WebSiteModels(ID, Title, Domain, Alias, CategoryID, Duration)");
+                sb.AppendLine("- WebSiteCategoryModels(ID, Name, Color)");
+                sb.AppendLine();
+                sb.AppendLine($"Current unclassified counts: {unclassifiedApps} apps, {unclassifiedSites} websites (CategoryID = 0).");
+                sb.AppendLine("Existing App Categories:");
+                if (appCategories.Count == 0)
+                {
+                    sb.AppendLine("- (none yet)");
+                }
+                else
+                {
+                    foreach (var c in appCategories.OrderBy(c => c.ID))
+                    {
+                        sb.AppendLine($"- ID={c.ID}, Name=\"{c.Name}\", Color={c.Color}");
+                    }
+                }
+                sb.AppendLine("Existing Website Categories:");
+                if (webCategories.Count == 0)
+                {
+                    sb.AppendLine("- (none yet)");
+                }
+                else
+                {
+                    foreach (var c in webCategories.OrderBy(c => c.ID))
+                    {
+                        sb.AppendLine($"- ID={c.ID}, Name=\"{c.Name}\", Color={c.Color}");
+                    }
+                }
+                sb.AppendLine();
+                sb.AppendLine("Instructions:");
+                sb.AppendLine("1. Back up data.db with a timestamp before writing anything. Note that Tai uses SQLite WAL mode; if the database is locked by a running Tai.exe process, warn me before modifying.");
+                sb.AppendLine("2. Query only unclassified rows (CategoryID = 0) unless I explicitly ask to reclassify existing items.");
+                sb.AppendLine("3. Keep web browsers (firefox, chrome, msedge, brave, opera, vivaldi, zen, waterfox, librewolf, 360chrome, qqbrowser) and OS/system background processes at CategoryID = 0 so website domain categories color the Focus timeline cleanly.");
+                sb.AppendLine("4. Present a grouped preview table of proposed classifications (and proposed categories if none exist yet) and ask for my confirmation before executing UPDATE statements.");
+                sb.AppendLine("5. After confirmation, apply updates inside a single SQLite transaction, verify integrity, and report the final category counts.");
+
+                string prompt = sb.ToString();
+                try
+                {
+                    System.Windows.Clipboard.SetText(prompt);
+                }
+                catch (COMException)
+                {
+                    System.Windows.Clipboard.SetDataObject(prompt, true);
+                }
+
+                mainVM.Toast("已复制 AI 分类提示词", Controls.Window.ToastType.Success);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex.ToString());
+                mainVM.Toast("复制提示词失败，请重试", Controls.Window.ToastType.Error);
+            }
         }
 
 

@@ -190,10 +190,6 @@ namespace UI.ViewModels
             RhythmEvents = report.RhythmEvents ?? new List<FocusRhythmEvent>();
             SwitchTimestamps = report.SwitchTimestamps ?? new List<DateTime>();
 
-            string minStr = FocusFormatHelper.FormatShortDuration(report.MinSessionSeconds);
-            string maxStr = FocusFormatHelper.FormatShortDuration(report.MaxStreakSeconds);
-            RangeHeaderText = $"{minStr} – {maxStr}";
-
             var ppList = report.PingPongStats ?? new List<FocusPingPongStat>();
             int maxRounds = ppList.Count > 0 ? Math.Max(1, ppList.Max(p => p.RoundTrips)) : 1;
             PingPongList = ppList.Select(p => new FocusPingPongCardModel
@@ -218,17 +214,17 @@ namespace UI.ViewModels
         {
             if (_lastReport == null || !_lastReport.HasData)
             {
+                HasSelectedSlot = false;
                 DetailScopeTitle = "全天";
-                DetailMetaText = "0 次专注 · 0 次切屏";
-                DetailRangeText = "--";
+                RangeHeaderText = "--";
                 FragBuckets = new List<FocusFragBucketModel>();
-                WebRoamingText = "跨站漫游 0 次";
                 return;
             }
 
             var slot = SelectedSlot;
             if (slot != null)
             {
+                HasSelectedSlot = true;
                 var slotEvents = (_lastReport.RhythmEvents ?? new List<FocusRhythmEvent>())
                     .Where(e =>
                     {
@@ -236,13 +232,6 @@ namespace UI.ViewModels
                         return m >= slot.StartMinute && m < slot.EndMinute;
                     })
                     .ToList();
-
-                int slotSwitches = (_lastReport.SwitchTimestamps ?? new List<DateTime>())
-                    .Count(ts =>
-                    {
-                        int m = ts.Hour * 60 + ts.Minute;
-                        return m >= slot.StartMinute && m < slot.EndMinute;
-                    });
 
                 int u30 = 0, s30To3m = 0, m3To25m = 0, o25m = 0;
                 int minSec = int.MaxValue;
@@ -260,79 +249,32 @@ namespace UI.ViewModels
                 }
 
                 DetailScopeTitle = slot.Label;
-                DetailMetaText = $"{slotEvents.Count} 次专注 · {slotSwitches} 次切屏";
-                DetailRangeText = slotEvents.Count > 0
-                    ? $"最短 {FocusFormatHelper.FormatShortDuration(minSec)} · 最长 {FocusFormatHelper.FormatShortDuration(maxSec)}"
-                    : "该时段无专注记录";
+                if (slotEvents.Count > 0)
+                {
+                    string minStr = FocusFormatHelper.FormatShortDuration(minSec);
+                    string maxStr = FocusFormatHelper.FormatShortDuration(maxSec);
+                    RangeHeaderText = minSec == maxSec ? minStr : $"{minStr} – {maxStr}";
+                }
+                else
+                {
+                    RangeHeaderText = "--";
+                }
 
                 FragBuckets = BuildBuckets(u30, s30To3m, m3To25m, o25m);
-
-                var slotWebs = (_lastReport.WebVisitPoints ?? new List<FocusWebVisitPoint>())
-                    .Where(w =>
-                    {
-                        int m = w.StartTime.Hour * 60 + w.StartTime.Minute;
-                        return m >= slot.StartMinute && m < slot.EndMinute;
-                    })
-                    .OrderBy(w => w.StartTime)
-                    .ToList();
-
-                ComputeSlotWebStats(slotWebs, out int distinctDomains, out int max15m, out int rabbitHoles);
-                WebRoamingText = max15m > 0
-                    ? $"独立域名 {distinctDomains} 个 · 15m峰值 {max15m} 域 · 漫游 {rabbitHoles} 次"
-                    : "该时段暂无跨站漫游";
             }
             else
             {
+                HasSelectedSlot = false;
                 DetailScopeTitle = "全天";
-                DetailMetaText = $"{_lastReport.TotalSessionCount} 次专注 · {_lastReport.TotalSwitches} 次切屏";
-                DetailRangeText = $"最短 {FocusFormatHelper.FormatShortDuration(_lastReport.MinSessionSeconds)} · 最长 {FocusFormatHelper.FormatShortDuration(_lastReport.MaxStreakSeconds)}";
+                string minStr = FocusFormatHelper.FormatShortDuration(_lastReport.MinSessionSeconds);
+                string maxStr = FocusFormatHelper.FormatShortDuration(_lastReport.MaxStreakSeconds);
+                RangeHeaderText = $"{minStr} – {maxStr}";
 
                 FragBuckets = BuildBuckets(
                     _lastReport.FragUnder30sCount,
                     _lastReport.Frag30sTo3mCount,
                     _lastReport.Frag3mTo25mCount,
                     _lastReport.FragOver25mCount);
-
-                WebRoamingText = _lastReport.WebMaxDistinctDomainsIn15Min > 0
-                    ? $"15m峰值 {_lastReport.WebMaxDistinctDomainsIn15Min} 域 · 高频漫游 {_lastReport.WebRabbitHoleCount} 次"
-                    : "当日未触发高频跨站漫游";
-            }
-        }
-
-        private static void ComputeSlotWebStats(List<FocusWebVisitPoint> seq, out int distinctDomains, out int maxDistinctIn15Min, out int rabbitHoles)
-        {
-            distinctDomains = 0;
-            maxDistinctIn15Min = 0;
-            rabbitHoles = 0;
-            if (seq == null || seq.Count == 0) return;
-
-            distinctDomains = seq.Select(x => x.SiteId).Distinct().Count();
-            var counts = new Dictionary<int, int>();
-            int left = 0;
-            DateTime lastEnd = DateTime.MinValue;
-
-            for (int right = 0; right < seq.Count; right++)
-            {
-                int sid = seq[right].SiteId;
-                counts[sid] = counts.TryGetValue(sid, out int c) ? c + 1 : 1;
-
-                while ((seq[right].StartTime - seq[left].StartTime).TotalMinutes > 15)
-                {
-                    int lid = seq[left].SiteId;
-                    if (counts[lid] <= 1) counts.Remove(lid);
-                    else counts[lid]--;
-                    left++;
-                }
-
-                if (counts.Count > maxDistinctIn15Min)
-                {
-                    maxDistinctIn15Min = counts.Count;
-                }
-                if (counts.Count >= 5 && seq[left].StartTime >= lastEnd)
-                {
-                    rabbitHoles++;
-                    lastEnd = seq[right].StartTime;
-                }
             }
         }
 

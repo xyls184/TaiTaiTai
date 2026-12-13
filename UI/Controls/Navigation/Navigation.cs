@@ -508,7 +508,6 @@ namespace UI.Controls.Navigation
                 Duration = TimeSpan.FromSeconds(animationDuration),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
-            Timeline.SetDesiredFrameRate(slideAnim, 60);
             var stretchAnim = new DoubleAnimation
             {
                 From = 1.0,
@@ -517,7 +516,6 @@ namespace UI.Controls.Navigation
                 Duration = TimeSpan.FromSeconds(animationDuration / 2.0),
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
-            Timeline.SetDesiredFrameRate(stretchAnim, 60);
 
             _activeTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
             _activeScale.BeginAnimation(ScaleTransform.ScaleYProperty, stretchAnim);

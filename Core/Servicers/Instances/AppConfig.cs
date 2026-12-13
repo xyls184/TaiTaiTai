@@ -16,7 +16,8 @@ namespace Core.Servicers.Instances
 {
     public class AppConfig : IAppConfig
     {
-        private string fileName;
+        private readonly string fileName;
+        private readonly object _saveLock = new object();
         private ConfigModel config;
 
         public event AppConfigEventHandler ConfigChanged;
@@ -38,11 +39,21 @@ namespace Core.Servicers.Instances
                     configText = File.ReadAllText(fileName);
                     config = JsonConvert.DeserializeObject<ConfigModel>(configText);
                 }
-                else
+
+                if (config == null && File.Exists(fileName + ".bak"))
+                {
+                    configText = File.ReadAllText(fileName + ".bak");
+                    config = JsonConvert.DeserializeObject<ConfigModel>(configText);
+                    if (config != null)
+                    {
+                        Save();
+                    }
+                }
+
+                if (config == null)
                 {
                     //  创建基础配置
                     CreateDefaultConfig();
-
                     Save();
                 }
 
@@ -50,18 +61,44 @@ namespace Core.Servicers.Instances
 
                 CheckOption(config);
             }
-            catch (JsonSerializationException ex)
+            catch (Exception ex) when (ex is JsonSerializationException || ex is JsonReaderException)
             {
-                HandleLoadFail(ex.Message, configText);
-            }
-            catch (JsonReaderException ex)
-            {
-                HandleLoadFail(ex.Message, configText);
+                TryRecoverFromBackupOrDefault(ex.Message, configText);
             }
             catch (Exception ex)
             {
                 Logger.Error(ex.Message);
+                if (config == null)
+                {
+                    CreateDefaultConfig();
+                }
             }
+        }
+
+        private void TryRecoverFromBackupOrDefault(string err, string configText)
+        {
+            string bakPath = fileName + ".bak";
+            if (File.Exists(bakPath))
+            {
+                try
+                {
+                    string bakText = File.ReadAllText(bakPath);
+                    var restored = JsonConvert.DeserializeObject<ConfigModel>(bakText);
+                    if (restored != null)
+                    {
+                        config = restored;
+                        CheckOption(config);
+                        Save();
+                        Logger.Warn($"AppConfig corrupted ({err}); restored from backup.");
+                        return;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            HandleLoadFail(err, configText);
         }
 
         private void CopyToOldConfig()
@@ -101,13 +138,28 @@ namespace Core.Servicers.Instances
         {
             try
             {
-                string dir = Path.GetDirectoryName(fileName);
-                if (!Directory.Exists(dir))
+                lock (_saveLock)
                 {
-                    Directory.CreateDirectory(dir);
-                }
+                    string dir = Path.GetDirectoryName(fileName);
+                    if (!Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
 
-                File.WriteAllText(fileName, JsonConvert.SerializeObject(config));
+                    string serialized = JsonConvert.SerializeObject(config);
+                    string tmpPath = fileName + ".tmp";
+                    string bakPath = fileName + ".bak";
+                    File.WriteAllText(tmpPath, serialized, Encoding.UTF8);
+
+                    if (File.Exists(fileName))
+                    {
+                        File.Replace(tmpPath, fileName, bakPath, true);
+                    }
+                    else
+                    {
+                        File.Move(tmpPath, fileName);
+                    }
+                }
 
                 ConfigChanged?.Invoke(oldConfig ?? config, config);
 

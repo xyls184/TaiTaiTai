@@ -376,5 +376,15 @@ namespace UI.ViewModels
                 }
             });
         }
+
+        public override void Dispose()
+        {
+            PropertyChanged -= WebSiteDetailPageVM_PropertyChanged;
+            if (_input != null)
+            {
+                _input.OnKeyUpInput -= _input_OnKeyUpInput;
+            }
+            base.Dispose();
+        }
     }
 }

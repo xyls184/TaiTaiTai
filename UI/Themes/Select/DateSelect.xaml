@@ -40,16 +40,18 @@
                                 Placement="Bottom"
                                 PlacementTarget="{Binding ElementName=Main}"
                                 IsOpen="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=IsOpen,Mode=TwoWay}" AllowsTransparency="True" PopupAnimation="Slide">
-                                <Border 
-                                    x:Name="SelectContainer"
-                                    CornerRadius="10"
-                                      BorderBrush="{DynamicResource PopupBorderBrush}"
-                                            BorderThickness="1"
-                                    Background="{DynamicResource PopupBackgroundBrush}" Padding="10" Margin="10">
-                                    <Border.Effect>
-                                        <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="315" Color="Gray" Opacity=".1"/>
-                                    </Border.Effect>
+                                <Border x:Name="SelectContainer" Background="Transparent" Margin="10">
                                     <Grid>
+                                        <Border CornerRadius="10" Background="{DynamicResource PopupBackgroundBrush}" IsHitTestVisible="False">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Direction="315" Color="Gray" Opacity=".1"/>
+                                            </Border.Effect>
+                                        </Border>
+                                        <Border CornerRadius="10"
+                                                BorderBrush="{DynamicResource PopupBorderBrush}"
+                                                BorderThickness="1"
+                                                Background="{DynamicResource PopupBackgroundBrush}" Padding="10">
+                                            <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="40"/>
                                             <RowDefinition Height="auto"/>
@@ -133,7 +135,7 @@
                                                         </Style>
                                                         <Style TargetType="{x:Type ListViewItem}">
                                                             <Setter Property="OverridesDefaultStyle" Value="True"/>
-                                                            <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
+                                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                                             <Setter  Property="Foreground" Value="{DynamicResource StandardTextBrush}"/>
 
                                                             <Setter Property="Template">
@@ -208,7 +210,8 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-
+                                        </Border>
+                                    </Grid>
                                 </Border>
                             </Popup>
                         </Grid>

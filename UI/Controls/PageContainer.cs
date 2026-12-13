@@ -131,6 +131,9 @@ namespace UI.Controls
         private bool IsBack = false;
         private ScrollViewer ScrollViewer;
         private Frame Frame;
+        private TranslateTransform _translateTransform;
+        private readonly BitmapCache _transitionCache = new BitmapCache { EnableClearType = true, SnapsToDevicePixels = true };
+        private int _transitionVersion = 0;
         public PageContainer()
         {
             DefaultStyleKey = typeof(PageContainer);
@@ -158,7 +161,11 @@ namespace UI.Controls
 
         private void NavigationService_LoadCompleted(object sender, NavigationEventArgs e)
         {
-            animation.Begin();
+            int version = _transitionVersion;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+            {
+                PlayEntranceAnimation(version);
+            }));
         }
 
         private void NavigationService_Navigated(object sender, NavigationEventArgs e)
@@ -251,7 +258,17 @@ namespace UI.Controls
 
                 if (page != null)
                 {
+                    _transitionVersion++;
+                    if (_translateTransform != null && IsLoaded)
+                    {
+                        _translateTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                        BeginAnimation(OpacityProperty, null);
+                        _translateTransform.Y = 18;
+                        Opacity = 0.25;
+                    }
+
                     Content = page.Instance;
+                    CacheMode = null;
 
                     //  加入缓存
                     if (!PageCache.ContainsKey(Uri))
@@ -307,8 +324,11 @@ namespace UI.Controls
                 foreach (var key in PageCache.Keys)
                 {
                     var page = PageCache[key];
-                    var vm = page.Instance.DataContext as ModelBase;
-                    vm?.Dispose();
+                    var dc = page.Instance.DataContext;
+                    if (dc is ModelBase vm) vm.Dispose();
+                    else if (dc is DetailPageModel dvm) dvm.Dispose();
+                    else if (dc is WebSiteDetailPageModel wvm) wvm.Dispose();
+                    else if (dc is FocusPageModel fvm) fvm.Dispose();
                     page.Instance.Content = null;
                     page.Instance.DataContext = null;
                 }
@@ -318,54 +338,72 @@ namespace UI.Controls
 
         public void Disponse()
         {
+            _transitionVersion++;
+            if (_translateTransform != null)
+            {
+                _translateTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                _translateTransform.Y = 0;
+            }
+            BeginAnimation(OpacityProperty, null);
+            Opacity = 1.0;
+            CacheMode = null;
+
             ClearCache();
             Content = null;
             DataContext = null;
             Instance = null;
         }
 
-        private Storyboard animation;
         private void CreateAnimations()
         {
             ClipToBounds = true;
+            _translateTransform = new TranslateTransform();
+            RenderTransform = _translateTransform;
+        }
 
-            ScaleTransform scaleTransform = new ScaleTransform();
-            TranslateTransform translateTransform = new TranslateTransform();
+        private void PlayEntranceAnimation(int version)
+        {
+            if (version != _transitionVersion || _translateTransform == null)
+            {
+                return;
+            }
 
-            TransformGroup tfg = new TransformGroup();
-            tfg.Children.Add(scaleTransform);
-            tfg.Children.Add(translateTransform);
-            RenderTransform = tfg;
-            RenderTransformOrigin = new Point(.5, .5);
+            double dpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            _transitionCache.RenderAtScale = dpiScale > 1.0 ? dpiScale : 1.0;
+            CacheMode = _transitionCache;
 
-            animation = new Storyboard();
-            Timeline.SetDesiredFrameRate(animation, 60);
+            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var duration = new Duration(TimeSpan.FromSeconds(0.20));
 
-            DoubleAnimation scrollAnimation = new DoubleAnimation();
-            scrollAnimation.From = 50;
-            scrollAnimation.To = 0;
-            scrollAnimation.Duration = new Duration(TimeSpan.FromSeconds(0.14));
+            var slideAnim = new DoubleAnimation
+            {
+                From = 18,
+                To = 0,
+                Duration = duration,
+                EasingFunction = easing
+            };
+            var fadeAnim = new DoubleAnimation
+            {
+                From = 0.25,
+                To = 1.0,
+                Duration = duration,
+                EasingFunction = easing
+            };
 
-            Storyboard.SetTarget(scrollAnimation, this);
-            Storyboard.SetTargetProperty(scrollAnimation, new PropertyPath("RenderTransform.Children[1].Y"));
-            animation.Children.Add(scrollAnimation);
-            //DoubleAnimation scaleXAnimation = new DoubleAnimation();
-            //scaleXAnimation.From = .8;
-            //scaleXAnimation.To = 1;
-            //scaleXAnimation.Duration = new Duration(TimeSpan.FromSeconds(0.14));
+            slideAnim.Completed += (s, e) =>
+            {
+                if (version == _transitionVersion)
+                {
+                    _translateTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                    BeginAnimation(OpacityProperty, null);
+                    _translateTransform.Y = 0;
+                    Opacity = 1.0;
+                    CacheMode = null;
+                }
+            };
 
-            //DoubleAnimation scaleYAnimation = new DoubleAnimation();
-            //scaleYAnimation.From = .8;
-            //scaleYAnimation.To = 1;
-            //scaleYAnimation.Duration = new Duration(TimeSpan.FromSeconds(0.14));
-
-            //Storyboard.SetTarget(scaleXAnimation, this);
-            //Storyboard.SetTargetProperty(scaleXAnimation, new PropertyPath("RenderTransform.Children[0].ScaleX"));
-            //Storyboard.SetTarget(scaleYAnimation, this);
-            //Storyboard.SetTargetProperty(scaleYAnimation, new PropertyPath("RenderTransform.Children[0].ScaleY"));
-
-            //animation.Children.Add(scaleXAnimation);
-            //animation.Children.Add(scaleYAnimation);
+            _translateTransform.BeginAnimation(TranslateTransform.YProperty, slideAnim);
+            BeginAnimation(OpacityProperty, fadeAnim);
         }
     }
 }

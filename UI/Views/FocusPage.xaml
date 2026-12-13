@@ -137,18 +137,18 @@
                     </Grid>
                 </Border>
 
-                <!-- 应用与域名图标卡片网格 -->
-                <TextBlock Text="应用" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
+                <!-- 应用和域名图标卡片网格 -->
+                <TextBlock Text="应用和域名" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
                 <base:View Condition="not empty" Value="{Binding ItemCards}">
-                    <ItemsControl ItemsSource="{Binding ItemCards}" Margin="-5,0">
+                    <ItemsControl ItemsSource="{Binding ItemCards}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <WrapPanel/>
+                                <base:ResponsiveCardPanel MinItemWidth="142" ColumnSpacing="10" RowSpacing="10"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="142" Height="142" Margin="5" CornerRadius="12"
+                                <Border Height="150" HorizontalAlignment="Stretch" CornerRadius="12"
                                         Background="{DynamicResource StandardBackgroundBrush}"
                                         ClipToBounds="True" Cursor="Hand">
                                     <Border.InputBindings>
@@ -172,21 +172,26 @@
                                         </Style>
                                     </Border.Style>
                                     <Grid>
-                                        <!-- 背景染色光圈（半径由专注次数决定） -->
+                                        <!-- 背景染色光圈（半径由有效专注率决定） -->
                                         <Ellipse Width="{Binding GlowSize}" Height="{Binding GlowSize}"
                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                 Fill="{DynamicResource ThemeBrush}" Opacity="0.24"
+                                                 Fill="{DynamicResource ThemeBrush}" Opacity="0.32"
                                                  IsHitTestVisible="False">
-                                            <Ellipse.Effect>
-                                                <BlurEffect Radius="{Binding GlowBlurRadius}" RenderingBias="Performance"/>
-                                            </Ellipse.Effect>
+                                            <Ellipse.OpacityMask>
+                                                <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                                    <GradientStop Color="#FF000000" Offset="0.0"/>
+                                                    <GradientStop Color="#CC000000" Offset="0.28"/>
+                                                    <GradientStop Color="#55000000" Offset="0.62"/>
+                                                    <GradientStop Color="#00000000" Offset="1.0"/>
+                                                </RadialGradientBrush>
+                                            </Ellipse.OpacityMask>
                                         </Ellipse>
 
                                         <!-- 中心图标 -->
-                                        <base:Img URL="{Binding IconFile}" Width="28" Height="28"
+                                        <base:Img URL="{Binding IconFile}" Width="25" Height="25"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Visibility="{Binding HasValidIcon, Converter={StaticResource BoolToVis}}"/>
-                                        <base:Icon FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        <base:Icon FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource SubTextBrush}">
                                             <base:Icon.Style>
                                                 <Style TargetType="base:Icon">
@@ -210,7 +215,7 @@
                                                    HorizontalAlignment="Center" VerticalAlignment="Bottom"
                                                    Margin="10,0,10,10" TextTrimming="CharacterEllipsis"/>
 
-                                        <!-- 左上角：中位数时长（仅数值） -->
+                                        <!-- 左上角：进入次数 -->
                                         <Border VerticalAlignment="Top" HorizontalAlignment="Left"
                                                 CornerRadius="6" Padding="6,2" Margin="8">
                                             <Border.Style>
@@ -226,7 +231,7 @@
                                             <Border.Background>
                                                 <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.14"/>
                                             </Border.Background>
-                                            <TextBlock Text="{Binding MedianShortText}" Foreground="{DynamicResource ThemeBrush}" FontWeight="SemiBold" FontSize="11"/>
+                                            <TextBlock Text="{Binding SessionCountBadgeText}" Foreground="{DynamicResource ThemeBrush}" FontWeight="SemiBold" FontSize="11"/>
                                         </Border>
 
                                         <!-- 右上角：置顶 / 屏蔽角标 -->
@@ -265,14 +270,16 @@
                 </Border.InputBindings>
             </Border>
 
-            <Border Width="380" MaxHeight="480" VerticalAlignment="Center" HorizontalAlignment="Center"
-                    Background="{DynamicResource StandardBackgroundBrush2}"
-                    BorderBrush="{DynamicResource WindowContentBorder}" BorderThickness="1"
-                    CornerRadius="12" Padding="18">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="24" Direction="0" ShadowDepth="0" Opacity="0.22" Color="Black"/>
-                </Border.Effect>
-                <Grid>
+            <Grid Width="380" MaxHeight="480" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Border Background="{DynamicResource StandardBackgroundBrush2}" CornerRadius="12" IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="24" Direction="0" ShadowDepth="0" Opacity="0.22" Color="Black"/>
+                    </Border.Effect>
+                </Border>
+                <Border Background="{DynamicResource StandardBackgroundBrush2}"
+                        BorderBrush="{DynamicResource WindowContentBorder}" BorderThickness="1"
+                        CornerRadius="12" Padding="18">
+                    <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -353,8 +360,8 @@
 
                         <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" CornerRadius="8" Padding="10,8">
                             <StackPanel>
-                                <TextBlock Text="中位" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
-                                <TextBlock Text="{Binding SelectedItemDetail.MedianShortText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
+                                <TextBlock Text="有效专注" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{Binding SelectedItemDetail.EffectiveFocusRateText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
 
@@ -398,7 +405,8 @@
                                     CommandParameter="{Binding SelectedItemDetail.ItemKey}"/>
                     </Grid>
                 </Grid>
-            </Border>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </c:TPage>

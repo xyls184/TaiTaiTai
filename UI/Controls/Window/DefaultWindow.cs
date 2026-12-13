@@ -226,7 +226,9 @@ namespace UI.Controls.Window
         private Grid ToastGrid;
         private DispatcherTimer toastTimer;
         private bool IsDialogConfirm;
-        private bool IsShowConfirmDialog, IsShowInputModal;
+        private bool IsShowInputModal;
+        private TaskCompletionSource<bool> _confirmDialogTcs;
+        private TaskCompletionSource<string> _inputModalTcs;
         private Button.Button CancelBtn, ConfirmBtn, InputModalCancelBtn, InputModalConfirmBtn;
         private InputBox InputModalInputBox;
         private string InputValue;
@@ -421,6 +423,8 @@ namespace UI.Controls.Window
         {
             base.OnClosed(e);
             IsWindowClosed_ = true;
+            _confirmDialogTcs?.TrySetResult(false);
+            _inputModalTcs?.TrySetException(new Exception("Input cancel"));
         }
         #region 5.命令
 
@@ -528,7 +532,9 @@ namespace UI.Controls.Window
         #region Dialog
         public Task<bool> ShowConfirmDialogAsync(string title_, string message_)
         {
-            IsShowConfirmDialog = true;
+            _confirmDialogTcs?.TrySetResult(false);
+            _confirmDialogTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            IsDialogConfirm = false;
             ToastGrid.Visibility = Visibility.Visible;
             ToastBorder.Visibility = Visibility.Collapsed;
             DialogBorder.Visibility = Visibility.Visible;
@@ -558,19 +564,11 @@ namespace UI.Controls.Window
             storyboard.Children.Add(opacityAnimation);
             storyboard.Begin();
 
-            return Task.Run(() =>
-             {
-
-                 while (IsShowConfirmDialog)
-                 {
-                     Thread.Sleep(10);
-                 }
-
-                 return IsDialogConfirm;
-             });
+            return _confirmDialogTcs.Task;
         }
         private void HideDialog()
         {
+            bool result = IsDialogConfirm;
             Storyboard storyboard = new Storyboard();
 
             DoubleAnimation scrollAnimation = new DoubleAnimation();
@@ -593,7 +591,7 @@ namespace UI.Controls.Window
             storyboard.Completed += (e, c) =>
             {
                 ToastGrid.Visibility = Visibility.Collapsed;
-                IsShowConfirmDialog = false;
+                _confirmDialogTcs?.TrySetResult(result);
             };
             storyboard.Begin();
         }
@@ -602,6 +600,9 @@ namespace UI.Controls.Window
         #region InputModal
         public Task<string> ShowInputModalAsync(string title_, string message_, string value_, Func<string, bool> validFnc_)
         {
+            _inputModalTcs?.TrySetException(new Exception("Input cancel"));
+            _inputModalTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            IsDialogConfirm = false;
             IsShowInputModal = true;
             ToastGrid.Visibility = Visibility.Visible;
             ToastBorder.Visibility = Visibility.Collapsed;
@@ -612,6 +613,7 @@ namespace UI.Controls.Window
             DialogTitle = title_;
             InputModalValue = value_;
             InputModalValidFnc = validFnc_;
+            InputValue = value_;
 
             InputModalInputBox.Text = InputModalValue;
 
@@ -640,26 +642,12 @@ namespace UI.Controls.Window
             };
             storyboard.Begin();
 
-            return Task.Run(() =>
-            {
-
-                while (IsShowInputModal)
-                {
-                    Thread.Sleep(10);
-                }
-
-                if (IsDialogConfirm)
-                {
-                    return InputValue;
-                }
-                else
-                {
-                    throw new Exception("Input cancel");
-                }
-            });
+            return _inputModalTcs.Task;
         }
         private void HideInputModal()
         {
+            bool confirmed = IsDialogConfirm;
+            string value = InputValue;
             Storyboard storyboard = new Storyboard();
 
             DoubleAnimation scrollAnimation = new DoubleAnimation();
@@ -683,6 +671,14 @@ namespace UI.Controls.Window
             {
                 ToastGrid.Visibility = Visibility.Collapsed;
                 IsShowInputModal = false;
+                if (confirmed)
+                {
+                    _inputModalTcs?.TrySetResult(value);
+                }
+                else
+                {
+                    _inputModalTcs?.TrySetException(new Exception("Input cancel"));
+                }
             };
             storyboard.Begin();
         }

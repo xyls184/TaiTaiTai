@@ -56,23 +56,17 @@ namespace UI.Models
         private FocusTimeSlot SelectedSlot_;
         public FocusTimeSlot SelectedSlot { get { return SelectedSlot_; } set { SelectedSlot_ = value; OnPropertyChanged(); } }
 
+        private bool HasSelectedSlot_;
+        public bool HasSelectedSlot { get { return HasSelectedSlot_; } set { HasSelectedSlot_ = value; OnPropertyChanged(); } }
+
         private string RangeHeaderText_ = "--";
         public string RangeHeaderText { get { return RangeHeaderText_; } set { RangeHeaderText_ = value; OnPropertyChanged(); } }
 
         private string DetailScopeTitle_ = "全天";
         public string DetailScopeTitle { get { return DetailScopeTitle_; } set { DetailScopeTitle_ = value; OnPropertyChanged(); } }
 
-        private string DetailMetaText_ = "--";
-        public string DetailMetaText { get { return DetailMetaText_; } set { DetailMetaText_ = value; OnPropertyChanged(); } }
-
-        private string DetailRangeText_ = "--";
-        public string DetailRangeText { get { return DetailRangeText_; } set { DetailRangeText_ = value; OnPropertyChanged(); } }
-
         private List<FocusFragBucketModel> FragBuckets_ = new List<FocusFragBucketModel>();
         public List<FocusFragBucketModel> FragBuckets { get { return FragBuckets_; } set { FragBuckets_ = value; OnPropertyChanged(); } }
-
-        private string WebRoamingText_ = "--";
-        public string WebRoamingText { get { return WebRoamingText_; } set { WebRoamingText_ = value; OnPropertyChanged(); } }
 
         private List<FocusPingPongCardModel> PingPongList_ = new List<FocusPingPongCardModel>();
         public List<FocusPingPongCardModel> PingPongList { get { return PingPongList_; } set { PingPongList_ = value; OnPropertyChanged(); } }

@@ -68,6 +68,10 @@ namespace UI.ViewModels
         public void LoadDefaultPage()
         {
             int startPageIndex = appConfig.GetConfig().General.StartPage;
+            if (startPageIndex < 0 || startPageIndex >= Items.Count)
+            {
+                startPageIndex = 0;
+            }
             NavSelectedItem = Items[startPageIndex];
             IsSettingsSelected = false;
             Uri = NavSelectedItem.Uri;

@@ -12,6 +12,7 @@ namespace Core.Librarys.Image
         private const string DefaultIconUri = "pack://application:,,,/Tai;component/Resources/Icons/defaultIcon.png";
         private static readonly ConcurrentDictionary<string, BitmapImage> _cache = new ConcurrentDictionary<string, BitmapImage>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, BitmapImage> _defaultIconCache = new ConcurrentDictionary<string, BitmapImage>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, byte> _failedCache = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
         public static BitmapImage Load(string filePath, string defaultPath = DefaultIconUri)
         {
@@ -24,6 +25,10 @@ namespace Core.Librarys.Image
             if (_cache.TryGetValue(cacheKey, out BitmapImage cached))
             {
                 return cached;
+            }
+            if (_failedCache.ContainsKey(cacheKey))
+            {
+                return GetDefaultIcon(defaultPath);
             }
 
             try
@@ -44,6 +49,14 @@ namespace Core.Librarys.Image
                 {
                     if (!File.Exists(cacheKey))
                     {
+                        RecordFailed(cacheKey);
+                        return GetDefaultIcon(defaultPath);
+                    }
+
+                    var fileInfo = new FileInfo(cacheKey);
+                    if (fileInfo.Length == 0)
+                    {
+                        RecordFailed(cacheKey);
                         return GetDefaultIcon(defaultPath);
                     }
 
@@ -56,6 +69,7 @@ namespace Core.Librarys.Image
 
                 if (bitmap == null)
                 {
+                    RecordFailed(cacheKey);
                     return GetDefaultIcon(defaultPath);
                 }
 
@@ -68,9 +82,26 @@ namespace Core.Librarys.Image
             }
             catch (Exception ec)
             {
-                Logger.Error("无法读取图片：" + filePath + "。" + ec.Message);
+                if (RecordFailed(cacheKey))
+                {
+                    Logger.Error("无法读取图片：" + filePath + "。" + ec.Message);
+                }
                 return GetDefaultIcon(defaultPath);
             }
+        }
+
+        public static void ClearFailedCache()
+        {
+            _failedCache.Clear();
+        }
+
+        private static bool RecordFailed(string cacheKey)
+        {
+            if (_failedCache.Count > 512)
+            {
+                _failedCache.Clear();
+            }
+            return _failedCache.TryAdd(cacheKey, 1);
         }
 
         private static string NormalizePath(string filePath)

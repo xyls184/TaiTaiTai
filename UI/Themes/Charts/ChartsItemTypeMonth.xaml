@@ -28,16 +28,9 @@
 
                                     <Grid>
                                         <!--<TextBlock x:Name="ValueTextObj"/>-->
-                                        <Rectangle
-                            x:Name="ValueBlockObj"
-                                
-                               
-                                HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Center"
-                            >
-                                            <Rectangle.Effect>
-                                                <BlurEffect KernelType="Gaussian" Radius="20"/>
-                                            </Rectangle.Effect>
+                                        <Rectangle x:Name="ValueBlockObj"
+                                                   HorizontalAlignment="Stretch"
+                                                   VerticalAlignment="Center">
                                             <Rectangle.Fill>
                                                 <LinearGradientBrush EndPoint="2,1" StartPoint="-2,0">
                                                     <GradientStop Color="Transparent"/>

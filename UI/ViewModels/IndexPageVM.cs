@@ -271,13 +271,17 @@ namespace UI.ViewModels
 
             foreach (var item in list)
             {
+                if (item == null || item.AppModel == null)
+                {
+                    continue;
+                }
                 var bindModel = new ChartsDataModel();
                 bindModel.Data = item;
-                bindModel.Name = !string.IsNullOrEmpty(item.AppModel?.Alias) ? item.AppModel.Alias : string.IsNullOrEmpty(item.AppModel?.Description) ? item.AppModel.Name : item.AppModel.Description;
+                bindModel.Name = !string.IsNullOrEmpty(item.AppModel.Alias) ? item.AppModel.Alias : string.IsNullOrEmpty(item.AppModel.Description) ? item.AppModel.Name : item.AppModel.Description;
                 bindModel.Value = item.Time;
                 bindModel.Tag = Time.ToString(item.Time);
-                bindModel.PopupText = item.AppModel?.File;
-                bindModel.Icon = item.AppModel?.IconFile;
+                bindModel.PopupText = item.AppModel.File;
+                bindModel.Icon = item.AppModel.IconFile;
                 bindModel.DateTime = item.Date;
                 resData.Add(bindModel);
             }

@@ -22,27 +22,27 @@ namespace Core.Librarys.Browser
         /// 获取链接中的域名部分
         /// </summary>
         /// <param name="url_">链接</param>
-        /// <param name="isRemovePH_">是否移除协议头(默认否)</param>
+        /// <param name="isRemovePH_">是否移除协议头(默认是)</param>
         /// <returns></returns>
         public static string GetDomain(string url_, bool isRemovePH_ = true)
         {
-            if (string.IsNullOrEmpty(url_)) { return url_; }
+            if (string.IsNullOrWhiteSpace(url_)) { return url_; }
 
-            ChromeURLEncode(url_);
-
-            var ph = Regex.Match(url_, @"((https|http|ftp|rtsp|mms)?:\/\/)").Value;
+            string raw = url_.Trim();
+            var phMatch = Regex.Match(raw, @"^((https|http|ftp|rtsp|mms)?:\/\/)", RegexOptions.IgnoreCase);
+            string ph = phMatch.Success ? phMatch.Value : string.Empty;
             if (!string.IsNullOrEmpty(ph))
             {
-                url_ = url_.Replace(ph, string.Empty);
+                raw = raw.Substring(ph.Length);
             }
 
-            int index = url_.IndexOf("/");
-            if (index != -1)
+            int cutIndex = raw.IndexOfAny(new[] { '/', '?', '#' });
+            if (cutIndex != -1)
             {
-                url_ = url_.Substring(0, index);
+                raw = raw.Substring(0, cutIndex);
             }
 
-            return !isRemovePH_ ? ph + url_ : url_;
+            return !isRemovePH_ ? ph + raw : raw.ToLowerInvariant();
         }
 
         /// <summary>

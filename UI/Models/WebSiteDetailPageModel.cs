@@ -18,6 +18,7 @@ namespace UI.Models
         /// 站点
         /// </summary>
         public WebSiteModel WebSite { get { return WebSite_; } set { WebSite_ = value; OnPropertyChanged(); } }
+        public virtual void Dispose() { }
 
         //  图表数据
         private List<ChartsDataModel> ChartData_;

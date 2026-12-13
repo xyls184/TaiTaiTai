@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using UI.ViewModels;
 
 namespace UI.Servicers
@@ -26,6 +27,7 @@ namespace UI.Servicers
         private readonly string[] themeOptions = { "Light", "Dark", "System" };
         private readonly IAppConfig appConfig;
         private bool _systemEventsSubscribed;
+        private DispatcherTimer _saveBoundsTimer;
 
         public bool IsDarkTheme => string.Equals(themeName, "Dark", StringComparison.OrdinalIgnoreCase);
 
@@ -225,20 +227,102 @@ namespace UI.Servicers
             if (mainWindow == null || mainWindow.IsWindowClosed) return;
 
             mainWindow.SizeChanged -= MainWindow_SizeChanged;
+            mainWindow.LocationChanged -= MainWindow_BoundsChanged;
+            mainWindow.StateChanged -= MainWindow_BoundsChanged;
+            mainWindow.Closing -= MainWindow_Closing;
+
+            if (_saveBoundsTimer != null)
+            {
+                _saveBoundsTimer.Stop();
+            }
 
             var config = appConfig.GetConfig();
             if (config.General.IsSaveWindowSize)
             {
-                //  保存窗口大小信息
+                // 记忆窗口大小、位置和最大化状态
                 mainWindow.SizeChanged += MainWindow_SizeChanged;
+                mainWindow.LocationChanged += MainWindow_BoundsChanged;
+                mainWindow.StateChanged += MainWindow_BoundsChanged;
+                mainWindow.Closing += MainWindow_Closing;
             }
         }
 
         private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
         {
+            ScheduleSaveWindowBounds();
+        }
+
+        private void MainWindow_BoundsChanged(object sender, EventArgs e)
+        {
+            ScheduleSaveWindowBounds();
+        }
+
+        private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (_saveBoundsTimer != null)
+            {
+                _saveBoundsTimer.Stop();
+            }
+            SaveWindowBounds();
+        }
+
+        private void ScheduleSaveWindowBounds()
+        {
+            if (_saveBoundsTimer == null)
+            {
+                _saveBoundsTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(350)
+                };
+                _saveBoundsTimer.Tick += (s, e) =>
+                {
+                    _saveBoundsTimer.Stop();
+                    SaveWindowBounds();
+                };
+            }
+            _saveBoundsTimer.Stop();
+            _saveBoundsTimer.Start();
+        }
+
+        private void SaveWindowBounds()
+        {
+            if (mainWindow == null || mainWindow.IsWindowClosed || !mainWindow.IsLoaded) return;
             var config = appConfig.GetConfig();
-            config.General.WindowWidth = mainWindow.ActualWidth;
-            config.General.WindowHeight = mainWindow.ActualHeight;
+            if (config?.General == null || !config.General.IsSaveWindowSize) return;
+            if (mainWindow.WindowState == WindowState.Minimized) return;
+
+            double minW = Math.Max(814, mainWindow.MinWidth);
+            double minH = Math.Max(585, mainWindow.MinHeight);
+
+            if (mainWindow.WindowState == WindowState.Maximized)
+            {
+                config.General.IsWindowMaximized = true;
+                Rect rb = mainWindow.RestoreBounds;
+                if (!rb.IsEmpty && !double.IsNaN(rb.Width) && !double.IsNaN(rb.Height) && rb.Width >= minW && rb.Height >= minH)
+                {
+                    config.General.WindowWidth = rb.Width;
+                    config.General.WindowHeight = rb.Height;
+                    config.General.WindowLeft = rb.Left;
+                    config.General.WindowTop = rb.Top;
+                }
+            }
+            else
+            {
+                config.General.IsWindowMaximized = false;
+                if (!double.IsNaN(mainWindow.ActualWidth) && !double.IsNaN(mainWindow.ActualHeight)
+                    && mainWindow.ActualWidth >= minW && mainWindow.ActualHeight >= minH)
+                {
+                    config.General.WindowWidth = mainWindow.ActualWidth;
+                    config.General.WindowHeight = mainWindow.ActualHeight;
+                }
+                if (!double.IsNaN(mainWindow.Left) && !double.IsInfinity(mainWindow.Left)
+                    && !double.IsNaN(mainWindow.Top) && !double.IsInfinity(mainWindow.Top))
+                {
+                    config.General.WindowLeft = mainWindow.Left;
+                    config.General.WindowTop = mainWindow.Top;
+                }
+            }
+
             appConfig.Save();
         }
 

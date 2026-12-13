@@ -85,6 +85,7 @@ namespace Core.Models.Data
         public int MaxStreakSeconds { get; set; }
         public int MedianSeconds { get; set; }
         public int SessionCount { get; set; }
+        public double EffectiveFocusRate { get; set; }
         public bool IsPinned { get; set; }
         public bool IsIgnored { get; set; }
     }

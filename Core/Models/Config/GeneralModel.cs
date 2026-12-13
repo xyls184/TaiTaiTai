@@ -28,10 +28,10 @@ namespace Core.Models.Config
         [Config(Name = "主题颜色", Description = "", Group = "外观")]
         public string ThemeColor { get; set; } = "#2b20d9";
         /// <summary>
-        /// 是否保留界面大小
+        /// 是否保留界面大小和位置
         /// </summary>
-        [Config(Name = "保留窗口大小", Description = "保留当前的窗口大小，而非使用系统默认尺寸", Group = "外观")]
-        public bool IsSaveWindowSize { get; set; } = false;
+        [Config(Name = "保留窗口大小和位置", Description = "保留上次拖拽的窗口尺寸、位置与最大化状态", Group = "外观")]
+        public bool IsSaveWindowSize { get; set; } = true;
         /// <summary>
         /// 窗口宽度
         /// </summary>
@@ -40,11 +40,23 @@ namespace Core.Models.Config
         /// 窗口高度
         /// </summary>
         public double WindowHeight { get; set; } = 585;
+        /// <summary>
+        /// 窗口左上角 X
+        /// </summary>
+        public double WindowLeft { get; set; } = double.NaN;
+        /// <summary>
+        /// 窗口左上角 Y
+        /// </summary>
+        public double WindowTop { get; set; } = double.NaN;
+        /// <summary>
+        /// 窗口是否最大化
+        /// </summary>
+        public bool IsWindowMaximized { get; set; } = false;
 
         /// <summary>
         /// 启动页选择
         /// </summary>
-        [Config(Options = "概览|统计|详细|分类", Name = "启动页", Description = "设置打开主界面时显示的页面", Group = "基础")]
+        [Config(Options = "概览|统计|详细|分类|专注|节律", Name = "启动页", Description = "设置打开主界面时显示的页面", Group = "基础")]
         public int StartPage { get; set; } = 0;
         [Config(Name = "启动软件时显示主界面", Description = "在开机自启动时此选项无效", Group = "基础")]
         /// <summary>
@@ -67,5 +79,10 @@ namespace Core.Models.Config
         /// </summary>
         [Config(Name = "网站浏览统计", Description = "统计浏览器的网站访问数据，支持：Google Chrome、MSEdge或任何能够安装Chrome拓展的浏览器。请点击 “关于 > 浏览器统计插件” 了解如何安装和使用此功能。", Group = "功能")]
         public bool IsWebEnabled { get; set; } = false;
+
+        /// <summary>
+        /// 是否定期自动备份数据库（每周一次，默认关闭）
+        /// </summary>
+        public bool IsAutoBackupDb { get; set; } = false;
     }
 }

@@ -64,8 +64,7 @@ namespace UI.Controls.Base
             }
         }
         private Win32API.LowLevelKeyboardProc mouseProc;
-        private static IntPtr hookMouseID = IntPtr.Zero;
-        private IntPtr hook;
+        private IntPtr hook = IntPtr.Zero;
         private bool IsFirstClick = false;
         private Border SelectContainer;
 
@@ -75,12 +74,20 @@ namespace UI.Controls.Base
         {
             if (IsOpen)
             {
-                //  设置键盘钩子
+                if (hook != IntPtr.Zero)
+                {
+                    Win32API.UnhookWindowsHookEx(hook);
+                    hook = IntPtr.Zero;
+                }
                 hook = Win32API.SetMouseHook(mouseProc);
             }
             else
             {
-                Win32API.UnhookWindowsHookEx(hook);
+                if (hook != IntPtr.Zero)
+                {
+                    Win32API.UnhookWindowsHookEx(hook);
+                    hook = IntPtr.Zero;
+                }
             }
         }
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -104,7 +111,7 @@ namespace UI.Controls.Base
 
             }
 
-            return Win32API.CallNextHookEx(hookMouseID, nCode, wParam, lParam);
+            return Win32API.CallNextHookEx(hook, nCode, wParam, lParam);
         }
         private bool IsInControl()
         {

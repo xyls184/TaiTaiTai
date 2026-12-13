@@ -73,7 +73,7 @@ namespace UI.Controls.Charts
 
         #endregion
         private TextBlock NameTextObj, ValueTextObj;
-        private Rectangle ValueBlockObj;
+        private Shape ValueBlockObj;
         private StackPanel ValueContainer;
         private Image IconObj;
         private bool isRendering = false;
@@ -95,7 +95,7 @@ namespace UI.Controls.Charts
             base.OnApplyTemplate();
             NameTextObj = GetTemplateChild("NameTextObj") as TextBlock;
             ValueTextObj = GetTemplateChild("ValueTextObj") as TextBlock;
-            ValueBlockObj = GetTemplateChild("ValueBlockObj") as Rectangle;
+            ValueBlockObj = GetTemplateChild("ValueBlockObj") as Shape;
             ValueContainer = GetTemplateChild("ValueContainer") as StackPanel;
             IconObj = GetTemplateChild("IconObj") as Image;
 
@@ -127,32 +127,15 @@ namespace UI.Controls.Charts
             //    NameTextObj.Text = fi.Name.Replace(fi.Extension, "");
             //}
 
-            NameTextObj.SizeChanged += (e, c) =>
-            {
-                //  处理文字过长显示
-                if (NameTextObj.ActualWidth > 121 && NameTextObj.FontSize > 8)
-                {
-                    NameTextObj.FontSize = NameTextObj.FontSize - 1;
-                }
-            };
             ValueTextObj.Text = Data.Tag;
             IconObj.Source = Imager.Load(Data.Icon);
 
             ValueTextObj.SizeChanged += (e, c) =>
             {
-                //if (MaxValue <= 0)
-                //{
-                //    return;
-                //}
-                double size = (Data.Value / MaxValue) * ActualWidth / 3;
+                if (ValueBlockObj == null) return;
+                double ratio = MaxValue > 0 ? Math.Max(0.0, Math.Min(1.0, Data.Value / MaxValue)) : 0.0;
+                double size = ratio <= 0.001 ? 0.0 : (54.0 + ratio * 100.0);
                 ValueBlockObj.Width = ValueBlockObj.Height = size;
-
-                ValueBlockObj.Effect = new BlurEffect()
-                {
-                    Radius = size,
-                    RenderingBias = RenderingBias.Performance
-                };
-
             };
 
         }

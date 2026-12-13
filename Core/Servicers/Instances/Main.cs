@@ -10,6 +10,7 @@ using Core.Models.Config.Link;
 using Core.Models.Data;
 using Core.Servicers.Interfaces;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Diagnostics;
@@ -39,6 +40,7 @@ namespace Core.Servicers.Instances
         private readonly IWebServer _webServer;
         private readonly IWebData _webData;
         private readonly IFocusData _focusData;
+        private readonly IDatabase _database;
         //  忽略的进程
         private readonly string[] DefaultIgnoreProcess = new string[] {
             "Tai",
@@ -85,6 +87,17 @@ namespace Core.Servicers.Instances
         //  已经更新过的应用列表
         private List<string> updatedAppList = new List<string>();
         private List<string> _configProcessNameWhiteList, _configProcessRegexWhiteList;
+        private readonly object _filterRuleLock = new object();
+
+        private struct PendingDurationWork
+        {
+            public AppDurationUpdatedEventArgs Args;
+            public FocusEndReason Reason;
+            public bool ResetActiveChainAfter;
+        }
+        private readonly ConcurrentQueue<PendingDurationWork> _durationQueue = new ConcurrentQueue<PendingDurationWork>();
+        private readonly object _durationWorkerLock = new object();
+        private Task _durationWorkerTask = Task.CompletedTask;
         public Main(
             IAppObserver appObserver,
             IData data,
@@ -96,7 +109,8 @@ namespace Core.Servicers.Instances
             IAppTimerServicer appTimer_,
             IWebServer webServer_,
             IWebData webData_,
-            IFocusData focusData_)
+            IFocusData focusData_,
+            IDatabase database_)
         {
             this.appObserver = appObserver;
             this.data = data;
@@ -109,6 +123,7 @@ namespace Core.Servicers.Instances
             _webServer = webServer_;
             _webData = webData_;
             _focusData = focusData_;
+            _database = database_;
 
             IgnoreProcessCacheList = new List<string>();
             ConfigIgnoreProcessRegxList = new List<string>();
@@ -124,10 +139,20 @@ namespace Core.Servicers.Instances
 
         private void AppConfig_ConfigChanged(ConfigModel oldConfig, ConfigModel newConfig)
         {
-            if (oldConfig != newConfig)
+            if (oldConfig != newConfig && newConfig?.General != null)
             {
-                //  处理开机自启
-                SystemCommon.SetStartup(newConfig.General.IsStartatboot);
+                //  仅当开机自启项变化时才操作 Windows 计划任务，避免窗口拖拽保存位置时高频触发 RPC
+                if (oldConfig?.General != null && oldConfig.General.IsStartatboot != newConfig.General.IsStartatboot)
+                {
+                    try
+                    {
+                        SystemCommon.SetStartup(newConfig.General.IsStartatboot);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warn("SetStartup failed: " + ex.Message);
+                    }
+                }
 
                 //  更新忽略规则
                 UpdateConfigIgnoreProcess();
@@ -135,8 +160,25 @@ namespace Core.Servicers.Instances
                 //  更新白名单
                 UpdateConfigProcessWhiteList();
 
-                //  处理web记录功能启停
-                HandleWebServiceConfig();
+                //  仅当网站统计开关变化时才启停 WebServer
+                if (oldConfig?.General == null || oldConfig.General.IsWebEnabled != newConfig.General.IsWebEnabled)
+                {
+                    HandleWebServiceConfig();
+                }
+
+                //  同步睡眠监测开关
+                if (oldConfig?.Behavior != null && newConfig?.Behavior != null
+                    && oldConfig.Behavior.IsSleepWatch != newConfig.Behavior.IsSleepWatch)
+                {
+                    if (newConfig.Behavior.IsSleepWatch)
+                    {
+                        sleepdiscover.Start();
+                    }
+                    else
+                    {
+                        sleepdiscover.Stop();
+                    }
+                }
             }
         }
 
@@ -176,10 +218,48 @@ namespace Core.Servicers.Instances
             int retentionDays = config.Focus != null ? config.Focus.RetentionDays : 90;
             Task.Run(() => _focusData.PruneOldSessions(retentionDays));
 
+            //  清理 14 天前的历史日志
+            Task.Run(() => Logger.CleanOldLogs(14));
+
+            //  仅当用户主动开启定期自动备份时，检查每周 WAL-safe 备份
+            if (config.General != null && config.General.IsAutoBackupDb)
+            {
+                Task.Run(() => TryRunScheduledBackup());
+            }
+
             //  启动主服务
             Start();
 
             OnStarted?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void TryRunScheduledBackup()
+        {
+            try
+            {
+                string backupDir = Path.Combine(FileHelper.GetRootDirectory(), "Data", "backup");
+                bool needBackup = true;
+                if (Directory.Exists(backupDir))
+                {
+                    var latest = Directory.EnumerateFiles(backupDir, "auto_backup_*.db")
+                        .Select(p => new FileInfo(p))
+                        .OrderByDescending(f => f.LastWriteTimeUtc)
+                        .FirstOrDefault();
+                    if (latest != null && (DateTime.UtcNow - latest.LastWriteTimeUtc).TotalDays < 7)
+                    {
+                        needBackup = false;
+                    }
+                }
+
+                if (needBackup)
+                {
+                    _database?.BackupDatabase(null, 5);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("Scheduled database backup failed: " + ex.Message);
+            }
         }
         public void Start()
         {
@@ -208,7 +288,15 @@ namespace Core.Servicers.Instances
             {
                 appObserver?.Stop();
                 _appTimer?.Stop();
-                UpdateAppDuration(_appTimer?.GetAppDuration(), FocusEndReason.Exit);
+                EnqueueAppDurationUpdate(_appTimer?.GetAppDuration(), FocusEndReason.Exit);
+                Task worker;
+                lock (_durationWorkerLock)
+                {
+                    worker = _durationWorkerTask;
+                }
+                worker?.Wait(TimeSpan.FromSeconds(3));
+                _database?.CheckpointAndOptimize();
+                Logger.Save(true);
             }
             catch (Exception ex)
             {
@@ -231,12 +319,12 @@ namespace Core.Servicers.Instances
             {
                 return;
             }
-            ConfigIgnoreProcessList.Clear();
-            ConfigIgnoreProcessRegxList.Clear();
-            IgnoreProcessCacheList.Clear();
-
-            ConfigIgnoreProcessList = config.Behavior.IgnoreProcessList.Where(m => !IsRegex(m)).ToList();
-            ConfigIgnoreProcessRegxList = config.Behavior.IgnoreProcessList.Where(m => IsRegex(m)).ToList();
+            lock (_filterRuleLock)
+            {
+                IgnoreProcessCacheList = new List<string>();
+                ConfigIgnoreProcessList = config.Behavior.IgnoreProcessList.Where(m => !IsRegex(m)).ToList();
+                ConfigIgnoreProcessRegxList = config.Behavior.IgnoreProcessList.Where(m => IsRegex(m)).ToList();
+            }
         }
 
         private void UpdateConfigProcessWhiteList()
@@ -245,11 +333,11 @@ namespace Core.Servicers.Instances
             {
                 return;
             }
-            _configProcessNameWhiteList.Clear();
-            _configProcessRegexWhiteList.Clear();
-
-            _configProcessNameWhiteList = config.Behavior.ProcessWhiteList.Where(m => !IsRegex(m)).ToList();
-            _configProcessRegexWhiteList = config.Behavior.ProcessWhiteList.Where(m => IsRegex(m)).ToList();
+            lock (_filterRuleLock)
+            {
+                _configProcessNameWhiteList = config.Behavior.ProcessWhiteList.Where(m => !IsRegex(m)).ToList();
+                _configProcessRegexWhiteList = config.Behavior.ProcessWhiteList.Where(m => IsRegex(m)).ToList();
+            }
         }
 
         private bool IsRegex(string str)
@@ -272,9 +360,8 @@ namespace Core.Servicers.Instances
                 //  停止服务
                 Stop();
 
-                //  更新时间并重置连续切换链
-                UpdateAppDuration(_appTimer.GetAppDuration(), FocusEndReason.Sleep);
-                _focusData.ResetActiveChain();
+                //  更新时间（回退到最后一次有效输入时间，扣除空闲等待）并顺序重置连续切换链
+                EnqueueAppDurationUpdate(_appTimer.GetAppDuration(sleepdiscover.LastInputTime), FocusEndReason.Sleep, resetActiveChainAfter: true);
             }
             else
             {
@@ -296,23 +383,43 @@ namespace Core.Servicers.Instances
         /// <param name="file"></param>
         private bool IsCheckApp(string processName, string description, string file)
         {
-            if (string.IsNullOrEmpty(file) || string.IsNullOrEmpty(processName) || DefaultIgnoreProcess.Contains(processName) || IgnoreProcessCacheList.Contains(processName))
+            List<string> ignoreNames;
+            List<string> ignoreRegexes;
+            List<string> ignoreCache;
+            List<string> whiteNames;
+            List<string> whiteRegexes;
+            lock (_filterRuleLock)
+            {
+                ignoreNames = ConfigIgnoreProcessList;
+                ignoreRegexes = ConfigIgnoreProcessRegxList;
+                ignoreCache = IgnoreProcessCacheList;
+                whiteNames = _configProcessNameWhiteList;
+                whiteRegexes = _configProcessRegexWhiteList;
+            }
+
+            if (string.IsNullOrEmpty(file) || string.IsNullOrEmpty(processName) || DefaultIgnoreProcess.Contains(processName) || ignoreCache.Contains(processName))
             {
                 return false;
             }
 
             //  从名称判断
-            if (ConfigIgnoreProcessList.Contains(processName))
+            if (ignoreNames.Contains(processName))
             {
                 return false;
             }
 
             //  正则表达式
-            foreach (string reg in ConfigIgnoreProcessRegxList)
+            foreach (string reg in ignoreRegexes)
             {
                 if (RegexHelper.IsMatch(processName, reg) || RegexHelper.IsMatch(file, reg))
                 {
-                    IgnoreProcessCacheList.Add(processName);
+                    lock (_filterRuleLock)
+                    {
+                        if (!IgnoreProcessCacheList.Contains(processName))
+                        {
+                            IgnoreProcessCacheList.Add(processName);
+                        }
+                    }
                     return false;
                 }
             }
@@ -322,14 +429,14 @@ namespace Core.Servicers.Instances
             {
                 bool isWhite = false;
                 //  通过进程名称判断
-                if (_configProcessNameWhiteList.Contains(processName))
+                if (whiteNames.Contains(processName))
                 {
                     isWhite = true;
                 }
                 else
                 {
                     //  进程名称中匹配不到时尝试正则表达式
-                    foreach (string reg in _configProcessRegexWhiteList)
+                    foreach (string reg in whiteRegexes)
                     {
                         if (RegexHelper.IsMatch(processName, reg) || RegexHelper.IsMatch(file, reg))
                         {
@@ -464,12 +571,61 @@ namespace Core.Servicers.Instances
 
         private void _appTimer_OnAppDurationUpdated(object sender, Event.AppDurationUpdatedEventArgs e)
         {
-            UpdateAppDuration(e, FocusEndReason.Switch);
+            EnqueueAppDurationUpdate(e, FocusEndReason.Switch);
+        }
+
+        private void EnqueueAppDurationUpdate(AppDurationUpdatedEventArgs e, FocusEndReason reason, bool resetActiveChainAfter = false)
+        {
+            if (e == null && !resetActiveChainAfter)
+            {
+                return;
+            }
+
+            _durationQueue.Enqueue(new PendingDurationWork
+            {
+                Args = e,
+                Reason = reason,
+                ResetActiveChainAfter = resetActiveChainAfter
+            });
+
+            lock (_durationWorkerLock)
+            {
+                if (_durationWorkerTask == null || _durationWorkerTask.IsCompleted)
+                {
+                    _durationWorkerTask = Task.Run(() => DrainDurationQueue());
+                }
+            }
+        }
+
+        private void DrainDurationQueue()
+        {
+            while (true)
+            {
+                while (_durationQueue.TryDequeue(out PendingDurationWork work))
+                {
+                    if (work.Args != null)
+                    {
+                        UpdateAppDuration(work.Args, work.Reason);
+                    }
+                    if (work.ResetActiveChainAfter)
+                    {
+                        _focusData.ResetActiveChain();
+                    }
+                }
+
+                lock (_durationWorkerLock)
+                {
+                    if (_durationQueue.IsEmpty)
+                    {
+                        return;
+                    }
+                }
+            }
         }
 
         private void UpdateAppDuration()
         {
-            UpdateAppDuration(_appTimer.GetAppDuration(), FocusEndReason.Switch);
+            EnqueueAppDurationUpdate(_appTimer.GetAppDuration(), FocusEndReason.Switch);
         }
         private void UpdateAppDuration(AppDurationUpdatedEventArgs e, FocusEndReason reason = FocusEndReason.Switch)
         {
@@ -528,13 +684,20 @@ namespace Core.Servicers.Instances
                 //  记录网页域名级连续停留流水（仅记录域名，保留 Duration=0 的快速切换信号）
                 Task.Run(() => _focusData.RecordWebSession(args.Url, args.Duration, args.ActiveDateTime));
 
-                //  处理图标
-                Task.Run(async () =>
+                //  处理图标（按域名安全命名，统一存相对路径，失败时不覆写空串）
+                if (!string.IsNullOrWhiteSpace(args.Icon))
                 {
-                    string saveName = UrlHelper.GetName(args.Url) + DateTime.Now.ToString("yyyyMM") + ".ico";
-                    string path = await FaviconDownloader.DownloadAsync(args.Icon, saveName);
-                    _webData.UpdateUrlFavicon(site, path);
-                });
+                    Task.Run(async () =>
+                    {
+                        string domain = UrlHelper.GetDomain(args.Url);
+                        string saveName = FaviconDownloader.BuildSafeFileName(domain);
+                        string path = await FaviconDownloader.DownloadAsync(args.Icon, saveName);
+                        if (!string.IsNullOrEmpty(path))
+                        {
+                            _webData.UpdateUrlFavicon(site, path);
+                        }
+                    });
+                }
             }
             catch (Exception ex)
             {

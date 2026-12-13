@@ -108,7 +108,10 @@
                     <TextBlock Text="分类" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <select:Select Margin="14,0,0,0" VerticalAlignment="Center" Padding="12,5" IsShowIcon="False" SelectedItem="{Binding ShowType,Mode=TwoWay}" Options="{Binding ShowTypeOptions}"/>
                 </StackPanel>
-                <Button:Button Icon="CalculatorAddition" Content="新建分类" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Command="{Binding EditCommand}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button:Button Icon="Copy" Content="AI 分类提示词" Width="136" Margin="0,0,8,0" Command="{Binding CopyAiPromptCommand}" ToolTip="复制英文提示词，用于让 AI 对数据库内未分类应用与网站进行归类"/>
+                    <Button:Button Icon="CalculatorAddition" Content="新建分类" Width="116" Command="{Binding EditCommand}"/>
+                </StackPanel>
             </Grid>
 
             <TabControl 
@@ -176,7 +179,7 @@
                                 </Style>
                                 <Style TargetType="{x:Type ListViewItem}">
                                     <Setter Property="OverridesDefaultStyle" Value="True"/>
-                                    <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -193,10 +196,12 @@
 
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <!--<Setter TargetName="Border" Property="Background" Value="#FFE8E6FF"/>-->
                                                         <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
                                                         <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
-
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                                        <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -301,7 +306,7 @@
                                     </Style>
                                     <Style TargetType="{x:Type ListViewItem}">
                                         <Setter Property="OverridesDefaultStyle" Value="True"/>
-                                        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -318,10 +323,12 @@
 
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <!--<Setter TargetName="Border" Property="Background" Value="#FFE8E6FF"/>-->
                                                             <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
                                                             <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
-
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                                            <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>

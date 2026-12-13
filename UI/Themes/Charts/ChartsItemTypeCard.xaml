@@ -7,54 +7,41 @@
           Value="true" />
 
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Margin" Value="5"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:ChartsItemTypeCard}">
                     <Grid >
-                        <Border x:Name="Normal" CornerRadius="12">
-                            <Border.Effect>
-                                <DropShadowEffect RenderingBias="Performance" Color="{DynamicResource ThemeColor}" BlurRadius="17" Direction="0" ShadowDepth="0" Opacity="0"/>
-                            </Border.Effect>
-                            <Border x:Name="Border" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Margin="0" Background="{DynamicResource StandardBackgroundBrush}" CornerRadius="12" Width="150" Height="150">
+                        <Grid x:Name="Normal">
+                            <Border x:Name="CardShadow" Height="150" CornerRadius="12"
+                                    Background="{DynamicResource StandardBackgroundBrush}" IsHitTestVisible="False">
+                                <Border.Effect>
+                                    <DropShadowEffect RenderingBias="Performance" Color="{DynamicResource ThemeColor}" BlurRadius="17" Direction="0" ShadowDepth="0" Opacity="0"/>
+                                </Border.Effect>
+                            </Border>
+                            <Border x:Name="Border" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Margin="0" Background="{DynamicResource StandardBackgroundBrush}" CornerRadius="12" Height="150" ClipToBounds="True">
 
-                                <Border.Clip>
-                                    <RectangleGeometry RadiusX="12" RadiusY="12" Rect="0,0,150,150"/>
-                                </Border.Clip>
-                                <!--<Border.RenderTransform>
-                                        
-                                    </Border.RenderTransform>-->
                                 <Grid>
-                                    <Rectangle
-                            x:Name="ValueBlockObj"
-                                
-                               
-                                HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                           Margin="0"
-                                            RenderTransformOrigin="0.5,0.5"
-                                            Fill="{DynamicResource ThemeBrush}"
-                                            
-                            >
-                                        <!--<Rectangle.Effect>
-                                                <BlurEffect RenderOptions.BitmapScalingMode="LowQuality"  Radius="35" RenderingBias="Performance"/>
-                                            </Rectangle.Effect>-->
-                                        <!--<Rectangle.Fill>
-                                                <LinearGradientBrush RenderOptions.BitmapScalingMode="LowQuality" EndPoint="2,1" StartPoint="-2,0">
-                                                    <GradientStop Color="White"/>
-                                                    <GradientStop Color="#ff305b" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Rectangle.Fill>-->
-                                        <Rectangle.RenderTransform>
-                                            <ScaleTransform ScaleX="3" ScaleY="3" CenterX="0" CenterY="0"/>
-                                        </Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <!--<Border VerticalAlignment="Center" HorizontalAlignment="Center">-->
-                                    <Image x:Name="IconObj" Width="25" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="LowQuality"/>
-                                    <!--</Border>-->
+                                    <Ellipse x:Name="ValueBlockObj"
+                                             HorizontalAlignment="Center"
+                                             VerticalAlignment="Center"
+                                             Fill="{DynamicResource ThemeBrush}"
+                                             Opacity="0.28"
+                                             IsHitTestVisible="False">
+                                        <Ellipse.OpacityMask>
+                                            <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                                <GradientStop Color="#FF000000" Offset="0.0"/>
+                                                <GradientStop Color="#CC000000" Offset="0.28"/>
+                                                <GradientStop Color="#55000000" Offset="0.62"/>
+                                                <GradientStop Color="#00000000" Offset="1.0"/>
+                                            </RadialGradientBrush>
+                                        </Ellipse.OpacityMask>
+                                    </Ellipse>
+                                    <Image x:Name="IconObj" Width="25" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                                    <TextBlock x:Name="NameTextObj" Text="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ChartsItemTypeCard}}, Path=Data.Name}" Foreground="{DynamicResource WhiteBgTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10"/>
+                                    <TextBlock x:Name="NameTextObj" Text="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ChartsItemTypeCard}}, Path=Data.Name}" Foreground="{DynamicResource WhiteBgTextBrush}" FontSize="12" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10,0,10,10"/>
 
                                     <Border VerticalAlignment="Top" CornerRadius="6" Padding="6,2.5" HorizontalAlignment="Left" Margin="10">
                                         <Border.Background>
@@ -67,9 +54,9 @@
                                 </Grid>
 
                             </Border>
-                        </Border>
+                        </Grid>
 
-                        <base:Placeholder x:Name="Loading" Visibility="Collapsed" CornerRadius="12"  Width="150" Height="150"/>
+                        <base:Placeholder x:Name="Loading" Visibility="Collapsed" CornerRadius="12" Height="150"/>
 
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
@@ -89,7 +76,7 @@
                                         </ColorAnimation>
 
                                         <DoubleAnimation Storyboard.TargetProperty="(Border.Effect).(DropShadowEffect.Opacity)"
-                                                Storyboard.TargetName="Normal" To="0.3" >
+                                                Storyboard.TargetName="CardShadow" To="0.3" >
                                             <DoubleAnimation.EasingFunction>
                                                 <CubicEase EasingMode="EaseInOut"/>
                                             </DoubleAnimation.EasingFunction>

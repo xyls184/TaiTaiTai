@@ -38,10 +38,11 @@
                             </Grid>
                             <StackPanel x:Name="TypeATempContainer" Grid.Row="1" Visibility="Collapsed"/>
                             <!--list-->
-                            <ListView x:Name="ListView" Grid.Row="1" ItemsSource="{TemplateBinding ListViewBindingData}" VirtualizingPanel.IsVirtualizing="True" >
+                            <ListView x:Name="ListView" FocusVisualStyle="{x:Null}" Grid.Row="1" ItemsSource="{TemplateBinding ListViewBindingData}" VirtualizingPanel.IsVirtualizing="True" >
                                 <ListBox.Resources>
                                     <Style TargetType="{x:Type ListView}">
                                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                         <Setter Property="Template">
                                             <Setter.Value>
@@ -55,6 +56,7 @@
                                     </Style>
                                     <Style TargetType="{x:Type ListViewItem}">
                                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -81,8 +83,7 @@
                             <!--end-->
                             <!--<StackPanel Grid.Row="1" Visibility="Collapsed" x:Name="NoScrollContainer"></StackPanel>-->
                         </Grid>
-                        <WrapPanel x:Name="CardContainer" Visibility="Collapsed">
-                        </WrapPanel>
+                        <base:ResponsiveCardPanel x:Name="CardContainer" MinItemWidth="142" ColumnSpacing="10" RowSpacing="10" Visibility="Collapsed"/>
                         <Grid x:Name="MonthContainer"  Visibility="Collapsed">
                         </Grid>
 
@@ -105,16 +106,15 @@
                                     Placement="Top"
                                         PlacementTarget="{TemplateBinding ValuesPopupPlacementTarget}"
                                         HorizontalOffset="{TemplateBinding ValuesPopupHorizontalOffset}">
-                                        <Border
-                                        Background="{DynamicResource PopupBackgroundBrush}"
-                                        CornerRadius="12"
-                                        Padding="10"
-                                        Margin="10">
-                                            <Border.Effect>
-                                                <DropShadowEffect BlurRadius="10" ShadowDepth="0" Direction="0" Color="Gray" Opacity=".1"/>
-                                            </Border.Effect>
+                                        <Grid Margin="10">
+                                            <Border Background="{DynamicResource PopupBackgroundBrush}" CornerRadius="12" IsHitTestVisible="False">
+                                                <Border.Effect>
+                                                    <DropShadowEffect BlurRadius="10" ShadowDepth="0" Direction="0" Color="Gray" Opacity=".1"/>
+                                                </Border.Effect>
+                                            </Border>
+                                            <Border Background="{DynamicResource PopupBackgroundBrush}" CornerRadius="12" Padding="10">
 
-                                            <Grid>
+                                                <Grid>
                                                 <Path 
                       Width="15"
                       Height="15"
@@ -127,10 +127,11 @@
                                         Margin="0,0,0,-22"
                                         />
                                                 <!--列数据-->
-                                                <ListView ItemsSource="{TemplateBinding ColumnValuesInfoList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
+                                                <ListView FocusVisualStyle="{x:Null}" ItemsSource="{TemplateBinding ColumnValuesInfoList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
                                                     <ListBox.Resources>
                                                         <Style TargetType="{x:Type ListView}">
                                                             <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                                             <Setter Property="Template">
                                                                 <Setter.Value>
@@ -144,6 +145,7 @@
                                                         </Style>
                                                         <Style TargetType="{x:Type ListViewItem}">
                                                             <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                                             <Setter Property="Template">
                                                                 <Setter.Value>
                                                                     <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -197,7 +199,8 @@
                                                     </ListView.ItemTemplate>
                                                 </ListView>
                                             </Grid>
-                                        </Border>
+                                            </Border>
+                                        </Grid>
                                     </Popup>
 
                                     <Border BorderThickness="1,0,0,1" BorderBrush="{DynamicResource ChartColBorderBrush}">
@@ -207,10 +210,11 @@
                                 </Grid>
                                 <!--信息-->
                                 <Grid Grid.Row="2" Margin="0,5,0,0" x:Name="Category" Visibility="Collapsed">
-                                    <ListView ItemsSource="{TemplateBinding ColumnInfoList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
+                                    <ListView FocusVisualStyle="{x:Null}" ItemsSource="{TemplateBinding ColumnInfoList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
                                         <ListBox.Resources>
                                             <Style TargetType="{x:Type ListView}">
                                                 <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                                 <Setter Property="Template">
                                                     <Setter.Value>
@@ -224,6 +228,7 @@
                                             </Style>
                                             <Style TargetType="{x:Type ListViewItem}">
                                                 <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                                                 <Setter Property="Template">
                                                     <Setter.Value>
                                                         <ControlTemplate TargetType="{x:Type ListViewItem}">

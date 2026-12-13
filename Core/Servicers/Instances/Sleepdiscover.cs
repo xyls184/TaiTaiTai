@@ -1,17 +1,11 @@
 ﻿using Core.Enums;
 using Core.Event;
 using Core.Librarys;
+using Core.Models.Config;
 using Core.Servicers.Interfaces;
 using Microsoft.Win32;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Threading;
 
 namespace Core.Servicers.Instances
@@ -19,79 +13,96 @@ namespace Core.Servicers.Instances
     public class Sleepdiscover : ISleepdiscover
     {
         public event SleepdiscoverEventHandler SleepStatusChanged;
+        public DateTime LastInputTime { get; private set; } = DateTime.Now;
 
+        private readonly IAppConfig _appConfig;
         private DispatcherTimer timer;
-
-        private Point lastPoint;
-
         private SleepStatus status = SleepStatus.Wake;
+        private bool _isRunning = false;
+        private int _currentIntervalMinutes = -1;
 
         /// <summary>
-        /// 播放声音开始时间
+        /// 播放声音防休眠开始时间
         /// </summary>
         private DateTime playSoundStartTime;
 
-        /// <summary>
-        /// 最后一次按键时间
-        /// </summary>
-        private DateTime pressKeyboardLastTime;
+        // 仅在睡眠期间挂载的全局唤醒钩子（清醒期间零钩子开销）
+        private readonly Win32API.LowLevelKeyboardProc keyboardProc;
+        private IntPtr hookKeyboardID = IntPtr.Zero;
+        private readonly Win32API.LowLevelKeyboardProc mouseProc;
+        private IntPtr hookMouseID = IntPtr.Zero;
 
-        //  键盘钩子
-        private Win32API.LowLevelKeyboardProc keyboardProc;
-        private static IntPtr hookKeyboardID = IntPtr.Zero;
-
-
-        //  鼠标钩子
-        private Win32API.LowLevelKeyboardProc mouseProc;
-        private static IntPtr hookMouseID = IntPtr.Zero;
-        private IntPtr mouseHook;
-
-        private int emptyPointNum = 0;
-        public Sleepdiscover()
+        public Sleepdiscover(IAppConfig appConfig)
         {
-            SystemEvents.PowerModeChanged += new PowerModeChangedEventHandler(OnPowerModeChanged);
+            _appConfig = appConfig;
+            _appConfig.ConfigChanged += AppConfig_ConfigChanged;
+
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
 
             keyboardProc = HookCallback;
             mouseProc = HookMouseCallback;
         }
 
+        private void AppConfig_ConfigChanged(ConfigModel oldConfig, ConfigModel newConfig)
+        {
+            if (!_isRunning || newConfig?.Behavior == null)
+            {
+                return;
+            }
+
+            int nextInterval = newConfig.Behavior.GetSleepCheckMinutes();
+            if (nextInterval != _currentIntervalMinutes && status == SleepStatus.Wake && newConfig.Behavior.IsSleepWatch)
+            {
+                StartTimer(nextInterval);
+            }
+        }
+
         public void Start()
         {
-            StartTimer();
-
-            lastPoint = Win32API.GetCursorPosition();
+            _isRunning = true;
+            LastInputTime = DateTime.Now;
             playSoundStartTime = DateTime.MinValue;
-            pressKeyboardLastTime = DateTime.Now;
 
-            //  设置键盘钩子
-            if (hookKeyboardID == IntPtr.Zero)
+            if (status == SleepStatus.Wake)
             {
-                hookKeyboardID = Win32API.SetKeyboardHook(keyboardProc);
+                StartTimer(GetCheckIntervalMinutes());
             }
         }
 
         public void Stop()
         {
+            _isRunning = false;
             StopTimer();
-            if (hookKeyboardID != IntPtr.Zero)
-            {
-                Win32API.UnhookWindowsHookEx(hookKeyboardID);
-                hookKeyboardID = IntPtr.Zero;
-            }
-            if (mouseHook != IntPtr.Zero)
-            {
-                Win32API.UnhookWindowsHookEx(mouseHook);
-                mouseHook = IntPtr.Zero;
-            }
+            UninstallWakeHooks();
         }
 
-        private void StartTimer()
+        private int GetCheckIntervalMinutes()
+        {
+            var cfg = _appConfig?.GetConfig();
+            return cfg?.Behavior != null ? cfg.Behavior.GetSleepCheckMinutes() : 5;
+        }
+
+        private int GetIdleThresholdMinutes()
+        {
+            var cfg = _appConfig?.GetConfig();
+            return cfg?.Behavior != null ? cfg.Behavior.GetSleepIdleMinutes() : 5;
+        }
+
+        private int GetAudioMode()
+        {
+            var cfg = _appConfig?.GetConfig();
+            return cfg?.Behavior != null ? cfg.Behavior.SleepAudioMode : 0;
+        }
+
+        private void StartTimer(int intervalMinutes)
         {
             StopTimer();
-            timer = new DispatcherTimer();
-            //timer.Interval = new TimeSpan(0, 0, 10);
-            timer.Interval = new TimeSpan(0, 5, 0);
+            _currentIntervalMinutes = Math.Max(1, intervalMinutes);
+            timer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMinutes(_currentIntervalMinutes)
+            };
             timer.Tick += Timer_Tick;
             timer.Start();
         }
@@ -102,178 +113,202 @@ namespace Core.Servicers.Instances
             {
                 timer.Tick -= Timer_Tick;
                 timer.Stop();
+                timer = null;
+            }
+        }
+
+        private void InstallWakeHooks()
+        {
+            if (hookMouseID == IntPtr.Zero)
+            {
+                hookMouseID = Win32API.SetMouseHook(mouseProc);
+            }
+            if (hookKeyboardID == IntPtr.Zero)
+            {
+                hookKeyboardID = Win32API.SetKeyboardHook(keyboardProc);
+            }
+        }
+
+        private void UninstallWakeHooks()
+        {
+            if (hookMouseID != IntPtr.Zero)
+            {
+                Win32API.UnhookWindowsHookEx(hookMouseID);
+                hookMouseID = IntPtr.Zero;
+            }
+            if (hookKeyboardID != IntPtr.Zero)
+            {
+                Win32API.UnhookWindowsHookEx(hookKeyboardID);
+                hookKeyboardID = IntPtr.Zero;
             }
         }
 
         private void SystemEvents_SessionSwitch(object sender, SessionSwitchEventArgs e)
         {
-            if (e.Reason == SessionSwitchReason.RemoteDisconnect || e.Reason == SessionSwitchReason.ConsoleDisconnect)
+            if (!_isRunning)
             {
-                //  与这台设备远程桌面连接断开
+                return;
+            }
+
+            if (e.Reason == SessionSwitchReason.SessionLock
+                || e.Reason == SessionSwitchReason.RemoteDisconnect
+                || e.Reason == SessionSwitchReason.ConsoleDisconnect)
+            {
                 if (status == SleepStatus.Wake)
                 {
-                    Logger.Warn("与这台设备远程桌面连接断开");
-                    Sleep();
+                    Logger.Info($"会话锁定或断开({e.Reason})，进入睡眠");
+                    Sleep(DateTime.Now);
+                }
+            }
+            else if (e.Reason == SessionSwitchReason.SessionUnlock)
+            {
+                if (status == SleepStatus.Sleep)
+                {
+                    Logger.Info("会话解锁，唤醒");
+                    Wake();
                 }
             }
         }
 
         private IntPtr HookMouseCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
-
-            if (nCode >= 0)
+            if (nCode >= 0 && status == SleepStatus.Sleep)
             {
-                if (wParam == (IntPtr)Win32API.WM_LBUTTONUP || wParam == (IntPtr)Win32API.WM_LBUTTONDBLCLK || wParam == (IntPtr)Win32API.WM_WHEEL)
+                if (wParam == (IntPtr)Win32API.WM_LBUTTONUP
+                    || wParam == (IntPtr)Win32API.WM_LBUTTONDBLCLK
+                    || wParam == (IntPtr)Win32API.WM_WHEEL)
                 {
                     Logger.Info("鼠标唤醒");
-
                     Wake();
                 }
-
             }
 
             return Win32API.CallNextHookEx(hookMouseID, nCode, wParam, lParam);
         }
-        private IntPtr HookCallback(
-           int nCode, IntPtr wParam, IntPtr lParam)
-        {
-            if (nCode >= 0 && wParam == (IntPtr)Win32API.WM_KEYDOWN)
-            {
-                if (status == SleepStatus.Sleep)
-                {
-                    Logger.Info("键盘唤醒");
 
-                    Wake();
-                }
-                else
-                {
-                    playSoundStartTime = DateTime.MinValue;
-                    pressKeyboardLastTime = DateTime.Now;
-                }
+        private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0 && status == SleepStatus.Sleep && wParam == (IntPtr)Win32API.WM_KEYDOWN)
+            {
+                Logger.Info("键盘唤醒");
+                Wake();
             }
+
             return Win32API.CallNextHookEx(hookKeyboardID, nCode, wParam, lParam);
         }
 
         private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
+            if (!_isRunning)
+            {
+                return;
+            }
+
             switch (e.Mode)
             {
                 case PowerModes.Suspend:
-                    //  电脑休眠
                     if (status == SleepStatus.Wake)
                     {
                         Logger.Info("设备已休眠");
-
-                        Sleep();
+                        Sleep(DateTime.Now);
                     }
                     break;
                 case PowerModes.Resume:
-                    //  电脑恢复
                     if (status == SleepStatus.Sleep)
                     {
                         Logger.Info("设备已恢复");
-
                         Wake();
                     }
                     break;
             }
         }
 
-
-
-        #region 指示当前是否处于睡眠状态
-        /// <summary>
-        /// 指示当前是否处于睡眠状态
-        /// </summary>
-        /// <returns>睡眠返回true</returns>
-        private async Task<bool> IsSleepAsync()
+        private async Task<bool> ShouldKeepAwakeByAudioAsync()
         {
-            Point point = Win32API.GetCursorPosition();
-
-            if (point.X + point.Y == 0)
+            int audioMode = GetAudioMode();
+            if (audioMode == 2)
             {
-                emptyPointNum++;
-
-                if (emptyPointNum == 2)
-                {
-                    emptyPointNum = 0;
-                    return true;
-                }
+                return false;
             }
-
-            bool isActive = await IsActiveAsync();
-            if (isActive)
+            if (audioMode == 0 && !Win32API.IsForegroundWindowFullscreen())
             {
                 return false;
             }
 
-            //  鼠标和键盘都没有操作时判断是否在播放声音
-
-            //  持续30秒检测当前是否在播放声音
-            bool isPlaySound = await IsPlaySoundAsync();
-
-            if (!isPlaySound)
+            if (Win32API.IsWindowsPlayingSound())
             {
-                //  没有声音判定为睡眠状态
                 return true;
             }
 
-            //  在播放声音
-            if (playSoundStartTime == DateTime.MinValue)
-            {
-                //  第一次记录声音开始时间
-                playSoundStartTime = DateTime.Now;
-                return false;
-            }
-
-            //  声音播放超过两个小时视为睡眠状态
-            TimeSpan timeSpan = DateTime.Now - playSoundStartTime;
-
-            if (timeSpan.TotalHours >= 2)
-            {
-                //  重置声音开始时间
-                playSoundStartTime = DateTime.MinValue;
-                return true;
-            }
-
-            return false;
+            await Task.Delay(300).ConfigureAwait(false);
+            return Win32API.IsWindowsPlayingSound();
         }
-        #endregion
 
         private async void Timer_Tick(object sender, EventArgs e)
         {
-            Debug.WriteLine("检测");
-            timer.Stop();
-            bool isSleep = await IsSleepAsync();
-            if (isSleep)
+            if (!_isRunning || status != SleepStatus.Wake)
             {
-                Sleep();
+                return;
             }
-            else
+
+            StopTimer();
+
+            TimeSpan idle = Win32API.GetLastInputIdleTimeSpan();
+            DateTime now = DateTime.Now;
+            DateTime lastInput = now - idle;
+            int idleMinutes = GetIdleThresholdMinutes();
+
+            if (idle.TotalMinutes < idleMinutes)
             {
-                timer.Start();
+                LastInputTime = lastInput;
+                playSoundStartTime = DateTime.MinValue;
+                if (_isRunning && status == SleepStatus.Wake)
+                {
+                    StartTimer(GetCheckIntervalMinutes());
+                }
+                return;
             }
+
+            bool keepByAudio = await ShouldKeepAwakeByAudioAsync();
+            if (!_isRunning || status != SleepStatus.Wake)
+            {
+                return;
+            }
+
+            if (keepByAudio)
+            {
+                if (playSoundStartTime == DateTime.MinValue)
+                {
+                    playSoundStartTime = DateTime.Now;
+                }
+
+                if ((DateTime.Now - playSoundStartTime).TotalHours < 2.0)
+                {
+                    StartTimer(GetCheckIntervalMinutes());
+                    return;
+                }
+
+                playSoundStartTime = DateTime.MinValue;
+            }
+
+            Logger.Info($"键鼠无操作已达 {idle.TotalMinutes:F1} 分钟，进入睡眠（最后操作时间：{lastInput:HH:mm:ss}）");
+            Sleep(lastInput);
         }
 
-        private void Sleep()
+        private void Sleep(DateTime effectiveSleepTime)
         {
             if (status == SleepStatus.Sleep)
             {
                 return;
             }
 
-            //  卸载事件
-            SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
+            DateTime now = DateTime.Now;
+            LastInputTime = effectiveSleepTime <= now ? effectiveSleepTime : now;
 
-            //  停止离开检测计时器
             StopTimer();
-
             status = SleepStatus.Sleep;
+            InstallWakeHooks();
 
-            //  设置鼠标钩子
-            mouseHook = Win32API.SetMouseHook(mouseProc);
-
-            //  状态通知
             SleepStatusChanged?.Invoke(status);
         }
 
@@ -283,119 +318,26 @@ namespace Core.Servicers.Instances
             {
                 return;
             }
+
             try
             {
-                //  注册事件
-                SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
-
                 status = SleepStatus.Wake;
+                UninstallWakeHooks();
 
-                //  卸载鼠标钩子
-                if (mouseHook != IntPtr.Zero)
+                playSoundStartTime = DateTime.MinValue;
+                LastInputTime = DateTime.Now;
+
+                if (_isRunning)
                 {
-                    Win32API.UnhookWindowsHookEx(mouseHook);
-                    mouseHook = IntPtr.Zero;
+                    StartTimer(GetCheckIntervalMinutes());
                 }
 
-                //  启动离开检测
-                StartTimer();
-
-
-
-                //  重置声音播放时间
-                playSoundStartTime = DateTime.MinValue;
-
-                //  重置鼠标坐标
-                lastPoint = Win32API.GetCursorPosition();
-
-                //  状态通知
                 SleepStatusChanged?.Invoke(status);
             }
             catch (Exception e)
             {
                 Logger.Error(e.ToString());
             }
-        }
-
-        /// <summary>
-        /// 指示当前是否在播放声音（持续30秒检测）
-        /// </summary>
-        /// <returns>播放返回true</returns>
-        private async Task<bool> IsPlaySoundAsync()
-        {
-            bool result = false;
-
-            await Task.Run(() =>
-            {
-                //  持续30秒
-                int time = 30;
-
-                while (time > 0)
-                {
-                    bool isPlay = Win32API.IsWindowsPlayingSound();
-                    if (isPlay)
-                    {
-                        result = true;
-                        break;
-                    }
-                    else
-                    {
-                        time--;
-                        Debug.WriteLine(time);
-                        Thread.Sleep(1000);
-                    }
-                }
-            });
-            return result;
-        }
-
-        /// <summary>
-        /// 指示当前是否处于活跃状态（持续30秒检测）
-        /// </summary>
-        /// <returns>活跃返回true</returns>
-        private async Task<bool> IsActiveAsync()
-        {
-            bool result = false;
-
-            await Task.Run(() =>
-            {
-                //  持续30秒
-                int time = 30;
-
-                while (time > 0)
-                {
-                    Point point = Win32API.GetCursorPosition();
-                    bool isMouseMove = lastPoint.ToString() != point.ToString();
-                    bool isKeyboardActive = !IsKeyboardOuttime();
-
-                    if (isMouseMove || isKeyboardActive)
-                    {
-                        lastPoint = Win32API.GetCursorPosition();
-                        result = true;
-                        break;
-                    }
-                    else
-                    {
-                        time--;
-                        Debug.WriteLine(time);
-                        Thread.Sleep(1000);
-                    }
-                }
-            });
-            return result;
-        }
-
-        /// <summary>
-        /// 指示是否键盘行为超时（超过10分钟）
-        /// </summary>
-        /// <returns>超时返回true</returns>
-        private bool IsKeyboardOuttime()
-        {
-            TimeSpan timeSpan = DateTime.Now - pressKeyboardLastTime;
-#if DEBUG
-            return timeSpan.TotalSeconds >= 10;
-#endif
-            return timeSpan.TotalMinutes >= 10;
         }
     }
 }

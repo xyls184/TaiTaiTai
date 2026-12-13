@@ -56,9 +56,17 @@ namespace Core.Librarys.SQLite
         private static string _dbFilePath = Path.Combine(FileHelper.GetRootDirectory(), "Data", "data.db");
         private Action _onDispose;
 
+        public static string DbFilePath => _dbFilePath;
+
         static TaiDbContext()
         {
             DbConfiguration.SetConfiguration(new SQLiteConfiguration());
+            System.Data.Entity.Database.SetInitializer<TaiDbContext>(null);
+        }
+
+        public static string BuildConnectionString(string dbPath = null)
+        {
+            return DatabaseMigrator.BuildConnectionString(string.IsNullOrWhiteSpace(dbPath) ? _dbFilePath : dbPath);
         }
 
         public TaiDbContext() : this(null)
@@ -66,11 +74,7 @@ namespace Core.Librarys.SQLite
         }
 
         public TaiDbContext(Action onDispose)
-       : base(new SQLiteConnection()
-       {
-           ConnectionString = $"Data Source={_dbFilePath}",
-           BusyTimeout = 5000
-       }, true)
+            : base(new SQLiteConnection(BuildConnectionString()), true)
         {
             _onDispose = onDispose;
         }
@@ -89,23 +93,12 @@ namespace Core.Librarys.SQLite
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
-            var model = modelBuilder.Build(Database.Connection);
-            new SQLiteBuilder(model).SelfCheck();
+            base.OnModelCreating(modelBuilder);
         }
 
         public void SelfCheck()
         {
-            Database.ExecuteSqlCommand("select count(*) from sqlite_master where type='table' and name='tai'");
-            Database.ExecuteSqlCommand(TransactionalBehavior.DoNotEnsureTransaction, "PRAGMA journal_mode=WAL;");
-            Database.ExecuteSqlCommand(TransactionalBehavior.DoNotEnsureTransaction, "PRAGMA synchronous=NORMAL;");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_dailylog_date_app ON DailyLogModels(Date, AppModelID);");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_hourslog_time_app ON HoursLogModels(DataTime, AppModelID);");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_webbrowselog_time_site ON WebBrowseLogModels(LogTime, SiteId);");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_webbrowselog_time_url ON WebBrowseLogModels(LogTime, UrlId);");
-            Database.ExecuteSqlCommand("CREATE TABLE IF NOT EXISTS \"FocusSessionModels\" ([ID] INTEGER PRIMARY KEY,[AppModelID] int NULL DEFAULT 0,[PrevAppModelID] int NULL DEFAULT 0,[StartTime] datetime NULL DEFAULT '',[EndTime] datetime NULL DEFAULT '',[Duration] int NULL DEFAULT 0,[EndReason] int NULL DEFAULT 0);");
-            Database.ExecuteSqlCommand("CREATE TABLE IF NOT EXISTS \"WebFocusSessionModels\" ([ID] INTEGER PRIMARY KEY,[SiteId] int NULL DEFAULT 0,[PrevSiteId] int NULL DEFAULT 0,[StartTime] datetime NULL DEFAULT '',[EndTime] datetime NULL DEFAULT '',[Duration] int NULL DEFAULT 0);");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_focussession_time_app ON FocusSessionModels(StartTime, AppModelID);");
-            Database.ExecuteSqlCommand("CREATE INDEX IF NOT EXISTS idx_webfocussession_time_site ON WebFocusSessionModels(StartTime, SiteId);");
+            DatabaseMigrator.Migrate(_dbFilePath);
         }
     }
 }

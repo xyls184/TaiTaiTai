@@ -186,19 +186,31 @@ namespace UI.Controls.Select
 
         private void DateSelect_Unloaded(object sender, RoutedEventArgs e)
         {
-            Win32API.UnhookWindowsHookEx(hook);
+            if (hook != IntPtr.Zero)
+            {
+                Win32API.UnhookWindowsHookEx(hook);
+                hook = IntPtr.Zero;
+            }
         }
 
         private void HandleHook()
         {
             if (IsOpen)
             {
-                //  设置键盘钩子
+                if (hook != IntPtr.Zero)
+                {
+                    Win32API.UnhookWindowsHookEx(hook);
+                    hook = IntPtr.Zero;
+                }
                 hook = Win32API.SetMouseHook(mouseProc);
             }
             else
             {
-                Win32API.UnhookWindowsHookEx(hook);
+                if (hook != IntPtr.Zero)
+                {
+                    Win32API.UnhookWindowsHookEx(hook);
+                    hook = IntPtr.Zero;
+                }
             }
         }
         private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -222,7 +234,7 @@ namespace UI.Controls.Select
 
             }
 
-            return Win32API.CallNextHookEx(hookMouseID, nCode, wParam, lParam);
+            return Win32API.CallNextHookEx(hook, nCode, wParam, lParam);
         }
         private bool IsInControl()
         {

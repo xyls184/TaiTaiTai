@@ -36,11 +36,15 @@ namespace Core.Servicers.Instances
         public void AddUrlBrowseTime(Site site_, int duration_, DateTime? dateTime_ = null)
         {
             Debug.WriteLine("AddUrlBrowseTime");
+            if (site_ == null || string.IsNullOrEmpty(site_.Url) || duration_ <= 0)
+            {
+                return;
+            }
             Task.Run(() =>
             {
                 try
                 {
-                    if (string.IsNullOrEmpty(site_.Url))
+                    if (string.IsNullOrEmpty(site_.Url) || duration_ <= 0)
                     {
                         return;
                     }
@@ -170,28 +174,34 @@ namespace Core.Servicers.Instances
                 ////  获取主域名
                 //string domain = UrlHelper.GetDomain(site_.Url);
 
-                //  获取站点信息
-                using (var db = _database.GetWriterContext())
-                {
-                    //  更新站点图标
-                    var site = GetCreateWebSite(db, site_.Url);
-                    Debug.WriteLine("UpdateUrlFavicon 获取站点数据");
-                    if (site != null && (string.IsNullOrEmpty(site.IconFile) || (isIndex && site.IconFile != iconFile_)))
+                    //  获取站点信息
+                    try
                     {
-                        site.IconFile = iconFile_;
-                    }
+                        using (var db = _database.GetWriterContext())
+                        {
+                            //  更新站点图标
+                            var site = GetCreateWebSite(db, site_.Url);
+                            Debug.WriteLine("UpdateUrlFavicon 获取站点数据");
+                            if (site != null && (string.IsNullOrEmpty(site.IconFile) || (isIndex && site.IconFile != iconFile_)))
+                            {
+                                site.IconFile = iconFile_;
+                            }
 
-                    //  更新链接图标
-                    var url = GetCreateUrl(db, site_);
-                    if (url != null)
+                            //  更新链接图标
+                            var url = GetCreateUrl(db, site_);
+                            if (url != null)
+                            {
+                                url.IconFile = iconFile_;
+                            }
+
+                            db.SaveChanges();
+                        }
+                    }
+                    catch (Exception ex)
                     {
-                        url.IconFile = iconFile_;
+                        Logger.Error($"UpdateUrlFavicon error: {ex.Message}");
                     }
-
-                    db.SaveChanges();
-                    _database.CloseWriter();
-                }
-            });
+                });
 
         }
         #endregion
@@ -372,17 +382,18 @@ namespace Core.Servicers.Instances
         #region DeleteWebSiteCategory
         public void DeleteWebSiteCategory(WebSiteCategoryModel data_)
         {
+            if (data_ == null) return;
+
             Task.Run(() =>
             {
                 using (var db = _database.GetWriterContext())
                 {
                     //  取消网站关联分类
-                    db.Database.ExecuteSqlCommand("update WebSiteModels set CategoryID=0 where CategoryID=" + data_.ID);
+                    db.Database.ExecuteSqlCommand("update WebSiteModels set CategoryID=0 where CategoryID={0}", data_.ID);
 
                     //  删除分类
                     db.Entry(data_).State = System.Data.Entity.EntityState.Deleted;
                     db.SaveChanges();
-                    _database.CloseWriter();
                 }
             });
         }
@@ -432,14 +443,19 @@ namespace Core.Servicers.Instances
 
         public void UpdateWebSitesCategory(int[] siteIds_, int categoryId_)
         {
+            if (siteIds_ == null || siteIds_.Length == 0)
+            {
+                return;
+            }
+
+            int[] idsCopy = siteIds_.Distinct().ToArray();
             Task.Run(() =>
             {
                 using (var db = _database.GetWriterContext())
                 {
-                    string sql = $"update WebSiteModels set CategoryID={categoryId_} where ID in ({string.Join(",", siteIds_)})";
-                    db.Database.ExecuteSqlCommand(sql);
+                    string sql = $"update WebSiteModels set CategoryID={{0}} where ID in ({string.Join(",", idsCopy)})";
+                    db.Database.ExecuteSqlCommand(sql, categoryId_);
                     db.SaveChanges();
-                    _database.CloseWriter();
                 }
             });
         }
@@ -448,13 +464,15 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-                var sql = "select sum(WebBrowseLogModels.Duration) as Value,WebSiteCategoryModels.ID as ID,WebSiteCategoryModels.Name as Name from WebBrowseLogModels join WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID JOIN WebSiteCategoryModels on WebSiteModels.CategoryID=WebSiteCategoryModels.ID WHERE WebBrowseLogModels.LogTime>='" + start_.ToString("yyyy-MM-dd 00:00:00") + "' and WebBrowseLogModels.LogTime<= '" + end_.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY WebSiteCategoryModels.ID";
+                string startStr = start_.ToString("yyyy-MM-dd 00:00:00");
+                string endStr = end_.ToString("yyyy-MM-dd 23:59:59");
 
-                var data = db.Database.SqlQuery<CommonDataModel>(sql).ToList();
+                var sql = "select sum(WebBrowseLogModels.Duration) as Value,WebSiteCategoryModels.ID as ID,WebSiteCategoryModels.Name as Name from WebBrowseLogModels join WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID JOIN WebSiteCategoryModels on WebSiteModels.CategoryID=WebSiteCategoryModels.ID WHERE WebBrowseLogModels.LogTime>={0} and WebBrowseLogModels.LogTime<={1} GROUP BY WebSiteCategoryModels.ID";
+                var data = db.Database.SqlQuery<CommonDataModel>(sql, startStr, endStr).ToList();
+
                 //  未分类
-
-                sql = "select sum(WebBrowseLogModels.Duration) as Value,WebSiteModels.CategoryID as ID,WebSiteModels.Title as Name from WebBrowseLogModels left join WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID WHERE WebSiteModels.CategoryID=0 AND WebBrowseLogModels.LogTime>='" + start_.ToString("yyyy-MM-dd 00:00:00") + "' and WebBrowseLogModels.LogTime<= '" + end_.ToString("yyyy-MM-dd 23:59:59") + "' Group BY WebSiteModels.CategoryID";
-                var noCategoryData = db.Database.SqlQuery<CommonDataModel>(sql).ToList();
+                sql = "select sum(WebBrowseLogModels.Duration) as Value,WebSiteModels.CategoryID as ID,WebSiteModels.Title as Name from WebBrowseLogModels left join WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID WHERE WebSiteModels.CategoryID=0 AND WebBrowseLogModels.LogTime>={0} and WebBrowseLogModels.LogTime<={1} Group BY WebSiteModels.CategoryID";
+                var noCategoryData = db.Database.SqlQuery<CommonDataModel>(sql, startStr, endStr).ToList();
                 var result = data.Concat(noCategoryData).ToList();
                 return result;
             }
@@ -564,102 +582,96 @@ namespace Core.Servicers.Instances
         {
             using (var db = _database.GetReaderContext())
             {
-
-
                 var start = new DateTime(start_.Year, start_.Month, start_.Day, 0, 0, 0);
                 var end = new DateTime(end_.Year, end_.Month, end_.Day, 23, 59, 59);
+                string startStr = start.ToString("yyyy-MM-dd 00:00:00");
+                string endStr = end.ToString("yyyy-MM-dd 23:59:59");
 
-                //  查询分类
-                var categorySql = "select sum(WebBrowseLogModels.Duration) as Duration,LogTime,WebSiteModels.CategoryID as CategoryID from WebBrowseLogModels LEFT JOIN WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID LEFT JOIN WebSiteCategoryModels on WebSiteModels.CategoryID=WebSiteCategoryModels.ID  WHERE LogTime>='" + start.ToString("yyyy-MM-dd 00:00:00") + "' and LogTime<= '" + end.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY WebSiteModels.CategoryID";
-
-                var categories = db.Database.SqlQuery<CategoryStatisticModel>(categorySql).ToList();
-
-                //  查询数据
-                var dataSql = "select sum(WebBrowseLogModels.Duration) as Duration,LogTime,WebSiteModels.CategoryID as CategoryID from WebBrowseLogModels LEFT JOIN WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID LEFT JOIN WebSiteCategoryModels on WebSiteModels.CategoryID=WebSiteCategoryModels.ID  WHERE LogTime>='" + start.ToString("yyyy-MM-dd 00:00:00") + "' and LogTime<= '" + end.ToString("yyyy-MM-dd 23:59:59") + "' GROUP BY WebBrowseLogModels.LogTime,WebSiteModels.CategoryID";
-
-                var data = db.Database.SqlQuery<CategoryStatisticModel>(dataSql).ToList();
-                var result = new List<ColumnDataModel>();
+                //  合并为单次聚合查询，再按小时/天/月组装
+                var dataSql = "select sum(WebBrowseLogModels.Duration) as Duration,LogTime,COALESCE(WebSiteModels.CategoryID, 0) as CategoryID from WebBrowseLogModels LEFT JOIN WebSiteModels on WebBrowseLogModels.SiteId=WebSiteModels.ID WHERE LogTime>={0} and LogTime<={1} GROUP BY WebBrowseLogModels.LogTime,COALESCE(WebSiteModels.CategoryID, 0)";
+                var data = db.Database.SqlQuery<CategoryStatisticModel>(dataSql, startStr, endStr).ToList();
+                var categoryIds = data.Select(m => m.CategoryID).Distinct().ToList();
+                var result = new List<ColumnDataModel>(categoryIds.Count);
 
                 if (start_ == end_)
                 {
-                    //  获取24小时数据
-                    foreach (var category in categories)
+                    var lookup = new Dictionary<Tuple<int, int>, int>();
+                    foreach (var row in data)
                     {
-                        result.Add(new ColumnDataModel()
-                        {
-                            CategoryID = category.CategoryID,
-                            Values = new double[24]
-                        });
+                        var key = Tuple.Create(row.CategoryID, row.LogTime.Hour);
+                        lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Duration;
                     }
-                    for (int i = 0; i < 24; i++)
+
+                    foreach (int categoryId in categoryIds)
                     {
-                        var time = new DateTime(start_.Year, start_.Month, start_.Day, i, 0, 0);
-                        foreach (var category in categories)
+                        var values = new double[24];
+                        for (int h = 0; h < 24; h++)
                         {
-                            var log = data.Where(m => m.CategoryID == category.CategoryID && m.LogTime == time).FirstOrDefault();
-                            if (log != null)
+                            if (lookup.TryGetValue(Tuple.Create(categoryId, h), out int duration))
                             {
-                                var resultItem = result.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-                                resultItem.Values[i] = log.Duration;
+                                values[h] = duration;
                             }
                         }
+                        result.Add(new ColumnDataModel
+                        {
+                            CategoryID = categoryId,
+                            Values = values
+                        });
                     }
                 }
                 else
                 {
-                    //  获取日期范围数据
                     int days = (int)(end_ - start_).TotalDays + 1;
                     if (days <= 31)
                     {
-                        //  按天
-                        foreach (var category in categories)
+                        var lookup = new Dictionary<Tuple<int, DateTime>, int>();
+                        foreach (var row in data)
                         {
-                            result.Add(new ColumnDataModel()
-                            {
-                                CategoryID = category.CategoryID,
-                                Values = new double[days]
-                            });
+                            var key = Tuple.Create(row.CategoryID, row.LogTime.Date);
+                            lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Duration;
                         }
 
-                        for (int i = 0; i < days; i++)
+                        foreach (int categoryId in categoryIds)
                         {
-                            var date = start_.AddDays(i);
-                            var startTime = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0);
-                            var endTime = new DateTime(date.Year, date.Month, date.Day, 23, 59, 59);
-
-                            foreach (var category in categories)
+                            var values = new double[days];
+                            for (int i = 0; i < days; i++)
                             {
-                                var duration = data.Where(m => m.CategoryID == category.CategoryID && m.LogTime >= startTime && m.LogTime <= endTime).Sum(m => m.Duration);
-
-                                var resultItem = result.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-                                resultItem.Values[i] = duration;
+                                if (lookup.TryGetValue(Tuple.Create(categoryId, start_.AddDays(i).Date), out int duration))
+                                {
+                                    values[i] = duration;
+                                }
                             }
+                            result.Add(new ColumnDataModel
+                            {
+                                CategoryID = categoryId,
+                                Values = values
+                            });
                         }
                     }
                     else
                     {
-                        //  按月
-                        foreach (var category in categories)
+                        var lookup = new Dictionary<Tuple<int, int>, int>();
+                        foreach (var row in data)
                         {
-                            result.Add(new ColumnDataModel()
-                            {
-                                CategoryID = category.CategoryID,
-                                Values = new double[12]
-                            });
+                            var key = Tuple.Create(row.CategoryID, row.LogTime.Month);
+                            lookup[key] = (lookup.TryGetValue(key, out int existing) ? existing : 0) + row.Duration;
                         }
-                        for (int i = 0; i < 12; i++)
+
+                        foreach (int categoryId in categoryIds)
                         {
-                            var date = new DateTime(start_.Year, i + 1, 1, 0, 0, 0);
-                            var startTime = new DateTime(date.Year, date.Month, 1, 0, 0, 0);
-                            var endTime = new DateTime(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month), 23, 59, 59);
-
-                            foreach (var category in categories)
+                            var values = new double[12];
+                            for (int m = 1; m <= 12; m++)
                             {
-                                var duration = data.Where(m => m.CategoryID == category.CategoryID && m.LogTime >= startTime && m.LogTime <= endTime).Sum(m => m.Duration);
-
-                                var resultItem = result.Where(m => m.CategoryID == category.CategoryID).FirstOrDefault();
-                                resultItem.Values[i] = duration;
+                                if (lookup.TryGetValue(Tuple.Create(categoryId, m), out int duration))
+                                {
+                                    values[m - 1] = duration;
+                                }
                             }
+                            result.Add(new ColumnDataModel
+                            {
+                                CategoryID = categoryId,
+                                Values = values
+                            });
                         }
                     }
                 }
@@ -749,10 +761,10 @@ namespace Core.Servicers.Instances
 
         public WebSiteModel GetWebSite(string domain)
         {
+            string normalized = (domain ?? string.Empty).Trim().ToLowerInvariant();
             using (var db = _database.GetReaderContext())
             {
-                var result = db.WebSites.Where(m => m.Domain.ToLower() == domain.ToLower()).FirstOrDefault();
-                return result;
+                return db.WebSites.AsNoTracking().FirstOrDefault(m => m.Domain == normalized);
             }
         }
 
@@ -764,9 +776,10 @@ namespace Core.Servicers.Instances
 
             using (var db = _database.GetWriterContext())
             {
-                //db.Database.ExecuteSqlCommand("update WebSiteModels set Duration=0");
-
                 db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels where LogTime >= {0} and LogTime <= {1}", startStr, endStr);
+                db.Database.ExecuteSqlCommand("delete from WebFocusSessionModels where StartTime >= {0} and StartTime <= {1}", startStr, endStr);
+                db.Database.ExecuteSqlCommand("delete from WebUrlModels where not exists (select 1 from WebBrowseLogModels where WebBrowseLogModels.UrlId = WebUrlModels.ID)");
+                db.Database.ExecuteSqlCommand("update WebSiteModels set Duration = COALESCE((select sum(Duration) from WebBrowseLogModels where WebBrowseLogModels.SiteId = WebSiteModels.ID), 0)");
             }
         }
 
@@ -824,6 +837,8 @@ namespace Core.Servicers.Instances
             using (var db = _database.GetWriterContext())
             {
                 db.Database.ExecuteSqlCommand("delete from WebBrowseLogModels where SiteId = {0}", siteId_);
+                db.Database.ExecuteSqlCommand("delete from WebFocusSessionModels where SiteId = {0}", siteId_);
+                db.Database.ExecuteSqlCommand("delete from WebUrlModels where not exists (select 1 from WebBrowseLogModels where WebBrowseLogModels.UrlId = WebUrlModels.ID)");
                 db.Database.ExecuteSqlCommand("update WebSiteModels set Duration = 0 where ID = {0}", siteId_);
             }
         }
@@ -835,15 +850,27 @@ namespace Core.Servicers.Instances
 
             using (var db = _database.GetReaderContext())
             {
-                var webSiteData = db.WebBrowserLogs.Where(m => m.LogTime >= start_ && m.LogTime <= end_)
+                var urlMap = db.WebUrls
+                    .AsNoTracking()
                     .ToList()
-                    .Select(m => new
+                    .ToDictionary(u => u.ID, u => u);
+
+                var webSiteData = db.WebBrowserLogs
+                    .AsNoTracking()
+                    .Where(m => m.LogTime >= start_ && m.LogTime <= end_)
+                    .ToList()
+                    .Select(m =>
                     {
-                        时间 = m.LogTime,
-                        标题 = m.Url.Title,
-                        网址 = m.Url.Url,
-                        时长 = m.Duration,
-                    });
+                        urlMap.TryGetValue(m.UrlId, out var url);
+                        return new
+                        {
+                            时间 = m.LogTime,
+                            标题 = url != null ? url.Title : string.Empty,
+                            网址 = url != null ? url.Url : string.Empty,
+                            时长 = m.Duration,
+                        };
+                    })
+                    .ToList();
 
 
                 var mapper = new Mapper();

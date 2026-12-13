@@ -1,4 +1,5 @@
 ﻿using Core.Models.Config;
+using Core.Models.Data;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -70,5 +71,25 @@ namespace UI.Models
 
         private bool FocusFilterInternalPages_ = true;
         public bool FocusFilterInternalPages { get { return FocusFilterInternalPages_; } set { FocusFilterInternalPages_ = value; OnPropertyChanged(); } }
+
+        // 数据库维护配置
+        private bool IsAutoBackupDb_;
+        public bool IsAutoBackupDb { get { return IsAutoBackupDb_; } set { IsAutoBackupDb_ = value; OnPropertyChanged(); } }
+
+        private string DbStatusText_ = "检测中...";
+        public string DbStatusText { get { return DbStatusText_; } set { DbStatusText_ = value; OnPropertyChanged(); } }
+
+        private bool IsDbMaintaining_;
+        public bool IsDbMaintaining { get { return IsDbMaintaining_; } set { IsDbMaintaining_ = value; OnPropertyChanged(); } }
+
+        // 旧版数据库导入
+        private ObservableCollection<LegacyDbCandidate> LegacyCandidates_ = new ObservableCollection<LegacyDbCandidate>();
+        public ObservableCollection<LegacyDbCandidate> LegacyCandidates { get { return LegacyCandidates_; } set { LegacyCandidates_ = value; OnPropertyChanged(); } }
+
+        private bool IsShowingLegacyCandidates_;
+        public bool IsShowingLegacyCandidates { get { return IsShowingLegacyCandidates_; } set { IsShowingLegacyCandidates_ = value; OnPropertyChanged(); } }
+
+        private string LegacyImportHintText_ = "原版 Tai 数据库位于旧软件解压目录下的 Data\\data.db，导入时同步迁入配置与图标";
+        public string LegacyImportHintText { get { return LegacyImportHintText_; } set { LegacyImportHintText_ = value; OnPropertyChanged(); } }
     }
 }

@@ -717,5 +717,15 @@ namespace UI.ViewModels
             });
         }
         #endregion
+
+        public override void Dispose()
+        {
+            PropertyChanged -= DetailPageVM_PropertyChanged;
+            if (inputServicer != null)
+            {
+                inputServicer.OnKeyUpInput -= InputServicer_OnKeyUpInput;
+            }
+            base.Dispose();
+        }
     }
 }

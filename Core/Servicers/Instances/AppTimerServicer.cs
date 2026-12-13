@@ -20,13 +20,11 @@ namespace Core.Servicers.Instances
         private readonly IAppObserver _appObserver;
 
         private bool _isStart = false;
-        private int _appDuration = 0;
         private DateTime _startTime = DateTime.MinValue;
         private DateTime _endTime = DateTime.MinValue;
         private string _activeProcess;
 
         private ConcurrentDictionary<string, AppData> _appData;
-        private System.Timers.Timer _timer;
         private AppDurationUpdatedEventArgs _lastInvokeEventArgs;
 
         public struct AppData
@@ -44,12 +42,7 @@ namespace Core.Servicers.Instances
         private void Init()
         {
             _appData = new ConcurrentDictionary<string, AppData>();
-            _appDuration = 0;
             _activeProcess = string.Empty;
-
-            _timer = new System.Timers.Timer();
-            _timer.Interval = 1000;
-            _timer.Elapsed += Timer_Elapsed;
         }
 
 
@@ -102,21 +95,14 @@ namespace Core.Servicers.Instances
             }
         }
 
-        private void Timer_Elapsed(object sender, ElapsedEventArgs e)
-        {
-            _appDuration++;
-        }
-
         private void StartTimer()
         {
-            _timer.Start();
             _startTime = DateTime.Now;
-            _appDuration = 0;
+            _endTime = DateTime.MinValue;
         }
 
         private void StopTimer()
         {
-            _timer.Stop();
             _endTime = DateTime.Now;
         }
 
@@ -150,25 +136,37 @@ namespace Core.Servicers.Instances
 
         public AppDurationUpdatedEventArgs GetAppDuration()
         {
+            return GetAppDuration(null);
+        }
+
+        public AppDurationUpdatedEventArgs GetAppDuration(DateTime? overrideEndTime)
+        {
             if (string.IsNullOrEmpty(_activeProcess) || !_appData.TryGetValue(_activeProcess, out AppData data))
             {
                 return null;
             }
 
-            int duration = _appDuration;
-            if (_startTime != DateTime.MinValue && _endTime > _startTime)
+            if (_startTime == DateTime.MinValue)
             {
-                int elapsed = (int)Math.Round((_endTime - _startTime).TotalSeconds);
-                if (elapsed > 0)
-                {
-                    duration = elapsed;
-                }
+                return null;
             }
 
+            DateTime effectiveEnd = overrideEndTime ?? (_endTime > _startTime ? _endTime : DateTime.Now);
+            DateTime now = DateTime.Now;
+            if (effectiveEnd > now)
+            {
+                effectiveEnd = now;
+            }
+
+            if (effectiveEnd <= _startTime)
+            {
+                return null;
+            }
+
+            int duration = (int)Math.Round((effectiveEnd - _startTime).TotalSeconds);
             if (duration > 0)
             {
-                var args = new AppDurationUpdatedEventArgs(duration, data.App, data.Window, _startTime, _endTime);
-                return args;
+                return new AppDurationUpdatedEventArgs(duration, data.App, data.Window, _startTime, effectiveEnd);
             }
             return null;
         }

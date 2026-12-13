@@ -27,13 +27,25 @@
             <select:DateSelect Margin="16,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <!-- 主卡片：Apple 心率风格停留范围 + 切屏次数折线 + 时段碎片详情 -->
+        <!-- 主卡片：Apple 心率风格停留范围 + 切屏次数折线 -->
         <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10" Margin="0,0,0,18">
             <StackPanel>
                 <!-- 范围标题与图例 -->
                 <Grid Margin="0,0,0,10">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="范围" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="范围" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            <Border Visibility="{Binding HasSelectedSlot, Converter={StaticResource BoolToVis}}"
+                                    CornerRadius="5" Padding="6,2" Margin="8,0,0,0" Cursor="Hand" VerticalAlignment="Center">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
+                                </Border.Background>
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ClearSlotSelectionCommand}"/>
+                                </Border.InputBindings>
+                                <TextBlock Text="{Binding DetailScopeTitle}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeBrush}"/>
+                            </Border>
+                        </StackPanel>
                         <TextBlock Text="{Binding RangeHeaderText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,1,0,0"/>
                     </StackPanel>
 
@@ -46,91 +58,15 @@
                 </Grid>
 
                 <base:View Condition="True" Value="{Binding HasData}">
-                    <StackPanel>
-                        <focus:FocusRhythmChart
-                            Height="320"
-                            RhythmEvents="{Binding RhythmEvents}"
-                            SwitchTimestamps="{Binding SwitchTimestamps}"
-                            SelectedSlot="{Binding SelectedSlot, Mode=TwoWay}"
-                            AccentBrush="{DynamicResource ThemeBrush}"
-                            SwitchLineBrush="{Binding AdaptiveSwitchBrush}"
-                            TextBrush="{DynamicResource DefaultTextBrush}"
-                            SubTextBrush="{DynamicResource SubTextBrush}"/>
-
-                        <!-- 选中时段或全天的碎片区间 + 网页漫游明细 -->
-                        <Border Margin="0,14,0,0" Padding="12,10" CornerRadius="8" Background="{DynamicResource BaseListItemBgBrush}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <base:Icon IconType="Calendar" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{Binding DetailScopeTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding DetailMetaText}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding DetailRangeText}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <ItemsControl ItemsSource="{Binding FragBuckets}" Margin="-4,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="4"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="4,0">
-                                                <Grid>
-                                                    <Grid.RowDefinitions>
-                                                        <RowDefinition Height="Auto"/>
-                                                        <RowDefinition Height="Auto"/>
-                                                    </Grid.RowDefinitions>
-
-                                                    <!-- 上半区：左上时间区间，右上大号次数 -->
-                                                    <Grid Grid.Row="0">
-                                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Top"/>
-                                                        <TextBlock Text="{Binding Count}" FontSize="24" FontWeight="SemiBold" LineHeight="26"
-                                                                   Foreground="{DynamicResource DefaultTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                                                    </Grid>
-
-                                                    <!-- 下半区：左侧大号数字，右侧上方为小号 %、下方为进度条，上下边与数字齐平 -->
-                                                    <Grid Grid.Row="1" Margin="0,4,0,0">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-
-                                                        <TextBlock Grid.Column="0" Text="{Binding PercentNumber}" FontSize="28" FontWeight="SemiBold"
-                                                                   LineHeight="26" LineStackingStrategy="BlockLineHeight"
-                                                                   Foreground="{DynamicResource DefaultTextBrush}"
-                                                                   VerticalAlignment="Bottom" Margin="0,0,6,-3"/>
-
-                                                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,1">
-                                                            <TextBlock Text="%" FontSize="11" FontWeight="SemiBold"
-                                                                       LineHeight="12" LineStackingStrategy="BlockLineHeight"
-                                                                       Foreground="{DynamicResource SubTextBrush}"
-                                                                       HorizontalAlignment="Left" Margin="0,0,0,3"/>
-                                                            <Grid Height="6" ClipToBounds="True">
-                                                                <Border CornerRadius="3" Background="{DynamicResource BaseListItemBgBrush}"/>
-                                                                <Border CornerRadius="3" Background="{DynamicResource ThemeBrush}" Opacity="0.75" RenderTransformOrigin="0,0.5">
-                                                                    <Border.RenderTransform>
-                                                                        <ScaleTransform ScaleX="{Binding BarRatio}"/>
-                                                                    </Border.RenderTransform>
-                                                                </Border>
-                                                            </Grid>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <StackPanel Orientation="Horizontal" Margin="2,10,0,0">
-                                    <base:Icon IconType="Website" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding WebRoamingText}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                    <focus:FocusRhythmChart
+                        Height="320"
+                        RhythmEvents="{Binding RhythmEvents}"
+                        SwitchTimestamps="{Binding SwitchTimestamps}"
+                        SelectedSlot="{Binding SelectedSlot, Mode=TwoWay}"
+                        AccentBrush="{DynamicResource ThemeBrush}"
+                        SwitchLineBrush="{Binding AdaptiveSwitchBrush}"
+                        TextBrush="{DynamicResource DefaultTextBrush}"
+                        SubTextBrush="{DynamicResource SubTextBrush}"/>
                 </base:View>
 
                 <base:View Condition="False" Value="{Binding HasData}">
@@ -138,6 +74,81 @@
                 </base:View>
             </StackPanel>
         </Border>
+
+        <!-- 全天 / 选中时段注意力碎片分布（独立标准卡片行，贴合应用整体风格） -->
+        <base:View Condition="True" Value="{Binding HasData}">
+            <StackPanel Margin="0,0,0,18">
+                <Grid Margin="0,0,0,8">
+                    <TextBlock Text="{Binding DetailScopeTitle}" FontSize="14" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <Border Visibility="{Binding HasSelectedSlot, Converter={StaticResource BoolToVis}}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            CornerRadius="6" Padding="8,3" Cursor="Hand">
+                        <Border.Background>
+                            <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
+                        </Border.Background>
+                        <Border.InputBindings>
+                            <MouseBinding MouseAction="LeftClick" Command="{Binding ClearSlotSelectionCommand}"/>
+                        </Border.InputBindings>
+                        <TextBlock Text="返回全天" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeBrush}"/>
+                    </Border>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding FragBuckets}" Margin="-6,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="6,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- 上半区：左上时间区间，右上大号次数 -->
+                                    <Grid Grid.Row="0">
+                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Top"/>
+                                        <TextBlock Text="{Binding Count}" FontSize="24" FontWeight="SemiBold" LineHeight="26"
+                                                   Foreground="{DynamicResource DefaultTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                    </Grid>
+
+                                    <!-- 下半区：左侧大号数字，右侧上方为小号 %、下方为进度条，上下边与数字齐平 -->
+                                    <Grid Grid.Row="1" Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0" Text="{Binding PercentNumber}" FontSize="28" FontWeight="SemiBold"
+                                                   LineHeight="26" LineStackingStrategy="BlockLineHeight"
+                                                   Foreground="{DynamicResource DefaultTextBrush}"
+                                                   VerticalAlignment="Bottom" Margin="0,0,6,-3"/>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                            <TextBlock Text="%" FontSize="11" FontWeight="SemiBold"
+                                                       LineHeight="12" LineStackingStrategy="BlockLineHeight"
+                                                       Foreground="{DynamicResource SubTextBrush}"
+                                                       HorizontalAlignment="Left" Margin="0,0,0,3"/>
+                                            <Grid Height="6" ClipToBounds="True">
+                                                <Border CornerRadius="3" Background="{DynamicResource BaseListItemBgBrush}"/>
+                                                <Border CornerRadius="3" Background="{DynamicResource ThemeBrush}" Opacity="0.75" RenderTransformOrigin="0,0.5">
+                                                    <Border.RenderTransform>
+                                                        <ScaleTransform ScaleX="{Binding BarRatio}"/>
+                                                    </Border.RenderTransform>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </base:View>
 
         <!-- 高频来回横跳（Tai 列表风格） -->
         <TextBlock Text="来回横跳" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>

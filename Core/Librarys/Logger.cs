@@ -1,16 +1,15 @@
-﻿using Core.Servicers.Interfaces;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Management;
-using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Reflection;
 using System.Text;
-using System.Threading.Tasks;
+using System.Timers;
 using System.Windows.Forms;
-using System.Windows.Threading;
+using Timer = System.Timers.Timer;
 
 namespace Core.Librarys
 {
@@ -18,24 +17,20 @@ namespace Core.Librarys
     {
         private const int threshold = 50;
 
+        private static readonly object queueLock = new object();
         private static readonly object writeLock = new object();
 
-        private static List<string> loggers = new List<string>();
-
+        private static readonly List<string> loggers = new List<string>();
+        private static readonly Timer flushTimer;
 
         static Logger()
         {
-            //  创建计时器，定时保存log
-
-            DispatcherTimer dispatcherTimer = new DispatcherTimer();
-            dispatcherTimer.Interval = new TimeSpan(0, 5, 0);
-            dispatcherTimer.Tick += DispatcherTimer_Tick;
-            dispatcherTimer.Start();
-        }
-
-        private static void DispatcherTimer_Tick(object sender, EventArgs e)
-        {
-            Save(true);
+            flushTimer = new Timer(5 * 60 * 1000)
+            {
+                AutoReset = true
+            };
+            flushTimer.Elapsed += (s, e) => Save(true);
+            flushTimer.Start();
         }
 
         private enum LogLevel
@@ -47,25 +42,27 @@ namespace Core.Librarys
 
         public static void Info(string message, [CallerLineNumber] int callerLineNumber = -1, [CallerFilePath] string callerFilePath = null, [CallerMemberName] string callerMemberName = null)
         {
-            message = message + "\r\nLine:" + callerLineNumber + ",File:" + callerFilePath + ",name:" + callerMemberName;
-            message = Fromat(LogLevel.Info, message);
-
-            loggers.Add(message);
+            AppendLog(LogLevel.Info, message, callerLineNumber, callerFilePath, callerMemberName);
         }
 
         public static void Warn(string message, [CallerLineNumber] int callerLineNumber = -1, [CallerFilePath] string callerFilePath = null, [CallerMemberName] string callerMemberName = null)
         {
-            message = message + "\r\nLine:" + callerLineNumber + ",File:" + callerFilePath + ",name:" + callerMemberName;
-            message = Fromat(LogLevel.Warn, message);
-
-            loggers.Add(message);
+            AppendLog(LogLevel.Warn, message, callerLineNumber, callerFilePath, callerMemberName);
         }
+
         public static void Error(string message, [CallerLineNumber] int callerLineNumber = -1, [CallerFilePath] string callerFilePath = null, [CallerMemberName] string callerMemberName = null)
         {
-            message = message + "\r\nLine:" + callerLineNumber + ",File:" + callerFilePath + ",name:" + callerMemberName;
-            message = Fromat(LogLevel.Error, message);
+            AppendLog(LogLevel.Error, message, callerLineNumber, callerFilePath, callerMemberName);
+        }
 
-            loggers.Add(message);
+        private static void AppendLog(LogLevel level, string message, int callerLineNumber, string callerFilePath, string callerMemberName)
+        {
+            message = message + "\r\nLine:" + callerLineNumber + ",File:" + callerFilePath + ",name:" + callerMemberName;
+            string formatted = Fromat(level, message);
+            lock (queueLock)
+            {
+                loggers.Add(formatted);
+            }
         }
 
         private static string Fromat(LogLevel logLevel, string message)
@@ -82,23 +79,71 @@ namespace Core.Librarys
         /// <param name="isNow">是否强制立即写入</param>
         public static void Save(bool isNow = false)
         {
-            if ((!isNow && loggers.Count < threshold) || loggers.Count == 0)
+            string batch;
+            lock (queueLock)
+            {
+                if ((!isNow && loggers.Count < threshold) || loggers.Count == 0)
+                {
+                    return;
+                }
+                batch = string.Join(string.Empty, loggers);
+                loggers.Clear();
+            }
+
+            if (string.IsNullOrEmpty(batch))
             {
                 return;
             }
 
-            try
+            if (!Write(batch))
             {
-                Write(string.Join(string.Empty, loggers));
-                loggers.Clear();
-            }
-            catch (Exception ec)
-            {
-                Error(ec.ToString());
+                lock (queueLock)
+                {
+                    if (loggers.Count < 500)
+                    {
+                        loggers.Insert(0, batch);
+                    }
+                }
             }
         }
 
-        private static void Write(string log_)
+        public static void CleanOldLogs(int retainDays = 14)
+        {
+            if (retainDays <= 0) return;
+
+            try
+            {
+                string logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Log");
+                if (!Directory.Exists(logDir))
+                {
+                    return;
+                }
+
+                DateTime cutoff = DateTime.Now.Date.AddDays(-retainDays);
+                foreach (string file in Directory.EnumerateFiles(logDir, "*.log"))
+                {
+                    try
+                    {
+                        string stem = Path.GetFileNameWithoutExtension(file);
+                        bool isExpired = DateTime.TryParseExact(stem, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDate)
+                            ? parsedDate < cutoff
+                            : File.GetLastWriteTime(file) < cutoff;
+                        if (isExpired)
+                        {
+                            File.Delete(file);
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static bool Write(string log_)
         {
             try
             {
@@ -127,11 +172,12 @@ namespace Core.Librarys
                     }
                     File.AppendAllText(loggerName, log_, Encoding.UTF8);
                 }
+                return true;
             }
             catch (Exception ec)
             {
-                loggers.Add(log_);
-                Error(ec.ToString());
+                Debug.WriteLine("Logger.Write failed: " + ec.Message);
+                return false;
             }
         }
 
@@ -163,6 +209,7 @@ namespace Core.Librarys
 
         private static string HandleMessage(string message)
         {
+            if (string.IsNullOrEmpty(message)) return string.Empty;
             message = message.Replace("\\u", "\\\\u");
             return message;
         }

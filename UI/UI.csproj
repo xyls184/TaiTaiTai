@@ -137,6 +137,7 @@
     <Compile Include="Controls\Base\IconSelect.cs" />
     <Compile Include="Controls\Base\Img.cs" />
     <Compile Include="Controls\Base\Placeholder.cs" />
+    <Compile Include="Controls\Base\ResponsiveCardPanel.cs" />
     <Compile Include="Controls\Base\Icon.cs" />
     <Compile Include="Controls\Base\IconConverter.cs" />
     <Compile Include="Controls\Base\IconTypes.cs" />

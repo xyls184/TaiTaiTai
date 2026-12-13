@@ -26,6 +26,7 @@ namespace UI.Models
         }
         private AppModel App_;
         public AppModel App { get { return App_; } set { App_ = value; OnPropertyChanged(); } }
+        public virtual void Dispose() { }
         private bool IsLoading_;
         public bool IsLoading { get { return IsLoading_; } set { IsLoading_ = value; OnPropertyChanged(); } }
 

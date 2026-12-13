@@ -36,6 +36,7 @@ namespace Core.Servicers.Instances
         private readonly IWindowManager _windowManager;
         private IntPtr _hook;
         private bool _isStart = false;
+        private int _inForegroundCallback = 0;
         private System.Timers.Timer _delayDetectTimer;
         public AppObserver(IAppManager appManager_, IWindowManager windowManager)
         {
@@ -51,19 +52,29 @@ namespace Core.Servicers.Instances
 
         private void ForegroundEventCallback(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
         {
-            _delayDetectTimer?.Stop();
-            DateTime activeTime = DateTime.Now;
-            var stopwatch = Stopwatch.StartNew();
-            var args = GetAppInfoEventArgs(hwnd, activeTime);
-            Debug.WriteLine(activeTime);
-            Debug.WriteLine(args.App.ToString());
-            //  响应事件
-            OnAppActiveChanged?.Invoke(this, args);
-            if (args.App.Type == Enums.AppType.SystemComponent)
+            if (Interlocked.Exchange(ref _inForegroundCallback, 1) == 1)
             {
-                _delayDetectTimer?.Start();
+                return;
             }
 
+            try
+            {
+                _delayDetectTimer?.Stop();
+                DateTime activeTime = DateTime.Now;
+                var args = GetAppInfoEventArgs(hwnd, activeTime);
+                Debug.WriteLine(activeTime);
+                Debug.WriteLine(args.App.ToString());
+                //  响应事件
+                OnAppActiveChanged?.Invoke(this, args);
+                if (args.App.Type == Enums.AppType.SystemComponent)
+                {
+                    _delayDetectTimer?.Start();
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _inForegroundCallback, 0);
+            }
         }
 
         private void DelayDetectTimer_Elapsed(object sender, ElapsedEventArgs e)
@@ -111,7 +122,11 @@ namespace Core.Servicers.Instances
         public void Stop()
         {
             _isStart = false;
-            UnhookWinEvent(_hook);
+            if (_hook != IntPtr.Zero)
+            {
+                UnhookWinEvent(_hook);
+                _hook = IntPtr.Zero;
+            }
         }
     }
 }

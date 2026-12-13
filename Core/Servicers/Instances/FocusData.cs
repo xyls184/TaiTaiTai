@@ -250,6 +250,7 @@ namespace Core.Servicers.Instances
 
             DateTime dayStart = date.Date;
             DateTime dayEnd = dayStart.AddDays(1);
+            DateTime sessionWindowFloor = dayStart.AddDays(-3);
             string cacheKey = BuildReportCacheKey(dayStart, options, topX, pinnedList, ignoredSet);
             lock (_reportCacheLock)
             {
@@ -273,13 +274,13 @@ namespace Core.Servicers.Instances
             {
                 rawAppSessions = db.FocusSessions
                     .AsNoTracking()
-                    .Where(m => m.StartTime < dayEnd && m.EndTime > dayStart)
+                    .Where(m => m.StartTime >= sessionWindowFloor && m.StartTime < dayEnd && m.EndTime > dayStart)
                     .OrderBy(m => m.StartTime)
                     .ToList();
 
                 rawWebSessions = db.WebFocusSessions
                     .AsNoTracking()
-                    .Where(m => m.StartTime < dayEnd && (m.EndTime > dayStart || (m.Duration == 0 && m.StartTime >= dayStart)))
+                    .Where(m => m.StartTime >= sessionWindowFloor && m.StartTime < dayEnd && (m.EndTime > dayStart || (m.Duration == 0 && m.StartTime >= dayStart)))
                     .OrderBy(m => m.StartTime)
                     .ToList();
 
@@ -520,6 +521,7 @@ namespace Core.Servicers.Instances
                     MaxStreakSeconds = 0,
                     MedianSeconds = 0,
                     SessionCount = 0,
+                    EffectiveFocusRate = 0,
                     IsPinned = false,
                     IsIgnored = true
                 })
@@ -831,6 +833,9 @@ namespace Core.Servicers.Instances
             {
                 var first = kv.Value[0];
                 var durs = kv.Value.Select(s => s.DurationSeconds).OrderBy(d => d).ToList();
+                int totalSec = durs.Sum();
+                int effectiveSec = durs.Where(d => d >= 180).Sum();
+                double effectiveRate = totalSec > 0 ? (double)effectiveSec / totalSec : 0.0;
                 return new FocusItemStat
                 {
                     ItemKey = kv.Key,
@@ -838,10 +843,11 @@ namespace Core.Servicers.Instances
                     SubLabel = first.SubLabel,
                     IsWeb = first.IsWeb,
                     IconFile = first.IconFile,
-                    TotalSeconds = durs.Sum(),
+                    TotalSeconds = totalSec,
                     MaxStreakSeconds = durs.Max(),
                     MedianSeconds = Percentile(durs, 0.50),
                     SessionCount = durs.Count,
+                    EffectiveFocusRate = effectiveRate,
                     IsPinned = pinnedSet.Contains(kv.Key),
                     IsIgnored = false
                 };

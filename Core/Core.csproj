@@ -164,6 +164,8 @@
     <Compile Include="Librarys\RegexHelper.cs" />
     <Compile Include="Librarys\Shortcut.cs" />
     <Compile Include="Librarys\Iconer.cs" />
+    <Compile Include="Librarys\SQLite\DatabaseMigrator.cs" />
+    <Compile Include="Librarys\SQLite\LegacyTaiImporter.cs" />
     <Compile Include="Librarys\SQLite\SQLiteBuilder.cs" />
     <Compile Include="Librarys\SQLite\SQLiteConfiguration.cs" />
     <Compile Include="Librarys\SQLite\TaiDbContext.cs" />
@@ -182,7 +184,9 @@
     <Compile Include="Models\Config\GeneralModel.cs" />
     <Compile Include="Models\Config\Link\LinkModel.cs" />
     <Compile Include="Models\Data\CommonDataModel.cs" />
+    <Compile Include="Models\Data\DatabaseMaintenanceResult.cs" />
     <Compile Include="Models\Data\FocusAnalysisModels.cs" />
+    <Compile Include="Models\Data\LegacyDbImportModels.cs" />
     <Compile Include="Models\Data\HoursDataModel.cs" />
     <Compile Include="Models\Db\FocusSessionModel.cs" />
     <Compile Include="Models\Db\WebBrowseLogModel.cs" />
