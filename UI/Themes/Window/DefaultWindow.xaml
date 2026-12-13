@@ -60,7 +60,7 @@
         <Setter Property="WindowChrome.WindowChrome">
             <Setter.Value>
                 <WindowChrome 
-                    CaptionHeight="32"
+                    CaptionHeight="38"
                     CornerRadius="0" GlassFrameThickness="1" UseAeroCaptionButtons="False" NonClientFrameEdges="None" />
             </Setter.Value>
         </Setter>
@@ -95,7 +95,7 @@
                                     <Grid 
                                         x:Name="TitleBar"
                                         Panel.ZIndex="999"
-                                        Height="{DynamicResource WindowTitleBarHeight}"
+                                        Height="38"
                                         VerticalAlignment="Top">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"></ColumnDefinition>
@@ -106,17 +106,17 @@
                                         <Grid Grid.Column="0"
                                               Panel.ZIndex="3">
                                             <!--标题区域-->
-                                            <StackPanel Orientation="Horizontal" Margin="15,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
 
-                                                <button:IconButton Width="0" VerticalAlignment="Center" ToolTip="返回" FontSize="10" x:Name="BackBtn" Icon="Back"  WindowChrome.IsHitTestVisibleInChrome="True" Command="{x:Static w:DefaultWindowCommands.BackCommand}"/>
+                                                <button:IconButton Width="0" Height="30" Margin="0,0,4,0" VerticalAlignment="Center" ToolTip="返回" FontSize="12" x:Name="BackBtn" Icon="Back" WindowChrome.IsHitTestVisibleInChrome="True" Command="{x:Static w:DefaultWindowCommands.BackCommand}"/>
 
-                                                <Image Source="{TemplateBinding Icon}" VerticalAlignment="Center" Stretch="Uniform" Width="18"/>
-                                                <TextBlock VerticalAlignment="Center" Text="{TemplateBinding Title}" IsEnabled="{TemplateBinding IsActive}" Foreground="{DynamicResource DefaultTextBrush}" Margin="15,0,0,0"/>
+                                                <Image Source="{TemplateBinding Icon}" VerticalAlignment="Center" Stretch="Uniform" Width="18" Height="18" Margin="6,0,0,0"/>
+                                                <TextBlock VerticalAlignment="Center" Text="{TemplateBinding Title}" FontSize="12.5" IsEnabled="{TemplateBinding IsActive}" Foreground="{DynamicResource DefaultTextBrush}" Margin="10,0,0,0"/>
                                             </StackPanel>
 
 
                                         </Grid>
-                                        <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
                                               WindowChrome.IsHitTestVisibleInChrome="True"
                                               Panel.ZIndex="3">
                                             <!--系统按钮区域-->
@@ -126,7 +126,7 @@
                                                 <button:IconButton
                                                     ToolTip="最小化"
                                                     Width="46"
-                                                    Height="32"
+                                                    Height="38"
                                                     FontSize="10"
                                                     Icon="ChromeMinimize"
                                                     Command="{x:Static w:DefaultWindowCommands.MinimizeWindowCommand}"
@@ -137,7 +137,7 @@
                                                     x:Name="MaximizeButton"
                                                     ToolTip="最大化"
                                                     Width="46"
-                                                    Height="32"
+                                                    Height="38"
                                                     FontSize="10"
                                                     Icon="ChromeMaximize"
                                                     Command="{x:Static w:DefaultWindowCommands.MaximizeWindowCommand}"
@@ -147,7 +147,7 @@
                                                     x:Name="RestoreButton"
                                                     ToolTip="向下还原"
                                                     Width="46"
-                                                    Height="32"
+                                                    Height="38"
                                                     FontSize="10"
                                                     Icon="ChromeRestore"
                                                     Command="{x:Static w:DefaultWindowCommands.RestoreWindowCommand}"
@@ -156,7 +156,7 @@
                                                 <button:IconButton
                                                     ToolTip="关闭"
                                                     Width="46"
-                                                    Height="32"
+                                                    Height="38"
                                                     FontSize="10"
                                                     Icon="ChromeClose"
                                                     Command="{x:Static w:DefaultWindowCommands.CloseWindowCommand}"
@@ -273,7 +273,10 @@
                                 <VisualState x:Name="CanBackState">
                                     <Storyboard >
                                         <DoubleAnimation Storyboard.TargetProperty="(Button.Width)"
-                                                Storyboard.TargetName="BackBtn" To="35" Duration="0:0:.1">
+                                                Storyboard.TargetName="BackBtn" To="34" Duration="0:0:.12">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                     </Storyboard>
                                 </VisualState>

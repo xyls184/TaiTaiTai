@@ -20,7 +20,9 @@ namespace UI.Controls.Focus
         private const double LeftLabelWidth = 148;
         private const double RightPadding = 16;
         private const double TopPadding = 6;
-        private const double OverviewBarHeight = 24;
+        private const double CategoryRowHeight = 8;
+        private const double CategoryStripPadY = 2;
+        private const double CategoryBarHeight = 7;
         private const double OverviewGap = 8;
         private const double BottomAxisHeight = 24;
         private const double ScrollbarGap = 6;
@@ -35,8 +37,7 @@ namespace UI.Controls.Focus
             None,
             PanThumb,
             ResizeLeft,
-            ResizeRight,
-            PanOverview
+            ResizeRight
         }
 
         private readonly List<Tuple<Rect, FocusTimelineSegment>> _hitSegments = new List<Tuple<Rect, FocusTimelineSegment>>();
@@ -81,6 +82,15 @@ namespace UI.Controls.Focus
         public static readonly DependencyProperty SegmentsProperty =
             DependencyProperty.Register("Segments", typeof(IList<FocusTimelineSegment>), typeof(FocusSwimlaneChart),
                 new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnTimeScopeChanged));
+
+        public IList<FocusCategoryLegendItem> CategoryLegends
+        {
+            get { return (IList<FocusCategoryLegendItem>)GetValue(CategoryLegendsProperty); }
+            set { SetValue(CategoryLegendsProperty, value); }
+        }
+        public static readonly DependencyProperty CategoryLegendsProperty =
+            DependencyProperty.Register("CategoryLegends", typeof(IList<FocusCategoryLegendItem>), typeof(FocusSwimlaneChart),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
         public DateTime WindowStart
         {
@@ -281,10 +291,27 @@ namespace UI.Controls.Focus
             InvalidateVisual();
         }
 
+        private IList<FocusCategoryLegendItem> GetCategoryRows()
+        {
+            if (CategoryLegends != null && CategoryLegends.Count > 0)
+            {
+                return CategoryLegends;
+            }
+            return new List<FocusCategoryLegendItem>
+            {
+                new FocusCategoryLegendItem { Name = "活跃", ColorHex = "#8E929B" }
+            };
+        }
+
+        private double GetOverviewHeight()
+        {
+            return GetCategoryRows().Count * CategoryRowHeight + CategoryStripPadY * 2;
+        }
+
         protected override Size MeasureOverride(Size availableSize)
         {
             int count = Lanes != null && Lanes.Count > 0 ? Lanes.Count : 4;
-            double overviewExtra = ShowOverviewBar ? (OverviewBarHeight + OverviewGap) : 0;
+            double overviewExtra = ShowOverviewBar ? (GetOverviewHeight() + OverviewGap) : 0;
             double desiredHeight = TopPadding + overviewExtra + count * RowHeight + BottomAxisHeight + ScrollbarGap + ScrollbarHeight + BottomPadding;
             double desiredWidth = double.IsInfinity(availableSize.Width) ? 680 : availableSize.Width;
             return new Size(desiredWidth, desiredHeight);
@@ -314,7 +341,8 @@ namespace UI.Controls.Focus
             double plotLeft = LeftLabelWidth;
             double plotWidth = width - LeftLabelWidth - RightPadding;
             double overviewTop = TopPadding;
-            double plotTop = TopPadding + (ShowOverviewBar ? OverviewBarHeight + OverviewGap : 0);
+            double overviewHeight = ShowOverviewBar ? GetOverviewHeight() : 0;
+            double plotTop = TopPadding + (ShowOverviewBar ? overviewHeight + OverviewGap : 0);
             double plotHeight = Lanes.Count * RowHeight;
             double plotBottom = plotTop + plotHeight;
             _plotRect = new Rect(plotLeft, plotTop, plotWidth, plotHeight);
@@ -349,37 +377,57 @@ namespace UI.Controls.Focus
             DateTime viewEnd = fullStart.AddSeconds(_viewEndFrac * fullTotalSeconds);
             double viewTotalSeconds = Math.Max(60, (viewEnd - viewStart).TotalSeconds);
 
-            // 0. 顶部全景总览条（默认关闭，可在设置开启）
+            // 0. 顶部分类汇总条（紧凑无左侧文字，与下方泳道保持 1:1 同步视口与倍率）
             if (ShowOverviewBar)
             {
-                _overviewRect = new Rect(plotLeft, overviewTop, plotWidth, OverviewBarHeight);
-                Brush ovBg = new SolidColorBrush(Color.FromArgb(18, 128, 128, 128));
-                dc.DrawRoundedRectangle(ovBg, altPen, _overviewRect, 5, 5);
+                var catRows = GetCategoryRows();
+                _overviewRect = new Rect(plotLeft, overviewTop, plotWidth, overviewHeight);
+                Brush ovBg = new SolidColorBrush(Color.FromArgb(24, 128, 128, 128));
+                dc.DrawRoundedRectangle(ovBg, altPen, _overviewRect, 6, 6);
+
+                var catIndexByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int c = 0; c < catRows.Count; c++)
+                {
+                    var cat = catRows[c];
+                    if (!string.IsNullOrWhiteSpace(cat.Name) && !catIndexByName.ContainsKey(cat.Name))
+                    {
+                        catIndexByName[cat.Name] = c;
+                    }
+                }
 
                 if (Segments != null && Segments.Count > 0)
                 {
-                    int laneCount = Math.Max(1, Lanes.Count);
-                    double bandH = Math.Max(2.0, (OverviewBarHeight - 4.0) / laneCount);
-                    dc.PushClip(new RectangleGeometry(_overviewRect, 5, 5));
+                    dc.PushClip(new RectangleGeometry(_overviewRect, 6, 6));
                     foreach (var seg in Segments)
                     {
-                        if (seg.LaneIndex < 0 || seg.LaneIndex >= laneCount) continue;
-                        double sr = Math.Max(0, Math.Min(1, (seg.StartTime - fullStart).TotalSeconds / fullTotalSeconds));
-                        double er = Math.Max(0, Math.Min(1, (seg.EndTime - fullStart).TotalSeconds / fullTotalSeconds));
-                        double sx = plotLeft + sr * plotWidth;
-                        double sw = Math.Max(1.5, (er - sr) * plotWidth);
-                        double sy = overviewTop + 2 + seg.LaneIndex * bandH;
-                        dc.DrawRectangle(GetFrozenBrush(seg.ColorHex), null, new Rect(sx, sy, sw, Math.Max(1.5, bandH - 0.5)));
+                        if (seg.EndTime <= viewStart || seg.StartTime >= viewEnd)
+                        {
+                            continue;
+                        }
+
+                        string catKey = string.IsNullOrWhiteSpace(seg.CategoryName) ? "未分类" : seg.CategoryName;
+                        if (!catIndexByName.TryGetValue(catKey, out int catIdx))
+                        {
+                            if (!catIndexByName.TryGetValue("未分类", out catIdx))
+                            {
+                                catIdx = 0;
+                            }
+                        }
+
+                        double startRatio = (seg.StartTime - viewStart).TotalSeconds / viewTotalSeconds;
+                        double endRatio = (seg.EndTime - viewStart).TotalSeconds / viewTotalSeconds;
+                        double x1 = Math.Max(plotLeft, plotLeft + startRatio * plotWidth);
+                        double x2 = Math.Min(plotLeft + plotWidth, plotLeft + endRatio * plotWidth);
+                        double barW = Math.Max(2.0, x2 - x1);
+                        double barY = overviewTop + CategoryStripPadY + catIdx * CategoryRowHeight + (CategoryRowHeight - CategoryBarHeight) / 2.0;
+
+                        string barColorHex = !string.IsNullOrWhiteSpace(seg.CategoryColorHex) ? seg.CategoryColorHex : seg.ColorHex;
+                        var rect = new Rect(x1, barY, barW, CategoryBarHeight);
+                        dc.DrawRectangle(GetFrozenBrush(barColorHex), null, rect);
+                        _hitSegments.Add(Tuple.Create(new Rect(x1 - 2, barY - 2, barW + 4, CategoryBarHeight + 4), seg));
                     }
                     dc.Pop();
                 }
-
-                double ovLeft = plotLeft + _viewStartFrac * plotWidth;
-                double ovWidth = Math.Max(8, (_viewEndFrac - _viewStartFrac) * plotWidth);
-                Color accentColor = (accentBrush as SolidColorBrush)?.Color ?? Color.FromRgb(91, 80, 240);
-                Brush ovFill = new SolidColorBrush(Color.FromArgb(26, accentColor.R, accentColor.G, accentColor.B));
-                Pen ovPen = new Pen(new SolidColorBrush(Color.FromArgb(180, accentColor.R, accentColor.G, accentColor.B)), 1.2);
-                dc.DrawRoundedRectangle(ovFill, ovPen, new Rect(ovLeft, overviewTop + 1, ovWidth, OverviewBarHeight - 2), 4, 4);
             }
 
             // 1. 泳道背景与左侧标签
@@ -442,7 +490,7 @@ namespace UI.Controls.Focus
             {
                 dc.PushClip(new RectangleGeometry(new Rect(plotLeft, plotTop, plotWidth, plotHeight)));
 
-                Pen transitionPen = new Pen(new SolidColorBrush(Color.FromArgb(45, 130, 130, 150)), 1);
+                Pen transitionPen = new Pen(new SolidColorBrush(Color.FromArgb(36, 130, 130, 150)), 1);
                 Pen hyperfocusPen = new Pen(GetFrozenBrush("#F59E0B"), 1.6);
 
                 Point? prevCenter = null;
@@ -611,19 +659,6 @@ namespace UI.Controls.Focus
                 return;
             }
 
-            if (ShowOverviewBar && _overviewRect.Contains(pt))
-            {
-                CloseHoverPopup();
-                _dragMode = DragMode.PanOverview;
-                PanToTrackRatio((pt.X - _overviewRect.Left) / Math.Max(1, _overviewRect.Width));
-                _dragStartX = pt.X;
-                _dragOrigStartFrac = _viewStartFrac;
-                _dragOrigEndFrac = _viewEndFrac;
-                CaptureMouse();
-                e.Handled = true;
-                return;
-            }
-
             if (_leftHandleRect.Contains(pt))
             {
                 CloseHoverPopup();
@@ -724,7 +759,7 @@ namespace UI.Controls.Focus
                 double deltaFrac = (pt.X - _dragStartX) / trackWidth;
                 double minFrac = Math.Min(1.0, 300.0 / Math.Max(60, _lastFullTotalSeconds));
 
-                if (_dragMode == DragMode.PanThumb || _dragMode == DragMode.PanOverview)
+                if (_dragMode == DragMode.PanThumb)
                 {
                     double span = _dragOrigEndFrac - _dragOrigStartFrac;
                     double nextStart = Math.Max(0.0, Math.Min(1.0 - span, _dragOrigStartFrac + deltaFrac));
@@ -752,7 +787,7 @@ namespace UI.Controls.Focus
                 CloseHoverPopup();
                 return;
             }
-            if (_scrollbarThumbRect.Contains(pt) || (ShowOverviewBar && _overviewRect.Contains(pt)))
+            if (_scrollbarThumbRect.Contains(pt))
             {
                 Cursor = Cursors.Hand;
                 CloseHoverPopup();
@@ -780,8 +815,9 @@ namespace UI.Controls.Focus
             {
                 _lastHoveredSegment = hit;
                 string kind = hit.IsWeb ? "网页域名" : "桌面应用";
+                string catPart = !string.IsNullOrWhiteSpace(hit.CategoryName) ? $" · {hit.CategoryName}" : string.Empty;
                 string hf = hit.IsHyperfocus ? "\n超聚焦连续时段" : string.Empty;
-                _hoverText.Text = $"{hit.DisplayName}（{kind}）\n{hit.StartTime:HH:mm:ss} - {hit.EndTime:HH:mm:ss}\n停留：{FocusFormatHelper.FormatShortDuration(hit.DurationSeconds)}{hf}";
+                _hoverText.Text = $"{hit.DisplayName}（{kind}{catPart}）\n{hit.StartTime:HH:mm:ss} - {hit.EndTime:HH:mm:ss}\n停留：{FocusFormatHelper.FormatShortDuration(hit.DurationSeconds)}{hf}";
             }
 
             _hoverPopup.HorizontalOffset = pt.X + 12;

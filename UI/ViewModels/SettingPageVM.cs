@@ -138,6 +138,7 @@ namespace UI.ViewModels
 
             FocusTopX = Math.Max(2, Math.Min(8, config.Focus.TopX));
             FocusShowOverviewBar = config.Focus.ShowOverviewBar;
+            FocusIgnoreCategoryColor = config.Focus.IgnoreCategoryColor;
             FocusHyperfocusMinutes = Math.Max(30, Math.Min(180, config.Focus.HyperfocusMinutes));
             FocusRankMode = FocusRankModeOptions.FirstOrDefault(o => o.Id == config.Focus.RankMode) ?? FocusRankModeOptions[0];
             FocusFilterInternalPages = config.Focus.FilterInternalPages;
@@ -153,6 +154,7 @@ namespace UI.ViewModels
             }
             config.Focus.TopX = Math.Max(2, Math.Min(8, FocusTopX));
             config.Focus.ShowOverviewBar = FocusShowOverviewBar;
+            config.Focus.IgnoreCategoryColor = FocusIgnoreCategoryColor;
             config.Focus.HyperfocusMinutes = Math.Max(30, Math.Min(180, FocusHyperfocusMinutes));
             if (FocusRankMode != null)
             {
@@ -166,6 +168,7 @@ namespace UI.ViewModels
         {
             if (e.PropertyName == nameof(FocusTopX)
                 || e.PropertyName == nameof(FocusShowOverviewBar)
+                || e.PropertyName == nameof(FocusIgnoreCategoryColor)
                 || e.PropertyName == nameof(FocusHyperfocusMinutes)
                 || e.PropertyName == nameof(FocusRankMode)
                 || e.PropertyName == nameof(FocusFilterInternalPages))

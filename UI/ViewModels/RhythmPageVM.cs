@@ -67,7 +67,7 @@ namespace UI.ViewModels
         private void UpdateAdaptiveSwitchBrush()
         {
             var cfg = _appConfig.GetConfig();
-            bool isDark = cfg?.General != null && cfg.General.Theme == 1;
+            bool isDark = _themeServicer != null ? _themeServicer.IsDarkTheme : (cfg?.General != null && cfg.General.Theme == 1);
             Color themeColor = Color.FromRgb(43, 32, 217);
 
             if (!string.IsNullOrWhiteSpace(cfg?.General?.ThemeColor))

@@ -37,7 +37,7 @@ namespace UI.Controls.Base
         private static void OnColorPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var control = d as ColorSelect;
-            if (string.IsNullOrEmpty(control.Color))
+            if (string.IsNullOrEmpty(control.Color) && control.Colors != null && control.Colors.Count > 0)
             {
                 control.Color = control.Colors[0];
             }
@@ -137,18 +137,24 @@ namespace UI.Controls.Base
         {
             var list = new List<string>()
             {
+                "#0EA5E9",
+                "#F59E0B",
+                "#0D9488",
+                "#8B5CF6",
+                "#3B82F6",
+                "#EC4899",
+                "#f34971",
                 "#00FFAB",
                 "#017aff",
                 "#6c47ff",
                 "#39c0c8",
                 "#f96300",
-                "#f34971",
                 "#ff9382",
                 "#f5c900",
                 "#cdad7a",
                 "#aabb5d",
-                "#000000",
-                "#2B20D9"
+                "#2B20D9",
+                "#000000"
             };
 
 

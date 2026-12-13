@@ -53,6 +53,15 @@ namespace UI.ViewModels
                 {
                     Data = null;
                 }
+                IsSettingsSelected = Uri == nameof(SettingPage);
+                if (!IsSettingsSelected && NavSelectedItem == null)
+                {
+                    var match = Items.FirstOrDefault(m => m.Uri == Uri);
+                    if (match != null)
+                    {
+                        NavSelectedItem = match;
+                    }
+                }
             }
         }
 
@@ -60,19 +69,35 @@ namespace UI.ViewModels
         {
             int startPageIndex = appConfig.GetConfig().General.StartPage;
             NavSelectedItem = Items[startPageIndex];
+            IsSettingsSelected = false;
             Uri = NavSelectedItem.Uri;
         }
 
 
         private void OnGotoPageCommand(object obj)
         {
-            Uri = obj.ToString();
+            string targetUri = obj?.ToString();
+            if (string.IsNullOrEmpty(targetUri))
+            {
+                return;
+            }
+            if (targetUri == nameof(SettingPage))
+            {
+                NavSelectedItem = null;
+                IsSettingsSelected = true;
+            }
+            else
+            {
+                IsSettingsSelected = false;
+            }
+            Uri = targetUri;
         }
 
         private void OnSelectedCommandHandle(object obj)
         {
-            if (!string.IsNullOrEmpty(NavSelectedItem.Uri))
+            if (NavSelectedItem != null && !string.IsNullOrEmpty(NavSelectedItem.Uri))
             {
+                IsSettingsSelected = false;
                 Uri = NavSelectedItem.Uri;
             }
         }
@@ -81,6 +106,7 @@ namespace UI.ViewModels
         {
             IndexUriList = new List<string>();
             IndexUriList.AddRange(pages);
+            IndexUriList.Add(nameof(SettingPage));
 
             Items.Add(new Controls.Navigation.Models.NavigationItemModel()
             {

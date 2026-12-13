@@ -8,6 +8,7 @@
       xmlns:select="clr-namespace:UI.Controls.Select"
       xmlns:focus="clr-namespace:UI.Controls.Focus"
       xmlns:btn="clr-namespace:UI.Controls.Button"
+      xmlns:converter="clr-namespace:UI.Controls.Converters"
       mc:Ignorable="d"
       d:DesignHeight="820" d:DesignWidth="800"
       IsFillPage="True"
@@ -16,6 +17,7 @@
       Background="Transparent">
     <c:TPage.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <converter:HextoColorConverter x:Key="HextoColorConverter"/>
     </c:TPage.Resources>
     <c:TPage.ContextMenu>
         <ContextMenu>
@@ -29,8 +31,8 @@
             <StackPanel Margin="20">
                 <!-- 顶部标题与日期栏 -->
                 <StackPanel Orientation="Horizontal" Margin="0,5,0,18">
-                    <TextBlock Text="专注" FontSize="18" VerticalAlignment="Center"/>
-                    <select:DateSelect Margin="18,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
+                    <TextBlock Text="专注" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <select:DateSelect Margin="16,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- 3 个精简 KPI 卡片 -->
@@ -43,11 +45,11 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" Padding="14,12" CornerRadius="10">
+                    <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
                                 <TextBlock Text="单次中位" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="26" Height="26" CornerRadius="8">
+                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
                                     </Border.Background>
@@ -59,11 +61,11 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" Padding="14,12" CornerRadius="10">
+                    <Border Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
                                 <TextBlock Text="切换次数" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="26" Height="26" CornerRadius="8">
+                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
                                     </Border.Background>
@@ -75,11 +77,11 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="4" Background="{DynamicResource SettingPanelBgBrush}" Padding="14,12" CornerRadius="10">
+                    <Border Grid.Column="4" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
                                 <TextBlock Text="超聚焦" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="26" Height="26" CornerRadius="8">
+                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
                                     </Border.Background>
@@ -93,8 +95,25 @@
                 </Grid>
 
                 <!-- 专注时间轴 -->
-                <TextBlock Text="专注时间轴" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
-                <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="14,12" CornerRadius="10" Margin="0,0,0,18">
+                <Grid Margin="0,0,0,8">
+                    <TextBlock Text="专注时间轴" FontSize="14" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <ItemsControl ItemsSource="{Binding CategoryLegends}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding ColorHex, Converter={StaticResource HextoColorConverter}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+                <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10" Margin="0,0,0,18">
                     <Grid>
                         <base:View Condition="True" Value="{Binding HasData}">
                             <focus:FocusSwimlaneChart
@@ -104,6 +123,7 @@
                                 WindowEnd="{Binding WindowEnd}"
                                 ShowActiveRangeOnly="{Binding ShowActiveRangeOnly}"
                                 ShowOverviewBar="{Binding ShowOverviewBar}"
+                                CategoryLegends="{Binding CategoryLegends}"
                                 AccentBrush="{DynamicResource ThemeBrush}"
                                 TextBrush="{DynamicResource DefaultTextBrush}"
                                 SubTextBrush="{DynamicResource SubTextBrush}"
@@ -130,7 +150,6 @@
                             <DataTemplate>
                                 <Border Width="142" Height="142" Margin="5" CornerRadius="12"
                                         Background="{DynamicResource StandardBackgroundBrush}"
-                                        BorderBrush="Transparent" BorderThickness="1.5"
                                         ClipToBounds="True" Cursor="Hand">
                                     <Border.InputBindings>
                                         <MouseBinding MouseAction="LeftClick"
@@ -139,9 +158,12 @@
                                     </Border.InputBindings>
                                     <Border.Style>
                                         <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource SettingPanelBorderBrush}"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                                    <Setter Property="BorderThickness" Value="1.5"/>
                                                 </Trigger>
                                                 <DataTrigger Binding="{Binding IsIgnored}" Value="True">
                                                     <Setter Property="Opacity" Value="0.45"/>
@@ -190,7 +212,7 @@
 
                                         <!-- 左上角：中位数时长（仅数值） -->
                                         <Border VerticalAlignment="Top" HorizontalAlignment="Left"
-                                                CornerRadius="5" Padding="6,2" Margin="8">
+                                                CornerRadius="6" Padding="6,2" Margin="8">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Visibility" Value="Visible"/>
@@ -202,9 +224,9 @@
                                                 </Style>
                                             </Border.Style>
                                             <Border.Background>
-                                                <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.72"/>
+                                                <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.14"/>
                                             </Border.Background>
-                                            <TextBlock Text="{Binding MedianShortText}" Foreground="White" FontSize="11"/>
+                                            <TextBlock Text="{Binding MedianShortText}" Foreground="{DynamicResource ThemeBrush}" FontWeight="SemiBold" FontSize="11"/>
                                         </Border>
 
                                         <!-- 右上角：置顶 / 屏蔽角标 -->

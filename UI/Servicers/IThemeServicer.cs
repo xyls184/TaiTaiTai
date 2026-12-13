@@ -8,6 +8,7 @@ namespace UI.Servicers
 {
     public interface IThemeServicer
     {
+        bool IsDarkTheme { get; }
         void Init();
         void LoadTheme(string themeName, bool isRefresh = false);
         void SetMainWindow(MainWindow mainWindow);

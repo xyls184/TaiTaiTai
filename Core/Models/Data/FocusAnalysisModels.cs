@@ -20,6 +20,7 @@ namespace Core.Models.Data
         public int HyperfocusMinutes { get; set; } = 90;
         public int MergeGapSeconds { get; set; } = 5;
         public bool FilterInternalPages { get; set; } = true;
+        public bool IgnoreCategoryColor { get; set; } = false;
         public List<string> PinnedKeys { get; set; } = new List<string>();
         public List<string> IgnoredKeys { get; set; } = new List<string>();
     }
@@ -37,11 +38,18 @@ namespace Core.Models.Data
         public int HistorySeconds { get; set; }
     }
 
+    public class FocusCategoryLegendItem
+    {
+        public string Name { get; set; }
+        public string ColorHex { get; set; }
+    }
+
     public class FocusLaneInfo
     {
         public int LaneIndex { get; set; }
         public string ItemKey { get; set; }
         public string DisplayName { get; set; }
+        public string CategoryName { get; set; }
         public bool IsOther { get; set; }
         public bool IsWeb { get; set; }
         public bool IsPinned { get; set; }
@@ -55,6 +63,8 @@ namespace Core.Models.Data
     {
         public string ItemKey { get; set; }
         public string DisplayName { get; set; }
+        public string CategoryName { get; set; }
+        public string CategoryColorHex { get; set; }
         public bool IsWeb { get; set; }
         public int LaneIndex { get; set; }
         public DateTime StartTime { get; set; }
@@ -144,6 +154,7 @@ namespace Core.Models.Data
 
         public List<FocusLaneInfo> Lanes { get; set; } = new List<FocusLaneInfo>();
         public List<FocusTimelineSegment> Segments { get; set; } = new List<FocusTimelineSegment>();
+        public List<FocusCategoryLegendItem> CategoryLegends { get; set; } = new List<FocusCategoryLegendItem>();
 
         public int TotalActiveSeconds { get; set; }
         public int MaxStreakSeconds { get; set; }

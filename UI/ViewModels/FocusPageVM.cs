@@ -33,7 +33,11 @@ namespace UI.ViewModels
             _appConfig = appConfig;
             _inputServicer = inputServicer;
 
-            RefreshCommand = new Command(new Action<object>(_ => LoadData()));
+            RefreshCommand = new Command(new Action<object>(_ =>
+            {
+                _focusData.InvalidateCache();
+                LoadData();
+            }));
             TogglePinCommand = new Command(new Action<object>(OnTogglePin));
             ToggleIgnoreCommand = new Command(new Action<object>(OnToggleIgnore));
             OpenItemDetailCommand = new Command(new Action<object>(OnOpenItemDetail));
@@ -153,6 +157,7 @@ namespace UI.ViewModels
                 HyperfocusMinutes = fc.HyperfocusMinutes,
                 MergeGapSeconds = fc.MergeGapSeconds,
                 FilterInternalPages = fc.FilterInternalPages,
+                IgnoreCategoryColor = fc.IgnoreCategoryColor,
                 PinnedKeys = new List<string>(fc.PinnedKeys),
                 IgnoredKeys = new List<string>(fc.IgnoredKeys)
             };
@@ -188,6 +193,7 @@ namespace UI.ViewModels
                 HasData = false;
                 Lanes = new List<FocusLaneInfo>();
                 Segments = new List<FocusTimelineSegment>();
+                CategoryLegends = new List<FocusCategoryLegendItem>();
                 ItemCards = new List<FocusItemCardModel>();
                 return;
             }
@@ -197,6 +203,9 @@ namespace UI.ViewModels
             WindowEnd = report.WindowEnd;
             Lanes = report.Lanes;
             Segments = report.Segments;
+            CategoryLegends = (!options.IgnoreCategoryColor || ShowOverviewBar)
+                ? (report.CategoryLegends ?? new List<FocusCategoryLegendItem>())
+                : new List<FocusCategoryLegendItem>();
 
             if (!report.HasData)
             {

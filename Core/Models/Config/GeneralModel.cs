@@ -20,7 +20,7 @@ namespace Core.Models.Config
         /// <summary>
         /// 主题模式
         /// </summary>
-        [Config(Options = "浅色|深色", Name = "主题模式", Description = "设置以浅色或深色模式显示", Group = "外观")]
+        [Config(Options = "浅色|深色|跟随系统", Name = "主题模式", Description = "设置以浅色、深色或跟随 Windows 系统主题显示", Group = "外观")]
         public int Theme { get; set; } = 0;
         /// <summary>
         /// 主题颜色

@@ -20,6 +20,8 @@ namespace UI.ViewModels
     {
         private readonly MainViewModel _mainVM;
         private readonly IWebData _webData;
+        private readonly IFocusData _focusData;
+        public Command GoBackCommand { get; set; }
         public Command ShowChooseCommand { get; set; }
         public Command ChoosedCommand { get; set; }
         public Command GotoDetailCommand { get; set; }
@@ -27,12 +29,14 @@ namespace UI.ViewModels
         public Command ChooseCloseCommand { get; set; }
         public Command DelCommand { get; set; }
         private List<OptionModel> _webSiteOptionsTemp;
-        public CategoryWebSiteListPageVM(MainViewModel mainVM_, IWebData webData_)
+        public CategoryWebSiteListPageVM(MainViewModel mainVM_, IWebData webData_, IFocusData focusData_)
         {
             _mainVM = mainVM_;
             _webData = webData_;
+            _focusData = focusData_;
             Category = mainVM_.Data as WebSiteCategoryModel;
 
+            GoBackCommand = new Command(new Action<object>(_ => _mainVM.PageContainer?.Back()));
             ShowChooseCommand = new Command(new Action<object>(OnShowChoose));
             ChoosedCommand = new Command(new Action<object>(OnChoosed));
             GotoDetailCommand = new Command(new Action<object>(OnGotoDetail));
@@ -89,6 +93,7 @@ namespace UI.ViewModels
             if (SelectedItem != null)
             {
                 _webData.UpdateWebSitesCategory(new int[] { SelectedItem.ID }, 0);
+                _focusData?.InvalidateCache();
                 CategoryWebSiteList.Remove(SelectedItem);
                 if (CategoryWebSiteList.Count == 0)
                 {
@@ -176,6 +181,7 @@ namespace UI.ViewModels
             {
                 _webData.UpdateWebSitesCategory(addSiteList.Select(m => m.ID).ToArray(), Category.ID);
             }
+            _focusData?.InvalidateCache();
         }
 
         private void OnShowChoose(object obj)

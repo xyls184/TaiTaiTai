@@ -35,10 +35,11 @@
                             </i:Interaction.Triggers>
                         </input:InputBox>
                     </Border>
-                    <ListView ItemsSource="{Binding WebSiteOptionList}" Margin="20,0" Grid.Row="2" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
+                    <ListView FocusVisualStyle="{x:Null}" ItemsSource="{Binding WebSiteOptionList}" Margin="20,0" Grid.Row="2" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
                         <ListBox.Resources>
                             <Style TargetType="{x:Type ListView}">
                                 <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                 <Setter Property="Template">
                                     <Setter.Value>
@@ -52,6 +53,7 @@
                             </Style>
                             <Style TargetType="{x:Type ListViewItem}">
                                 <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -98,9 +100,24 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-                <TextBlock FontSize="18"  Text="网站分类"/>
-                <base:Icon IconType="ChevronRightMed" Margin="10,0" FontSize="12" Foreground="#ccc"/>
-                <TextBlock FontSize="18"  Text="{Binding Category.Name}"/>
+                <Border CornerRadius="6" Padding="6,3" Margin="-6,0,0,0" Cursor="Hand">
+                    <Border.InputBindings>
+                        <MouseBinding MouseAction="LeftClick" Command="{Binding GoBackCommand}"/>
+                    </Border.InputBindings>
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource HoverBackgroundBrush}"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock FontSize="20" FontWeight="Medium" Foreground="{DynamicResource SubTextBrush}" Text="分类" VerticalAlignment="Center"/>
+                </Border>
+                <base:Icon IconType="ChevronRightMed" Margin="6,2,8,0" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding Category.Name}" VerticalAlignment="Center"/>
 
             </StackPanel>
             <TextBlock Grid.Row="1" Text="站点列表"/>
@@ -109,7 +126,7 @@
             <base:View Grid.Row="2" Condition="empty" Value="{Binding CategoryWebSiteList}">
                 <base:EmptyData/>
             </base:View>
-            <ListView  Grid.Row="2" ItemsSource="{Binding CategoryWebSiteList}" SelectedItem="{Binding SelectedItem,Mode=TwoWay}" Margin="0,20,0,0" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
+            <ListView FocusVisualStyle="{x:Null}" Grid.Row="2" ItemsSource="{Binding CategoryWebSiteList}" SelectedItem="{Binding SelectedItem,Mode=TwoWay}" Margin="0,20,0,0" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
                 <ListView.ContextMenu>
                     <ContextMenu>
 
@@ -125,6 +142,7 @@
                 <ListBox.Resources>
                     <Style TargetType="{x:Type ListView}">
                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                         <Setter Property="Template">
                             <Setter.Value>
@@ -138,25 +156,25 @@
                     </Style>
                     <Style TargetType="{x:Type ListViewItem}">
                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="{x:Type ListViewItem}">
                                     <Grid>
                                         <Border BorderBrush="{Binding ElementName=Border,Path=BorderBrush}" BorderThickness="{Binding ElementName=Border,Path=BorderThickness}"  Background="{Binding ElementName=Border,Path=Background}" Margin="{Binding ElementName=Border,Path=Margin}" CornerRadius="{Binding ElementName=Border,Path=CornerRadius}">
                                             <Border.Effect>
-                                                <DropShadowEffect Color="#f3f3f3" BlurRadius="1" Direction="300" ShadowDepth="4" Opacity="0.15" RenderingBias="Performance" ></DropShadowEffect>
+                                                <DropShadowEffect Color="Black" BlurRadius="8" Direction="270" ShadowDepth="1" Opacity="0.05" RenderingBias="Performance" ></DropShadowEffect>
                                             </Border.Effect>
                                         </Border>
 
-                                        <Border BorderBrush="Transparent" BorderThickness="2" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush2}" Margin="0,0,0,10" Padding="15" CornerRadius="10">
+                                        <Border BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush2}" Margin="0,0,0,10" Padding="15" CornerRadius="10" Cursor="Hand">
 
                                             <ContentPresenter/>
                                         </Border>
                                     </Grid>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <!--<Setter TargetName="Border" Property="Background" Value="#FFE8E6FF"/>-->
-                                            <Setter TargetName="Border" Property="BorderBrush" Value="#2b20d9"/>
+                                            <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
 
                                         </Trigger>
                                     </ControlTemplate.Triggers>

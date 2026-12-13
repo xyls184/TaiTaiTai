@@ -103,14 +103,13 @@
                     <MenuItem Header="新建分类" Command="{Binding EditCommand}" />
                 </ContextMenu>
             </Grid.ContextMenu>
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,5,0,20" >
-                    <TextBlock Text="分类" FontSize="18" VerticalAlignment="Center"/>
-                    <select:Select Margin="10,0,0,0" VerticalAlignment="Top" Padding="10,5"  IsShowIcon="False" SelectedItem="{Binding ShowType,Mode=TwoWay}" Options="{Binding ShowTypeOptions}"/>
+            <Grid Margin="0,4,0,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="分类" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <select:Select Margin="14,0,0,0" VerticalAlignment="Center" Padding="12,5" IsShowIcon="False" SelectedItem="{Binding ShowType,Mode=TwoWay}" Options="{Binding ShowTypeOptions}"/>
                 </StackPanel>
-                <!--<TextBlock Text="管理所有应用分类"/>-->
-                <Button:Button Icon="CalculatorAddition" Content="新建分类" HorizontalAlignment="Right" Margin="0,0,20,0" Width="150" Command="{Binding EditCommand}"/>
-            </StackPanel>
+                <Button:Button Icon="CalculatorAddition" Content="新建分类" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120" Command="{Binding EditCommand}"/>
+            </Grid>
 
             <TabControl 
                 SelectedIndex="{Binding ShowType.Id}"
@@ -140,7 +139,7 @@
                             <base:EmptyData/>
                         </base:View>
 
-                        <ListView Margin="10,20,10,0" ItemsSource="{Binding Data}" SelectedItem="{Binding SelectedAppCategoryItem,Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
+                        <ListView FocusVisualStyle="{x:Null}" Margin="10,20,10,0" ItemsSource="{Binding Data}" SelectedItem="{Binding SelectedAppCategoryItem,Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
                             <i:Interaction.Triggers>
                                 <i:EventTrigger EventName="MouseLeftButtonUp">
                                     <i:InvokeCommandAction Command="{Binding GotoListCommand}"
@@ -161,6 +160,7 @@
 
                                 <Style TargetType="{x:Type ListView}">
                                     <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                     <Setter Property="Template">
                                         <Setter.Value>
@@ -176,16 +176,17 @@
                                 </Style>
                                 <Style TargetType="{x:Type ListViewItem}">
                                     <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                    <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ListViewItem}">
                                                 <Grid>
                                                     <Border BorderBrush="{Binding ElementName=Border,Path=BorderBrush}" BorderThickness="{Binding ElementName=Border,Path=BorderThickness}"  Margin="{Binding ElementName=Border,Path=Margin}" CornerRadius="{Binding ElementName=Border,Path=CornerRadius}">
                                                         <Border.Effect>
-                                                            <DropShadowEffect Color="#d8d2d2" BlurRadius="10" Direction="300" ShadowDepth="4" Opacity="0.1" RenderingBias="Performance" ></DropShadowEffect>
+                                                            <DropShadowEffect Color="Black" BlurRadius="10" Direction="270" ShadowDepth="2" Opacity="0.06" RenderingBias="Performance" ></DropShadowEffect>
                                                         </Border.Effect>
                                                     </Border>
-                                                    <Border BorderBrush="Transparent" BorderThickness="2" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush}" Margin="5" CornerRadius="20">
+                                                    <Border BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush}" Margin="5" CornerRadius="14" Cursor="Hand">
                                                         <ContentPresenter/>
                                                     </Border>
                                                 </Grid>
@@ -194,6 +195,7 @@
                                                     <Trigger Property="IsMouseOver" Value="True">
                                                         <!--<Setter TargetName="Border" Property="Background" Value="#FFE8E6FF"/>-->
                                                         <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                                        <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
 
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
@@ -237,11 +239,9 @@
                                                 <TextBlock Foreground="{DynamicResource StandardTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Grid.Row="2" Text="{Binding Data.Name}"  FontSize="14" FontWeight="Bold"/>
 
                                                 <Border Grid.Row="3" >
-                                                    <Border Margin="10,0,10,0" CornerRadius="10" Background="{DynamicResource CategoryAppNumBgBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,5" ToolTip="分类应用数量">
-                                                        <TextBlock Foreground="{DynamicResource DefaultTextBrush}">
-                                                <Run Text="×"/>
-                                                
-                                                <Run Text="{Binding Count}"/>
+                                                    <Border Margin="10,0,10,0" CornerRadius="8" Background="{DynamicResource CategoryAppNumBgBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,4" ToolTip="分类应用数量">
+                                                        <TextBlock FontSize="11.5" Foreground="{DynamicResource SubTextBrush}">
+                                                            <Run Text="{Binding Count}"/><Run Text=" 项"/>
                                                         </TextBlock>
 
                                                     </Border>
@@ -266,7 +266,7 @@
                                 <base:EmptyData/>
                             </base:View>
 
-                            <ListView Margin="10,20,10,0" ItemsSource="{Binding WebCategoryData}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectedItem="{Binding SelectedWebCategoryItem,Mode=TwoWay}">
+                            <ListView FocusVisualStyle="{x:Null}" Margin="10,20,10,0" ItemsSource="{Binding WebCategoryData}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectedItem="{Binding SelectedWebCategoryItem,Mode=TwoWay}">
                                 <i:Interaction.Triggers>
                                     <i:EventTrigger EventName="MouseLeftButtonUp">
                                         <i:InvokeCommandAction Command="{Binding GotoListCommand}"
@@ -287,6 +287,7 @@
 
                                     <Style TargetType="{x:Type ListView}">
                                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                         <Setter Property="Template">
                                             <Setter.Value>
@@ -300,16 +301,17 @@
                                     </Style>
                                     <Style TargetType="{x:Type ListViewItem}">
                                         <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="{x:Type ListViewItem}">
                                                     <Grid>
                                                         <Border BorderBrush="{Binding ElementName=Border,Path=BorderBrush}" BorderThickness="{Binding ElementName=Border,Path=BorderThickness}"  Margin="{Binding ElementName=Border,Path=Margin}" CornerRadius="{Binding ElementName=Border,Path=CornerRadius}">
                                                             <Border.Effect>
-                                                                <DropShadowEffect Color="#d8d2d2" BlurRadius="10" Direction="300" ShadowDepth="4" Opacity="0.1" RenderingBias="Performance" ></DropShadowEffect>
+                                                                <DropShadowEffect Color="Black" BlurRadius="10" Direction="270" ShadowDepth="2" Opacity="0.06" RenderingBias="Performance" ></DropShadowEffect>
                                                             </Border.Effect>
                                                         </Border>
-                                                        <Border BorderBrush="Transparent" BorderThickness="2" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush}" Margin="5" CornerRadius="20">
+                                                        <Border BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" x:Name="Border" Background="{DynamicResource StandardBackgroundBrush}" Margin="5" CornerRadius="14" Cursor="Hand">
                                                             <ContentPresenter/>
                                                         </Border>
                                                     </Grid>
@@ -318,6 +320,7 @@
                                                         <Trigger Property="IsMouseOver" Value="True">
                                                             <!--<Setter TargetName="Border" Property="Background" Value="#FFE8E6FF"/>-->
                                                             <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                                            <Setter TargetName="Border" Property="BorderThickness" Value="1.5"/>
 
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
@@ -356,11 +359,9 @@
                                                     <TextBlock Foreground="{DynamicResource StandardTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Grid.Row="2" Text="{Binding Data.Name}"  FontSize="14"/>
 
                                                     <Border Grid.Row="3" >
-                                                        <Border Margin="10,0,10,0" CornerRadius="10" Background="{DynamicResource CategoryAppNumBgBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,5">
-                                                            <TextBlock Foreground="{DynamicResource DefaultTextBrush}">
-                                                <Run Text="×"/>
-                                                
-                                                <Run Text="{Binding Count}"/>
+                                                        <Border Margin="10,0,10,0" CornerRadius="8" Background="{DynamicResource CategoryAppNumBgBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="10,4">
+                                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource SubTextBrush}">
+                                                                <Run Text="{Binding Count}"/><Run Text=" 项"/>
                                                             </TextBlock>
 
                                                         </Border>

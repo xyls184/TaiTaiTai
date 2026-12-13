@@ -10,19 +10,20 @@
           Value="true" />
 
         <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:DateSelect}">
-                    <Border SnapsToDevicePixels="True" Background="{TemplateBinding Background}"  HorizontalAlignment="Left" >
+                    <Border SnapsToDevicePixels="True" Background="{TemplateBinding Background}" HorizontalAlignment="Left" Cursor="Hand">
                         <Grid>
                             <!--当前选择项-->
-                            <Border Background="{Binding ElementName=Main,Path=Background}" Panel.ZIndex="-1" Width="{Binding ElementName=Main,Path=ActualWidth}"  Height="{Binding ElementName=Main,Path=ActualHeight}" CornerRadius="{Binding ElementName=Main,Path=CornerRadius}">
+                            <Border Background="{Binding ElementName=Main,Path=Background}" Panel.ZIndex="-1" Width="{Binding ElementName=Main,Path=ActualWidth}" Height="{Binding ElementName=Main,Path=ActualHeight}" CornerRadius="{Binding ElementName=Main,Path=CornerRadius}">
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#d8d2d2" BlurRadius="1" Direction="300" ShadowDepth="4" Opacity="0.1" RenderingBias="Performance" ></DropShadowEffect>
+                                    <DropShadowEffect Color="Black" BlurRadius="10" Direction="270" ShadowDepth="1" Opacity="0.06" RenderingBias="Performance"/>
                                 </Border.Effect>
                             </Border>
-                            <Border x:Name="Main" Margin="0,0,0,0" Background="{DynamicResource StandardBackgroundBrush}" HorizontalAlignment="Left" Padding="18,10" CornerRadius="5">
+                            <Border x:Name="Main" Margin="0,0,0,0" Background="{DynamicResource StandardBackgroundBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" HorizontalAlignment="Left" Padding="14,7" CornerRadius="8">
                                 <Border.InputBindings>
                                     <MouseBinding Gesture="LeftClick" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=ShowSelectCommand}"/>
                                 </Border.InputBindings>
@@ -114,10 +115,11 @@
 
                                                     </Grid>
                                                 </Border>
-                                                <ListView Grid.Row="1" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=Days}" SelectedItem="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=Day,Mode=TwoWay}" Margin="0,10,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
+                                                <ListView Grid.Row="1" FocusVisualStyle="{x:Null}" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=Days}" SelectedItem="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=Day,Mode=TwoWay}" Margin="0,10,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
                                                     <ListBox.Resources>
                                                         <Style TargetType="{x:Type ListView}">
                                                             <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 
                                                             <Setter Property="Template">
                                                                 <Setter.Value>
@@ -131,6 +133,7 @@
                                                         </Style>
                                                         <Style TargetType="{x:Type ListViewItem}">
                                                             <Setter Property="OverridesDefaultStyle" Value="True"/>
+                                                            <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
                                                             <Setter  Property="Foreground" Value="{DynamicResource StandardTextBrush}"/>
 
                                                             <Setter Property="Template">

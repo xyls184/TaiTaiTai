@@ -74,6 +74,13 @@ namespace UI.Models
             set { NavSelectedItem_ = value; OnPropertyChanged(); }
         }
 
+        private bool IsSettingsSelected_;
+        public bool IsSettingsSelected
+        {
+            get { return IsSettingsSelected_; }
+            set { IsSettingsSelected_ = value; OnPropertyChanged(); }
+        }
+
         private PageContainer PageContainer_;
         public PageContainer PageContainer { get { return PageContainer_; } set { PageContainer_ = value; OnPropertyChanged(); } }
 

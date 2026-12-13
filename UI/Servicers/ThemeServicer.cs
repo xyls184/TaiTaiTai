@@ -1,5 +1,6 @@
 ﻿using Core.Librarys;
 using Core.Servicers.Interfaces;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,8 +23,11 @@ namespace UI.Servicers
         private string themeName;
         private MainWindow mainWindow;
         private Collection<ResourceDictionary> MergedDictionaries;
-        private readonly string[] themeOptions = { "Light", "Dark" };
+        private readonly string[] themeOptions = { "Light", "Dark", "System" };
         private readonly IAppConfig appConfig;
+        private bool _systemEventsSubscribed;
+
+        public bool IsDarkTheme => string.Equals(themeName, "Dark", StringComparison.OrdinalIgnoreCase);
 
         public event EventHandler OnThemeChanged;
 
@@ -40,13 +44,13 @@ namespace UI.Servicers
         {
             if (oldConfig.General.Theme != newConfig.General.Theme)
             {
-                LoadTheme(themeOptions[newConfig.General.Theme]);
+                LoadTheme(ResolveThemeName(newConfig.General.Theme));
                 OnThemeChanged?.Invoke(this, EventArgs.Empty);
             }
 
             if (oldConfig.General.ThemeColor != newConfig.General.ThemeColor)
             {
-                LoadTheme(themeOptions[newConfig.General.Theme], true);
+                LoadTheme(ResolveThemeName(newConfig.General.Theme), true);
                 OnThemeChanged?.Invoke(this, EventArgs.Empty);
             }
 
@@ -58,7 +62,71 @@ namespace UI.Servicers
         }
         public void Init()
         {
-            LoadTheme(themeOptions[appConfig.GetConfig().General.Theme]);
+            LoadTheme(ResolveThemeName(appConfig.GetConfig().General.Theme));
+            if (!_systemEventsSubscribed)
+            {
+                _systemEventsSubscribed = true;
+                SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+                if (Application.Current != null)
+                {
+                    Application.Current.Exit += (s, e) => SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+                }
+            }
+        }
+
+        private string ResolveThemeName(int themeSetting)
+        {
+            if (themeSetting == 1)
+            {
+                return "Dark";
+            }
+            if (themeSetting == 2)
+            {
+                return IsSystemDarkTheme() ? "Dark" : "Light";
+            }
+            return "Light";
+        }
+
+        private static bool IsSystemDarkTheme()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object val = key?.GetValue("AppsUseLightTheme");
+                    if (val is int i)
+                    {
+                        return i == 0;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (e.Category != UserPreferenceCategory.General)
+            {
+                return;
+            }
+            var cfg = appConfig.GetConfig();
+            if (cfg?.General == null || cfg.General.Theme != 2)
+            {
+                return;
+            }
+
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                string nextTheme = ResolveThemeName(2);
+                if (!string.Equals(nextTheme, this.themeName, StringComparison.OrdinalIgnoreCase))
+                {
+                    LoadTheme(nextTheme);
+                    OnThemeChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }));
         }
         public void LoadTheme(string themeName, bool isRefresh = false)
         {

@@ -6,7 +6,7 @@
         <Setter Property="Width" Value="auto"/>
         <Setter Property="Height" Value="22"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -18,8 +18,8 @@
                                 <ColumnDefinition Width="50"/>
                                 <ColumnDefinition Width="auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Button" Grid.Column="1" Background="#f5f5f5" CornerRadius="10" Padding="5">
-                                <Border x:Name="Mark" Width="12" Height="12" CornerRadius="15" Background="#5d5d5d" VerticalAlignment="Center" HorizontalAlignment="Left">
+                            <Border x:Name="Button" Grid.Column="1" Background="{DynamicResource BaseListItemBgBrush}" CornerRadius="11" Padding="5">
+                                <Border x:Name="Mark" Width="12" Height="12" CornerRadius="15" Background="{DynamicResource SubTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Left">
                                     <Border.RenderTransform>
                                         <TranslateTransform X="0"/>
                                     </Border.RenderTransform>

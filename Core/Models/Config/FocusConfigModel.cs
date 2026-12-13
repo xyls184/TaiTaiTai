@@ -42,9 +42,14 @@ namespace Core.Models.Config
         public bool ShowActiveRangeOnly { get; set; } = true;
 
         /// <summary>
-        /// 时间轴顶部是否显示全天总览条
+        /// 时间轴顶部是否显示分类汇总条
         /// </summary>
         public bool ShowOverviewBar { get; set; } = false;
+
+        /// <summary>
+        /// 时间轴泳道是否忽略分组染色（恢复按应用/域名独立配色）
+        /// </summary>
+        public bool IgnoreCategoryColor { get; set; } = false;
 
         /// <summary>
         /// 会话流水保留天数

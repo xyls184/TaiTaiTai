@@ -56,6 +56,9 @@ namespace UI.Models
         private bool FocusShowOverviewBar_;
         public bool FocusShowOverviewBar { get { return FocusShowOverviewBar_; } set { FocusShowOverviewBar_ = value; OnPropertyChanged(); } }
 
+        private bool FocusIgnoreCategoryColor_;
+        public bool FocusIgnoreCategoryColor { get { return FocusIgnoreCategoryColor_; } set { FocusIgnoreCategoryColor_ = value; OnPropertyChanged(); } }
+
         private int FocusHyperfocusMinutes_ = 90;
         public int FocusHyperfocusMinutes { get { return FocusHyperfocusMinutes_; } set { FocusHyperfocusMinutes_ = value; OnPropertyChanged(); } }
 

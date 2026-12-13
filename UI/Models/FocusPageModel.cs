@@ -64,6 +64,9 @@ namespace UI.Models
         private List<FocusTimelineSegment> Segments_ = new List<FocusTimelineSegment>();
         public List<FocusTimelineSegment> Segments { get { return Segments_; } set { Segments_ = value; OnPropertyChanged(); } }
 
+        private List<FocusCategoryLegendItem> CategoryLegends_ = new List<FocusCategoryLegendItem>();
+        public List<FocusCategoryLegendItem> CategoryLegends { get { return CategoryLegends_; } set { CategoryLegends_ = value; OnPropertyChanged(); } }
+
         private string MedianSessionText_ = "--";
         public string MedianSessionText { get { return MedianSessionText_; } set { MedianSessionText_ = value; OnPropertyChanged(); } }
 

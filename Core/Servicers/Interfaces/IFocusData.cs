@@ -33,5 +33,10 @@ namespace Core.Servicers.Interfaces
         /// 分析指定日期的专注行为与类 Apple 睡眠多泳道时间轴
         /// </summary>
         FocusDayReport AnalyzeDay(DateTime date, FocusQueryOptions options);
+
+        /// <summary>
+        /// 失效分析报告缓存（例如分类变更或手动刷新后）
+        /// </summary>
+        void InvalidateCache();
     }
 }

@@ -6,23 +6,23 @@
     <Style TargetType="{x:Type local:Select}">
         <Setter Property="SnapsToDevicePixels"
           Value="true" />
-        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Padding" Value="14,7"/>
         <Setter Property="Background" Value="{DynamicResource StandardBackgroundBrush}"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ModernFocusVisualStyle}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:Select}">
-                    <Border  HorizontalAlignment="Left" >
+                    <Border HorizontalAlignment="Left" Cursor="Hand">
 
                         <Grid >
                             <!--当前选择项-->
-                            <Border Background="{TemplateBinding Background}" Panel.ZIndex="-1" Width="{Binding ElementName=Main,Path=ActualWidth}"  Height="{Binding ElementName=Main,Path=ActualHeight}" CornerRadius="{Binding ElementName=Main,Path=CornerRadius}" Padding="{TemplateBinding Padding}">
+                            <Border Background="{TemplateBinding Background}" Panel.ZIndex="-1" Width="{Binding ElementName=Main,Path=ActualWidth}" Height="{Binding ElementName=Main,Path=ActualHeight}" CornerRadius="{Binding ElementName=Main,Path=CornerRadius}" Padding="{TemplateBinding Padding}">
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#d8d2d2" BlurRadius="1" Direction="300" ShadowDepth="4" Opacity="0.1" RenderingBias="Performance" ></DropShadowEffect>
+                                    <DropShadowEffect Color="Black" BlurRadius="10" Direction="270" ShadowDepth="1" Opacity="0.06" RenderingBias="Performance"/>
                                 </Border.Effect>
                                 
                             </Border>
-                            <Border x:Name="Main" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="6">
+                            <Border x:Name="Main" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}" CornerRadius="8">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <!--<TextBlock x:Name="PlaceholderText" Text="请选择" Visibility="Collapsed"/>-->
                                     <base:Img x:Name="Img" URL="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:Select}}, Path=SelectedItem.Img}" Width="16" Height="16"  VerticalAlignment="Center"/>

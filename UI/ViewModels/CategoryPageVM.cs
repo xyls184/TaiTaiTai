@@ -26,6 +26,7 @@ namespace UI.ViewModels
         private readonly IAppData appData;
         private readonly IWebData _webData;
         private readonly IUIServicer _uiServicer;
+        private readonly IFocusData _focusData;
 
         public Command GotoListCommand { get; set; }
         /// <summary>
@@ -58,13 +59,14 @@ namespace UI.ViewModels
         public Command DirectoriesCommand { get; set; }
 
 
-        public CategoryPageVM(ICategorys categorys, MainViewModel mainVM, IAppData appData, IWebData webData_, IUIServicer uIServicer_)
+        public CategoryPageVM(ICategorys categorys, MainViewModel mainVM, IAppData appData, IWebData webData_, IUIServicer uIServicer_, IFocusData focusData)
         {
             this.categorys = categorys;
             this.mainVM = mainVM;
             this.appData = appData;
             _webData = webData_;
             _uiServicer = uIServicer_;
+            _focusData = focusData;
 
             GotoListCommand = new Command(new Action<object>(OnGotoList));
             EditCommand = new Command(new Action<object>(OnEdit));
@@ -224,6 +226,7 @@ namespace UI.ViewModels
                         IsDirectoryMath = EditIsDirectoryMath,
                         Directories = directoriesStr,
                     });
+                    _focusData?.InvalidateCache();
 
                     var item = new CategoryModel()
                     {
@@ -275,6 +278,7 @@ namespace UI.ViewModels
                         category.Directories = directoriesStr;
 
                         categorys.Update(category);
+                        _focusData?.InvalidateCache();
                     }
 
                     var item = Data.Where(m => m.Data.ID == SelectedAppCategoryItem.Data.ID).FirstOrDefault();
@@ -331,6 +335,7 @@ namespace UI.ViewModels
                         app.Category = null;
                         appData.UpdateApp(app);
                     }
+                    _focusData?.InvalidateCache();
 
                     //  从界面移除
 
@@ -379,6 +384,7 @@ namespace UI.ViewModels
 
                 if (category != null)
                 {
+                    _focusData?.InvalidateCache();
                     mainVM.Toast("创建完成", Controls.Window.ToastType.Success);
                     EditVisibility = System.Windows.Visibility.Collapsed;
 
@@ -437,6 +443,7 @@ namespace UI.ViewModels
                 category.Color = EditColor;
 
                 _webData.UpdateWebSiteCategory(category);
+                _focusData?.InvalidateCache();
 
                 var item = WebCategoryData.Where(m => m.Data.ID == category.ID).FirstOrDefault();
                 var index = WebCategoryData.IndexOf(item);
@@ -461,6 +468,7 @@ namespace UI.ViewModels
             if (isConfirm)
             {
                 _webData.DeleteWebSiteCategory(SelectedWebCategoryItem.Data);
+                _focusData?.InvalidateCache();
 
                 //  从界面移除
                 WebCategoryData.Remove(SelectedWebCategoryItem);
@@ -556,14 +564,30 @@ namespace UI.ViewModels
         {
             if (ShowType.Id == 0 && SelectedAppCategoryItem != null)
             {
-                mainVM.Data = SelectedAppCategoryItem;
+                var catName = SelectedAppCategoryItem.Data?.Name;
+                var matchingWeb = WebCategoryData?.FirstOrDefault(w => string.Equals(w.Data?.Name, catName, StringComparison.OrdinalIgnoreCase))?.Data;
+                mainVM.Data = new CategoryDetailNavParam
+                {
+                    CategoryName = catName,
+                    InitialTab = 0,
+                    AppCategory = SelectedAppCategoryItem,
+                    WebCategory = matchingWeb
+                };
                 mainVM.Uri = nameof(CategoryAppListPage);
                 SelectedAppCategoryItem = null;
             }
             else if (ShowType.Id == 1 && SelectedWebCategoryItem != null)
             {
-                mainVM.Data = SelectedWebCategoryItem.Data;
-                mainVM.Uri = nameof(CategoryWebSiteListPage);
+                var catName = SelectedWebCategoryItem.Data?.Name;
+                var matchingApp = Data?.FirstOrDefault(a => string.Equals(a.Data?.Name, catName, StringComparison.OrdinalIgnoreCase));
+                mainVM.Data = new CategoryDetailNavParam
+                {
+                    CategoryName = catName,
+                    InitialTab = 1,
+                    AppCategory = matchingApp,
+                    WebCategory = SelectedWebCategoryItem.Data
+                };
+                mainVM.Uri = nameof(CategoryAppListPage);
                 SelectedWebCategoryItem = null;
             }
         }

@@ -307,7 +307,7 @@ namespace UI.Controls.SettingPanel
 
             var border = new Border();
             border.Background = Background;
-            border.CornerRadius = new CornerRadius(6);
+            border.CornerRadius = new CornerRadius(10);
             border.BorderBrush = BorderBrush;
             //border.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ededed"));
             border.BorderThickness = new Thickness(1);

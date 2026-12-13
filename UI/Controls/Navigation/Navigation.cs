@@ -15,6 +15,25 @@ namespace UI.Controls.Navigation
 {
     public class Navigation : Control
     {
+        public bool IsBottomActive
+        {
+            get { return (bool)GetValue(IsBottomActiveProperty); }
+            set { SetValue(IsBottomActiveProperty, value); }
+        }
+        public static readonly DependencyProperty IsBottomActiveProperty =
+            DependencyProperty.Register("IsBottomActive", typeof(bool), typeof(Navigation), new PropertyMetadata(false, new PropertyChangedCallback(OnIsBottomActiveChanged)));
+
+        private static void OnIsBottomActiveChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = d as Navigation;
+            if (control == null) return;
+            if (control.BottomExtContent is NavigationItem bottomItem)
+            {
+                bottomItem.IsSelected = control.IsBottomActive;
+            }
+            control.ScrollToActive();
+        }
+
         public ContextMenu ItemContextMenu
         {
             get { return (ContextMenu)GetValue(ItemContextMenuProperty); }
@@ -223,7 +242,9 @@ namespace UI.Controls.Navigation
         public event RoutedEventHandler OnSelected;
         public event RoutedEventHandler OnMouseRightButtonUP;
 
+        private Grid RootGrid;
         private Grid MenuGrid;
+        private ScrollViewer NavScrollViewer;
         private StackPanel ItemsPanel;
         private Dictionary<int, NavigationItem> ItemsDictionary;
         //  选中标记块
@@ -236,6 +257,7 @@ namespace UI.Controls.Navigation
             DefaultStyleKey = typeof(Navigation);
             ItemsDictionary = new Dictionary<int, NavigationItem>();
             Loaded += Navigation_Loaded;
+            SizeChanged += (s, e) => ScrollToActive(0);
         }
 
         private void Navigation_Loaded(object sender, RoutedEventArgs e)
@@ -293,12 +315,31 @@ namespace UI.Controls.Navigation
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
+            RootGrid = GetTemplateChild("RootGrid") as Grid;
             MenuGrid = GetTemplateChild("MenuGrid") as Grid;
+            if (NavScrollViewer != null)
+            {
+                NavScrollViewer.ScrollChanged -= NavScrollViewer_ScrollChanged;
+            }
+            NavScrollViewer = GetTemplateChild("NavScrollViewer") as ScrollViewer;
+            if (NavScrollViewer != null)
+            {
+                NavScrollViewer.ScrollChanged += NavScrollViewer_ScrollChanged;
+            }
             ItemsPanel = GetTemplateChild("ItemsPanel") as StackPanel;
             ActiveBlock = GetTemplateChild("ActiveBlock") as Border;
 
             CreateAnimations();
             Render();
+            if (BottomExtContent is NavigationItem bottomItem)
+            {
+                bottomItem.IsSelected = IsBottomActive;
+            }
+        }
+
+        private void NavScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            ScrollToActive(0);
         }
         private int CreateID()
         {
@@ -351,12 +392,10 @@ namespace UI.Controls.Navigation
             if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
             {
                 //左键选中
-                if (SelectedItem != null && SelectedItem.ID == navitem.ID)
+                if (SelectedItem == null || SelectedItem.ID != navitem.ID)
                 {
-                    return;
+                    SelectedItem = Data.Where(m => m.ID == navitem.ID).FirstOrDefault();
                 }
-
-                SelectedItem = Data.Where(m => m.ID == navitem.ID).FirstOrDefault();
                 OnSelected?.Invoke(this, null);
             }
             if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
@@ -393,7 +432,19 @@ namespace UI.Controls.Navigation
         #endregion
         private void UpdateActiveLocation()
         {
-            if (SelectedItem == null || !IsLoaded)
+            if (!IsLoaded)
+            {
+                return;
+            }
+            if (IsBottomActive && BottomExtContent is NavigationItem bottomItem)
+            {
+                bottomItem.Loaded += (e, c) =>
+                {
+                    ScrollToActive(0);
+                };
+                return;
+            }
+            if (SelectedItem == null || !ItemsDictionary.ContainsKey(SelectedItem.ID))
             {
                 return;
             }
@@ -402,30 +453,43 @@ namespace UI.Controls.Navigation
             {
                 ScrollToActive(0);
             };
-
-
-
-
         }
         private void ScrollToActive(double animationDuration = 0.24)
         {
             //  获取选中项
-            if (SelectedItem == null || ActiveBlock == null || _activeTranslate == null || _activeScale == null || ItemsDictionary.Count == 0 || !ItemsDictionary.ContainsKey(SelectedItem.ID))
-            {
-                return;
-            }
-            var item = ItemsDictionary[SelectedItem.ID];
-            item.IsSelected = true;
-
-            Visual ancestor = (Visual)MenuGrid ?? this;
-            if (!ancestor.IsAncestorOf(item))
+            if (ActiveBlock == null || _activeTranslate == null || _activeScale == null)
             {
                 return;
             }
 
-            Point relativePoint = item.TransformToAncestor(ancestor).Transform(new Point(0, 0));
-            double itemHeight = item.ActualHeight > 0 ? item.ActualHeight : 60;
-            double blockHeight = ActiveBlock.Height > 0 ? ActiveBlock.Height : 25;
+            NavigationItem targetItem = null;
+            if (IsBottomActive && BottomExtContent is NavigationItem bottomItem)
+            {
+                targetItem = bottomItem;
+                bottomItem.IsSelected = true;
+            }
+            else if (SelectedItem != null && ItemsDictionary.Count > 0 && ItemsDictionary.ContainsKey(SelectedItem.ID))
+            {
+                targetItem = ItemsDictionary[SelectedItem.ID];
+                targetItem.IsSelected = true;
+            }
+
+            if (targetItem == null)
+            {
+                ActiveBlock.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            Visual ancestor = (Visual)RootGrid ?? (Visual)MenuGrid ?? this;
+            if (!ancestor.IsAncestorOf(targetItem))
+            {
+                return;
+            }
+
+            ActiveBlock.Visibility = Visibility.Visible;
+            Point relativePoint = targetItem.TransformToAncestor(ancestor).Transform(new Point(0, 0));
+            double itemHeight = targetItem.ActualHeight > 0 ? targetItem.ActualHeight : 60;
+            double blockHeight = ActiveBlock.Height > 0 ? ActiveBlock.Height : 22;
             double targetY = relativePoint.Y + (itemHeight - blockHeight) / 2.0;
             _activeScale.CenterY = blockHeight / 2.0;
 

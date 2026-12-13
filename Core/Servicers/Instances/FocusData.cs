@@ -198,6 +198,8 @@ namespace Core.Servicers.Instances
             }
         }
 
+        public void InvalidateCache() => InvalidateReportCache();
+
         private void InvalidateReportCache()
         {
             lock (_reportCacheLock)
@@ -212,7 +214,7 @@ namespace Core.Servicers.Instances
         {
             string pinned = string.Join(",", pinnedList);
             string ignored = string.Join(",", ignoredSet.OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
-            return $"{dayStart:yyyyMMdd}|{topX}|{options.RankMode}|{options.HyperfocusMinutes}|{options.MergeGapSeconds}|{options.FilterInternalPages}|{pinned}|{ignored}";
+            return $"{dayStart:yyyyMMdd}|{topX}|{options.RankMode}|{options.HyperfocusMinutes}|{options.MergeGapSeconds}|{options.FilterInternalPages}|{options.IgnoreCategoryColor}|{pinned}|{ignored}";
         }
 
         private class RawSegment
@@ -262,8 +264,10 @@ namespace Core.Servicers.Instances
             List<FocusSessionModel> rawAppSessions;
             List<WebFocusSessionModel> rawWebSessions;
             Dictionary<int, WebSiteModel> siteMap;
-            List<AppModel> allApps = _appData.GetAllApps() ?? new List<AppModel>();
-            Dictionary<int, AppModel> appMap = allApps.ToDictionary(a => a.ID, a => a);
+            Dictionary<int, CategoryModel> appCategories;
+            Dictionary<int, WebSiteCategoryModel> webCategories;
+            List<AppModel> allApps;
+            Dictionary<int, AppModel> appMap;
 
             using (var db = _database.GetReaderContext())
             {
@@ -280,11 +284,15 @@ namespace Core.Servicers.Instances
                     .ToList();
 
                 siteMap = db.WebSites.AsNoTracking().ToList().ToDictionary(s => s.ID, s => s);
-                if (appMap.Count == 0)
+                appCategories = db.Categorys.AsNoTracking().ToList().ToDictionary(c => c.ID, c => c);
+                webCategories = db.WebSiteCategories.AsNoTracking().ToList().ToDictionary(c => c.ID, c => c);
+
+                allApps = db.App.AsNoTracking().ToList();
+                if (allApps.Count == 0)
                 {
-                    allApps = db.App.AsNoTracking().ToList();
-                    appMap = allApps.ToDictionary(a => a.ID, a => a);
+                    allApps = _appData.GetAllApps() ?? new List<AppModel>();
                 }
+                appMap = allApps.ToDictionary(a => a.ID, a => a);
             }
 
             var report = new FocusDayReport
@@ -552,7 +560,7 @@ namespace Core.Servicers.Instances
             ComputeSwitchesAndPingPong(coalesced, report);
 
             // 5. 构建可调 Top X + 「其他」泳道
-            AssignLanes(coalesced, topX, options.RankMode, hyperfocusSeconds, pinnedList, ignoredSet, appMap, siteMap, report);
+            AssignLanes(coalesced, topX, options.RankMode, hyperfocusSeconds, options.IgnoreCategoryColor, pinnedList, ignoredSet, appMap, siteMap, appCategories, webCategories, report);
 
             lock (_reportCacheLock)
             {
@@ -1086,15 +1094,40 @@ namespace Core.Servicers.Instances
             int topX,
             int rankMode,
             int hyperfocusSeconds,
+            bool ignoreCategoryColor,
             List<string> pinnedList,
             HashSet<string> ignoredSet,
             Dictionary<int, AppModel> appMap,
             Dictionary<int, WebSiteModel> siteMap,
+            Dictionary<int, CategoryModel> appCategories,
+            Dictionary<int, WebSiteCategoryModel> webCategories,
             FocusDayReport report)
         {
             var statByKey = report.ItemStats.ToDictionary(s => s.ItemKey, s => s, StringComparer.OrdinalIgnoreCase);
             var selectedKeys = new List<string>();
             var selectedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            var appByName = new Dictionary<string, AppModel>(StringComparer.OrdinalIgnoreCase);
+            foreach (var app in appMap.Values)
+            {
+                if (!string.IsNullOrWhiteSpace(app.Name) && !appByName.ContainsKey(app.Name))
+                {
+                    appByName[app.Name] = app;
+                }
+            }
+
+            var siteByDomain = new Dictionary<string, WebSiteModel>(StringComparer.OrdinalIgnoreCase);
+            foreach (var site in siteMap.Values)
+            {
+                if (!string.IsNullOrWhiteSpace(site.Domain) && !siteByDomain.ContainsKey(site.Domain))
+                {
+                    siteByDomain[site.Domain] = site;
+                }
+            }
+
+            bool hasCategories = (appCategories != null && appCategories.Count > 0)
+                || (webCategories != null && webCategories.Count > 0);
+            bool colorLanesByCategory = hasCategories && !ignoreCategoryColor;
 
             // 1. 置顶对象优先占泳道（排除已屏蔽对象）
             foreach (string pinnedKey in pinnedList)
@@ -1130,15 +1163,23 @@ namespace Core.Servicers.Instances
                 string displayName = stat != null ? stat.DisplayName : ResolveKeyDisplayName(key, appMap, siteMap);
                 bool isWeb = key.StartsWith("web:", StringComparison.OrdinalIgnoreCase);
 
+                string catName = null;
+                string catColor = null;
+                if (hasCategories)
+                {
+                    ResolveItemCategory(key, appByName, siteByDomain, appCategories, webCategories, out catName, out catColor);
+                }
+
                 lanes.Add(new FocusLaneInfo
                 {
                     LaneIndex = i,
                     ItemKey = key,
                     DisplayName = displayName,
+                    CategoryName = catName,
                     IsOther = false,
                     IsWeb = isWeb,
                     IsPinned = pinnedList.Any(p => string.Equals(p, key, StringComparison.OrdinalIgnoreCase)),
-                    ColorHex = LanePalette[i % LanePalette.Length],
+                    ColorHex = colorLanesByCategory ? (catColor ?? OtherLaneColor) : LanePalette[i % LanePalette.Length],
                     TotalSeconds = stat?.TotalSeconds ?? 0,
                     MaxStreakSeconds = stat?.MaxStreakSeconds ?? 0,
                     SessionCount = stat?.SessionCount ?? 0
@@ -1163,14 +1204,30 @@ namespace Core.Servicers.Instances
             });
 
             var timelineSegments = new List<FocusTimelineSegment>(segments.Count);
+            bool hasUncategorized = false;
             foreach (var seg in segments)
             {
                 int laneIdx = laneIndexByKey.TryGetValue(seg.ItemKey, out int idx) ? idx : otherIndex;
-                string colorHex = lanes[laneIdx].ColorHex;
+                string colorHex;
+                string segCatName = null;
+                string segCatColor = null;
+                if (hasCategories)
+                {
+                    ResolveItemCategory(seg.ItemKey, appByName, siteByDomain, appCategories, webCategories, out segCatName, out segCatColor);
+                    segCatColor = segCatColor ?? OtherLaneColor;
+                    if (string.IsNullOrEmpty(segCatName))
+                    {
+                        hasUncategorized = true;
+                    }
+                }
+                colorHex = colorLanesByCategory ? segCatColor : lanes[laneIdx].ColorHex;
+
                 timelineSegments.Add(new FocusTimelineSegment
                 {
                     ItemKey = seg.ItemKey,
                     DisplayName = seg.DisplayName,
+                    CategoryName = segCatName,
+                    CategoryColorHex = segCatColor,
                     IsWeb = seg.IsWeb,
                     LaneIndex = laneIdx,
                     StartTime = seg.StartTime,
@@ -1181,8 +1238,83 @@ namespace Core.Servicers.Instances
                 });
             }
 
+            var legends = new List<FocusCategoryLegendItem>();
+            if (hasCategories)
+            {
+                var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (appCategories != null)
+                {
+                    foreach (var cat in appCategories.Values.OrderBy(c => c.ID))
+                    {
+                        if (!string.IsNullOrWhiteSpace(cat.Name) && !string.IsNullOrWhiteSpace(cat.Color) && seenNames.Add(cat.Name))
+                        {
+                            legends.Add(new FocusCategoryLegendItem { Name = cat.Name, ColorHex = cat.Color });
+                        }
+                    }
+                }
+                if (webCategories != null)
+                {
+                    foreach (var cat in webCategories.Values.OrderBy(c => c.ID))
+                    {
+                        if (!string.IsNullOrWhiteSpace(cat.Name) && !string.IsNullOrWhiteSpace(cat.Color) && seenNames.Add(cat.Name))
+                        {
+                            legends.Add(new FocusCategoryLegendItem { Name = cat.Name, ColorHex = cat.Color });
+                        }
+                    }
+                }
+                if (hasUncategorized)
+                {
+                    legends.Add(new FocusCategoryLegendItem { Name = "未分类", ColorHex = OtherLaneColor });
+                }
+            }
+
             report.Lanes = lanes;
             report.Segments = timelineSegments;
+            report.CategoryLegends = legends;
+        }
+
+        private static void ResolveItemCategory(
+            string itemKey,
+            Dictionary<string, AppModel> appByName,
+            Dictionary<string, WebSiteModel> siteByDomain,
+            Dictionary<int, CategoryModel> appCategories,
+            Dictionary<int, WebSiteCategoryModel> webCategories,
+            out string categoryName,
+            out string categoryColor)
+        {
+            categoryName = null;
+            categoryColor = null;
+            if (string.IsNullOrWhiteSpace(itemKey))
+            {
+                return;
+            }
+
+            if (itemKey.StartsWith("app:", StringComparison.OrdinalIgnoreCase))
+            {
+                string proc = itemKey.Substring(4);
+                if (appByName.TryGetValue(proc, out AppModel app)
+                    && app.CategoryID > 0
+                    && appCategories != null
+                    && appCategories.TryGetValue(app.CategoryID, out CategoryModel cat)
+                    && !string.IsNullOrWhiteSpace(cat.Color))
+                {
+                    categoryName = cat.Name;
+                    categoryColor = cat.Color;
+                }
+            }
+            else if (itemKey.StartsWith("web:", StringComparison.OrdinalIgnoreCase))
+            {
+                string dom = itemKey.Substring(4);
+                if (siteByDomain.TryGetValue(dom, out WebSiteModel site)
+                    && site.CategoryID > 0
+                    && webCategories != null
+                    && webCategories.TryGetValue(site.CategoryID, out WebSiteCategoryModel wcat)
+                    && !string.IsNullOrWhiteSpace(wcat.Color))
+                {
+                    categoryName = wcat.Name;
+                    categoryColor = wcat.Color;
+                }
+            }
         }
 
         private string ResolveKeyDisplayName(string key, Dictionary<int, AppModel> appMap, Dictionary<int, WebSiteModel> siteMap)
