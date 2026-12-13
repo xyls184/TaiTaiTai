@@ -21,7 +21,7 @@
     </c:TPage.Resources>
     <c:TPage.ContextMenu>
         <ContextMenu>
-            <MenuItem Header="刷新" Command="{Binding RefreshCommand}"/>
+            <MenuItem Header="{DynamicResource Str_Common_Refresh}" Command="{Binding RefreshCommand}"/>
         </ContextMenu>
     </c:TPage.ContextMenu>
 
@@ -31,7 +31,7 @@
             <StackPanel Margin="20">
                 <!-- 顶部标题与日期栏 -->
                 <StackPanel Orientation="Horizontal" Margin="0,5,0,18">
-                    <TextBlock Text="专注" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource Str_Focus_Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <select:DateSelect Margin="16,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
                 </StackPanel>
 
@@ -48,7 +48,7 @@
                     <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="单次中位" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_MedianSession}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                                 <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
@@ -64,7 +64,7 @@
                     <Border Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="切换次数" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_SwitchCount}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                                 <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
@@ -80,7 +80,7 @@
                     <Border Grid.Column="4" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
                         <StackPanel>
                             <Grid>
-                                <TextBlock Text="超聚焦" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_Hyperfocus}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                                 <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
                                     <Border.Background>
                                         <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
@@ -96,7 +96,7 @@
 
                 <!-- 专注时间轴 -->
                 <Grid Margin="0,0,0,8">
-                    <TextBlock Text="专注时间轴" FontSize="14" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource Str_Focus_Timeline}" FontSize="14" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                     <ItemsControl ItemsSource="{Binding CategoryLegends}" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -138,7 +138,7 @@
                 </Border>
 
                 <!-- 应用和域名图标卡片网格 -->
-                <TextBlock Text="应用和域名" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="{DynamicResource Str_Focus_AppsAndDomains}" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
                 <base:View Condition="not empty" Value="{Binding ItemCards}">
                     <ItemsControl ItemsSource="{Binding ItemCards}">
                         <ItemsControl.ItemsPanel>
@@ -346,28 +346,28 @@
 
                         <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" CornerRadius="8" Padding="10,8">
                             <StackPanel>
-                                <TextBlock Text="累计" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_Cumulative}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
                                 <TextBlock Text="{Binding SelectedItemDetail.TotalShortText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" CornerRadius="8" Padding="10,8">
                             <StackPanel>
-                                <TextBlock Text="最长" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_Longest}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
                                 <TextBlock Text="{Binding SelectedItemDetail.MaxStreakShortText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" CornerRadius="8" Padding="10,8">
                             <StackPanel>
-                                <TextBlock Text="有效专注" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_Effective}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
                                 <TextBlock Text="{Binding SelectedItemDetail.EffectiveFocusRateText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" CornerRadius="8" Padding="10,8">
                             <StackPanel>
-                                <TextBlock Text="次数" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Focus_Count}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
                                 <TextBlock Text="{Binding SelectedItemDetail.SessionCount}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>

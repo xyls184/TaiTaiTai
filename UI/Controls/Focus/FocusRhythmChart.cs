@@ -417,7 +417,8 @@ namespace UI.Controls.Focus
 
                 if (h < 24)
                 {
-                    var xFt = new FormattedText($"{h}时", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                    string hLabel = Core.Librarys.L10n.IsEnglish ? $"{h:D2}:00" : $"{h}时";
+                    var xFt = new FormattedText(hLabel, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
                         new Typeface("Microsoft YaHei UI"), 10.5, subBrush, dpi);
                     dc.DrawText(xFt, new Point(x + 2, plotBottom + 6));
                 }
@@ -710,11 +711,17 @@ namespace UI.Controls.Focus
                     string range = minSec == maxSec
                         ? FocusFormatHelper.FormatShortDuration(minSec)
                         : $"{FocusFormatHelper.FormatShortDuration(minSec)} – {FocusFormatHelper.FormatShortDuration(maxSec)}";
-                    _hoverText.Text = $"{label}\n停留范围：{range}（{b.Durations.Count} 次）\n切屏次数：{b.Switches} 次";
+                    _hoverText.Text = Core.Librarys.L10n.Format(
+                        "{0}\n停留范围：{1}（{2} 次）\n切屏次数：{3} 次",
+                        "{0}\nSession range: {1} ({2} sessions)\nSwitches: {3}",
+                        label, range, b.Durations.Count, b.Switches);
                 }
                 else
                 {
-                    _hoverText.Text = $"{label}\n暂无专注记录 · 切屏 {b.Switches} 次";
+                    _hoverText.Text = Core.Librarys.L10n.Format(
+                        "{0}\n暂无专注记录 · 切屏 {1} 次",
+                        "{0}\nNo sessions · {1} switches",
+                        label, b.Switches);
                 }
                 InvalidateVisual();
             }

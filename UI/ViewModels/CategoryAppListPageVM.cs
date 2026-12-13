@@ -67,8 +67,8 @@ namespace UI.ViewModels
 
             SortOptions = new List<SelectItemModel>
             {
-                new SelectItemModel { Id = 0, Name = "按首字母" },
-                new SelectItemModel { Id = 1, Name = "按时长" }
+                new SelectItemModel { Id = 0, Name = Core.Librarys.L10n.T("按首字母", "Name A–Z") },
+                new SelectItemModel { Id = 1, Name = Core.Librarys.L10n.T("按时长", "Duration") }
             };
             SelectedSortOption = SortOptions[0];
 

@@ -60,6 +60,8 @@ namespace Core.Servicers.Instances
 
         public void Stop()
         {
+            if (!_isStart) { return; }
+
             _isStart = false;
             StopTimer();
             _appObserver.OnAppActiveChanged -= AppObserver_OnAppActiveChanged;

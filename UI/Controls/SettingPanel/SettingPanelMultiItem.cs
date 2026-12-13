@@ -1,4 +1,5 @@
-﻿using Core.Models.Config;
+﻿using Core.Librarys;
+using Core.Models.Config;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -68,13 +69,13 @@ namespace UI.Controls.SettingPanel
             {
                 FoldBtn.Icon = Base.IconTypes.ChevronDown;
 
-                FoldBtn.ToolTip = "展开";
+                FoldBtn.ToolTip = L10n.T("展开", "Expand");
             }
             else
             {
                 FoldBtn.Icon = Base.IconTypes.ChevronUp;
 
-                FoldBtn.ToolTip = "收起";
+                FoldBtn.ToolTip = L10n.T("收起", "Collapse");
 
             }
         }
@@ -117,8 +118,8 @@ namespace UI.Controls.SettingPanel
         private void RenderStringList(ConfigAttribute attribute, PropertyInfo pi)
         {
             var title = new SettingPanelItem();
-            title.Name = attribute.Name;
-            title.Description = attribute.Description;
+            title.Title = L10n.Tr(attribute.Name);
+            title.Description = L10n.Tr(attribute.Description);
 
             Container.Children.Add(title);
 
@@ -176,7 +177,7 @@ namespace UI.Controls.SettingPanel
             var contextMenu = new ContextMenu();
 
             var contextMenuItemDel = new MenuItem();
-            contextMenuItemDel.Header = "移除";
+            contextMenuItemDel.Header = L10n.T("移除", "Remove");
             contextMenuItemDel.Click += (e, c) =>
             {
                 listControl.Items.Remove(listControl.SelectedItem);
@@ -186,16 +187,16 @@ namespace UI.Controls.SettingPanel
 
 
             var addInputBox = new InputBox();
-            addInputBox.Placeholder = attribute.Name;
+            addInputBox.Placeholder = L10n.Tr(attribute.Name);
             addInputBox.Margin = new Thickness(0, 0, 10, 0);
 
             var addBtn = new Button.Button();
             //addBtn.Margin = new Thickness(15, 0, 15, 10);
-            addBtn.Content = "添加";
+            addBtn.Content = L10n.T("添加", "Add");
 
             addBtn.Click += (e, c) =>
             {
-                addInputBox.Error = attribute.Name + (addInputBox.Text == String.Empty ? "不能为空" : "已存在");
+                addInputBox.Error = L10n.Tr(attribute.Name) + (addInputBox.Text == String.Empty ? L10n.T("不能为空", " cannot be empty") : L10n.T("已存在", " already exists"));
 
                 if (addInputBox.Text == String.Empty || list.Contains(addInputBox.Text))
                 {
@@ -259,11 +260,11 @@ namespace UI.Controls.SettingPanel
 
             var textBox = new InputBox();
             textBox.Text = value;
-            textBox.Placeholder = attribute.Name;
+            textBox.Placeholder = L10n.Tr(attribute.Name);
             textBox.Width = 125;
             textBox.TextChanged += (e, c) =>
             {
-                textBox.Error = attribute.Name + (textBox.Text == String.Empty ? "不能为空" : "已存在");
+                textBox.Error = L10n.Tr(attribute.Name) + (textBox.Text == String.Empty ? L10n.T("不能为空", " cannot be empty") : L10n.T("已存在", " already exists"));
 
                 if (!attribute.IsCanRepeat)
                 {
@@ -319,8 +320,8 @@ namespace UI.Controls.SettingPanel
 
             };
             var item = new SettingPanelItem();
-            item.Name = attribute.Name;
-            item.Description = attribute.Description;
+            item.Title = L10n.Tr(attribute.Name);
+            item.Description = L10n.Tr(attribute.Description);
             item.Content = textBox;
             pi.SetValue(configData, textBox.Text);
             if (attribute.IsName)

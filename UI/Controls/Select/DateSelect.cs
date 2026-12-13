@@ -360,19 +360,19 @@ namespace UI.Controls.Select
 
         private void UpdateDateStr()
         {
-            DateStr = Date.ToString("yyyy年MM月dd日");
+            DateStr = Core.Librarys.L10n.FormatDate(Date);
             if (Date.Date == DateTime.Now.Date)
             {
-                DateStr = "今天";
+                DateStr = Core.Librarys.L10n.T("今天", "Today");
             }
             if (SelectType == DateSelectType.Month)
             {
-                DateStr = Date.ToString("yyyy年MM月");
+                DateStr = Core.Librarys.L10n.FormatYearMonth(Date);
 
             }
             else if (SelectType == DateSelectType.Year)
             {
-                DateStr = Date.ToString("yyyy年");
+                DateStr = Core.Librarys.L10n.FormatYear(Date);
 
             }
         }

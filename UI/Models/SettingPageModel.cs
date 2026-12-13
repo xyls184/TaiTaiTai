@@ -1,4 +1,5 @@
-﻿using Core.Models.Config;
+﻿using Core.Librarys;
+using Core.Models.Config;
 using Core.Models.Data;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,7 @@ using UI.Controls.Select;
 
 namespace UI.Models
 {
-    public class SettingPageModel : UINotifyPropertyChanged
+    public class SettingPageModel : ModelBase
     {
         private object data;
         public object Data { get { return data; } set { data = value; OnPropertyChanged(); } }
@@ -52,7 +53,8 @@ namespace UI.Models
 
         // 专注页配置
         private int FocusTopX_ = 3;
-        public int FocusTopX { get { return FocusTopX_; } set { FocusTopX_ = value; OnPropertyChanged(); } }
+        public int FocusTopX { get { return FocusTopX_; } set { FocusTopX_ = value; OnPropertyChanged(); OnPropertyChanged(nameof(FocusTopXText)); } }
+        public string FocusTopXText => L10n.Format("{0} 项", "{0}", FocusTopX);
 
         private bool FocusShowOverviewBar_;
         public bool FocusShowOverviewBar { get { return FocusShowOverviewBar_; } set { FocusShowOverviewBar_ = value; OnPropertyChanged(); } }
@@ -61,7 +63,8 @@ namespace UI.Models
         public bool FocusIgnoreCategoryColor { get { return FocusIgnoreCategoryColor_; } set { FocusIgnoreCategoryColor_ = value; OnPropertyChanged(); } }
 
         private int FocusHyperfocusMinutes_ = 90;
-        public int FocusHyperfocusMinutes { get { return FocusHyperfocusMinutes_; } set { FocusHyperfocusMinutes_ = value; OnPropertyChanged(); } }
+        public int FocusHyperfocusMinutes { get { return FocusHyperfocusMinutes_; } set { FocusHyperfocusMinutes_ = value; OnPropertyChanged(); OnPropertyChanged(nameof(FocusHyperfocusMinutesText)); } }
+        public string FocusHyperfocusMinutesText => L10n.Format("{0} 分", "{0}m", FocusHyperfocusMinutes);
 
         private SelectItemModel FocusRankMode_;
         public SelectItemModel FocusRankMode { get { return FocusRankMode_; } set { FocusRankMode_ = value; OnPropertyChanged(); } }
@@ -76,7 +79,7 @@ namespace UI.Models
         private bool IsAutoBackupDb_;
         public bool IsAutoBackupDb { get { return IsAutoBackupDb_; } set { IsAutoBackupDb_ = value; OnPropertyChanged(); } }
 
-        private string DbStatusText_ = "检测中...";
+        private string DbStatusText_ = L10n.T("检测中...", "Checking...");
         public string DbStatusText { get { return DbStatusText_; } set { DbStatusText_ = value; OnPropertyChanged(); } }
 
         private bool IsDbMaintaining_;
@@ -89,7 +92,9 @@ namespace UI.Models
         private bool IsShowingLegacyCandidates_;
         public bool IsShowingLegacyCandidates { get { return IsShowingLegacyCandidates_; } set { IsShowingLegacyCandidates_ = value; OnPropertyChanged(); } }
 
-        private string LegacyImportHintText_ = "原版 Tai 数据库位于旧软件解压目录下的 Data\\data.db，导入时同步迁入配置与图标";
+        private string LegacyImportHintText_ = L10n.T(
+            "原版 Tai 数据库位于旧软件解压目录下的 Data\\data.db，导入时同步迁入配置与图标",
+            "Legacy Tai stores its database at <LegacyDir>\\Data\\data.db; config and missing icons will also be migrated");
         public string LegacyImportHintText { get { return LegacyImportHintText_; } set { LegacyImportHintText_ = value; OnPropertyChanged(); } }
     }
 }

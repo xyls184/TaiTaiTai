@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Core.Librarys;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,6 +21,6 @@ namespace Core
         /// </summary>
         public static int ProcessValue { get; set; } = 0;
 
-        public static string ActionText { get; set; } = "加载中，请稍后...";
+        public static string ActionText { get; set; } = L10n.T("加载中，请稍后...", "Loading, please wait...");
     }
 }

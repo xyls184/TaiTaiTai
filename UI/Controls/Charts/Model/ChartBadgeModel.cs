@@ -26,9 +26,9 @@ namespace UI.Controls.Charts.Model
         /// <summary>
         /// 忽略应用徽章
         /// </summary>
-        public static ChartBadgeModel IgnoreBadge = new ChartBadgeModel()
+        public static ChartBadgeModel IgnoreBadge => new ChartBadgeModel()
         {
-            Name = "忽略",
+            Name = Core.Librarys.L10n.T("忽略", "Ignored"),
             Color = "#f51837",
             Type = ChartBadgeType.Ignore
         };

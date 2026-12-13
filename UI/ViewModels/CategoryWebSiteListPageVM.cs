@@ -51,7 +51,7 @@ namespace UI.ViewModels
         {
             if (Category == null)
             {
-                _mainVM.Toast("参数错误", Controls.Window.ToastType.Error, Controls.Base.IconTypes.Error);
+                _mainVM.Toast(Core.Librarys.L10n.T("参数错误", "Invalid parameters"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.Error);
                 return;
             }
             Task.Run(() =>

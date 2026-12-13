@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Core.Librarys;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,15 +23,15 @@ namespace UI.Models
         public List<SelectItemModel> ShowTypeOptions { get; } = new List<SelectItemModel>()
         {
             new SelectItemModel()
-                {
-                    Id=0,
-                    Name="应用"
-                },
-                new SelectItemModel()
-                {
-                    Id=1,
-                    Name="网站"
-                }
+            {
+                Id=0,
+                Name=L10n.T("应用", "Apps")
+            },
+            new SelectItemModel()
+            {
+                Id=1,
+                Name=L10n.T("网站", "Web")
+            }
         };
         public ModelBase()
         {

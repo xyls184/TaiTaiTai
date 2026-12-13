@@ -21,6 +21,8 @@ namespace UI.Servicers
         private System.Windows.Forms.NotifyIcon _statusBarIcon;
         //  状态栏图标菜单
         private ContextMenu _contextMenu;
+        private MenuItem _mainWindowMenuItem;
+        private MenuItem _exitMenuItem;
 
         /// <summary>
         /// 图标类型
@@ -72,7 +74,23 @@ namespace UI.Servicers
 
             _appObserver.OnAppActiveChanged += _appObserver_OnAppActiveChanged; ;
             _themeServicer.OnThemeChanged += _themeServicer_OnThemeChanged;
+            L10n.LanguageChanged += OnLanguageChanged;
             Application.Current.DispatcherUnhandledException += Current_DispatcherUnhandledException;
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_mainWindowMenuItem != null)
+                {
+                    _mainWindowMenuItem.Header = L10n.T("主界面", "Open Tai");
+                }
+                if (_exitMenuItem != null)
+                {
+                    _exitMenuItem.Header = L10n.T("退出", "Exit");
+                }
+            }));
         }
 
 
@@ -105,15 +123,15 @@ namespace UI.Servicers
             {
                 _contextMenu.IsOpen = false;
             };
-            var mainWindowMenuItem = new MenuItem();
-            mainWindowMenuItem.Header = "主界面";
-            mainWindowMenuItem.Click += MainWindowMenuItem_Click; ;
-            var exitMenuItem = new MenuItem();
-            exitMenuItem.Header = "退出";
-            exitMenuItem.Click += ExitMenuItem_Click;
+            _mainWindowMenuItem = new MenuItem();
+            _mainWindowMenuItem.Header = L10n.T("主界面", "Open Tai");
+            _mainWindowMenuItem.Click += MainWindowMenuItem_Click; ;
+            _exitMenuItem = new MenuItem();
+            _exitMenuItem.Header = L10n.T("退出", "Exit");
+            _exitMenuItem.Click += ExitMenuItem_Click;
 
-            _contextMenu.Items.Add(mainWindowMenuItem);
-            _contextMenu.Items.Add(exitMenuItem);
+            _contextMenu.Items.Add(_mainWindowMenuItem);
+            _contextMenu.Items.Add(_exitMenuItem);
 
         }
 

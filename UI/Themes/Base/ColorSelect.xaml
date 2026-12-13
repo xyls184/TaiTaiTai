@@ -41,7 +41,7 @@
                                             <RowDefinition Height="auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <TextBlock Text="选择颜色" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="{DynamicResource Str_ColorSelect_Title}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
 
                                         <ScrollViewer Grid.Row="1">
                                             <ListView Grid.Row="1" FocusVisualStyle="{x:Null}" ItemsSource="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ColorSelect}}, Path=Colors}" SelectedItem="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ColorSelect}}, Path=Color,Mode=TwoWay}" Margin="0,10,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
@@ -117,7 +117,7 @@
                                                 </ListView.ItemTemplate>
                                             </ListView>
                                         </ScrollViewer>
-                                        <button:Button Grid.Row="2"  HorizontalAlignment="Right" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ColorSelect}}, Path=ColorSelectCommand}" Content="自定义颜色" Width="120"/>
+                                        <button:Button Grid.Row="2"  HorizontalAlignment="Right" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ColorSelect}}, Path=ColorSelectCommand}" Content="{DynamicResource Str_ColorSelect_Custom}" MinWidth="120" Padding="12,0"/>
                                     </Grid>
                                         </Border>
                                     </Grid>

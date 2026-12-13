@@ -160,7 +160,7 @@ namespace Core.Servicers.Instances
             if (!TryAcquireWriteLock(_writeTimeout))
             {
                 result.Success = false;
-                result.ErrorMessage = "获取数据库维护锁超时";
+                result.ErrorMessage = L10n.T("获取数据库维护锁超时", "Timed out acquiring database maintenance lock");
                 return result;
             }
 
@@ -170,7 +170,7 @@ namespace Core.Servicers.Instances
                 if (!File.Exists(dbPath))
                 {
                     result.Success = false;
-                    result.ErrorMessage = "数据库文件不存在";
+                    result.ErrorMessage = L10n.T("数据库文件不存在", "Database file does not exist");
                     return result;
                 }
 
@@ -295,7 +295,7 @@ namespace Core.Servicers.Instances
 
             if (string.IsNullOrWhiteSpace(sourceDbPath))
             {
-                result.ErrorMessage = "未指定旧版数据库路径";
+                result.ErrorMessage = L10n.T("未指定旧版数据库路径", "Legacy database path was not specified");
                 return result;
             }
 
@@ -308,13 +308,13 @@ namespace Core.Servicers.Instances
             }
             catch (Exception ex)
             {
-                result.ErrorMessage = $"路径无效：{ex.Message}";
+                result.ErrorMessage = L10n.Format("路径无效：{0}", "Invalid path: {0}", ex.Message);
                 return result;
             }
 
             if (string.Equals(normalizedSource, targetDbPath, StringComparison.OrdinalIgnoreCase))
             {
-                result.ErrorMessage = "不能导入当前正在使用的数据库";
+                result.ErrorMessage = L10n.T("不能导入当前正在使用的数据库", "Cannot import the currently active database");
                 return result;
             }
 
@@ -326,7 +326,7 @@ namespace Core.Servicers.Instances
 
             if (!TryAcquireWriteLock(_writeTimeout))
             {
-                result.ErrorMessage = "获取数据库写入锁超时，请稍后重试";
+                result.ErrorMessage = L10n.T("获取数据库写入锁超时，请稍后重试", "Timed out acquiring database write lock; please try again");
                 return result;
             }
 

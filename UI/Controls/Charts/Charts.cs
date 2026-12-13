@@ -817,8 +817,9 @@ namespace UI.Controls.Charts
 
                         if (!show)
                         {
-                            show = searchKey == "忽略" && data.BadgeList.Where(m => m.Type == ChartBadgeType.Ignore).Any();
-                            if (data.BadgeList.Any())
+                            show = (searchKey == "忽略" || string.Equals(searchKey, "ignored", StringComparison.OrdinalIgnoreCase))
+                                && data.BadgeList.Where(m => m.Type == ChartBadgeType.Ignore).Any();
+                            if (!show && data.BadgeList.Any())
                             {
                                 //  搜索徽章名（分类名）
                                 show = data.BadgeList.Where(m => m.Name.ToLower().Contains(searchKey)).Any();
@@ -931,7 +932,7 @@ namespace UI.Controls.Charts
 
             var dataGrid = new Grid();
 
-            string[] week = { "一", "二", "三", "四", "五", "六", "日" };
+            string[] week = L10n.GetShortWeekdayNames();
             for (int i = 0; i < 7; i++)
             {
 
@@ -1313,7 +1314,7 @@ namespace UI.Controls.Charts
             topValueText.Text = Maximum;
             topValueText.FontSize = 12;
             topValueText.Foreground = UI.Base.Color.Colors.GetFromString("#ccc");
-            topValueText.ToolTip = "最高值";
+            topValueText.ToolTip = L10n.T("最高值", "Max");
 
             var topValueTextSize = UIHelper.MeasureString(topValueText);
             Panel.SetZIndex(topValueText, 1000);
@@ -1338,7 +1339,7 @@ namespace UI.Controls.Charts
             midValueText.Text = Median;
             midValueText.FontSize = 12;
             midValueText.Foreground = UI.Base.Color.Colors.GetFromString("#ccc");
-            midValueText.ToolTip = "中间值";
+            midValueText.ToolTip = L10n.T("中间值", "Mid");
 
             var midValueTextSize = UIHelper.MeasureString(midValueText);
             Panel.SetZIndex(midValueText, 1000);
@@ -1367,7 +1368,7 @@ namespace UI.Controls.Charts
             avgValueText.Text = Covervalue(avg);
             avgValueText.FontSize = 12;
             avgValueText.Foreground = UI.Base.Color.Colors.GetFromString(StateData.ThemeColor);
-            avgValueText.ToolTip = "平均值";
+            avgValueText.ToolTip = L10n.T("平均值", "Avg");
 
             var avgValueTextSize = UIHelper.MeasureString(avgValueText);
             Panel.SetZIndex(avgValueText, 1000);

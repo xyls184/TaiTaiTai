@@ -156,12 +156,12 @@ namespace UI.ViewModels
                     System.Windows.Clipboard.SetDataObject(prompt, true);
                 }
 
-                mainVM.Toast("已复制 AI 分类提示词", Controls.Window.ToastType.Success);
+                mainVM.Toast(L10n.T("已复制 AI 分类提示词", "AI classification prompt copied"), Controls.Window.ToastType.Success);
             }
             catch (Exception ex)
             {
                 Logger.Error(ex.ToString());
-                mainVM.Toast("复制提示词失败，请重试", Controls.Window.ToastType.Error);
+                mainVM.Toast(L10n.T("复制提示词失败，请重试", "Failed to copy prompt, please try again"), Controls.Window.ToastType.Error);
             }
         }
 
@@ -199,7 +199,7 @@ namespace UI.ViewModels
             try
             {
                 FolderBrowserDialog dialog = new FolderBrowserDialog();
-                dialog.Description = "选择匹配目录";
+                dialog.Description = L10n.T("选择匹配目录", "Select Directory to Match");
                 if (dialog.ShowDialog() == DialogResult.OK)
                 {
                     string path = dialog.SelectedPath;
@@ -209,17 +209,17 @@ namespace UI.ViewModels
                     }
                     if (EditDirectories.Contains(path))
                     {
-                        mainVM.Toast("目录已存在", Controls.Window.ToastType.Error);
+                        mainVM.Toast(L10n.T("目录已存在", "Directory already exists"), Controls.Window.ToastType.Error);
                         return;
                     }
                     EditDirectories.Add(path);
-                    mainVM.Toast("已添加", Controls.Window.ToastType.Success);
+                    mainVM.Toast(L10n.T("已添加", "Added"), Controls.Window.ToastType.Success);
                 }
             }
             catch (Exception ec)
             {
                 Logger.Error(ec.ToString());
-                mainVM.Toast("添加失败，请重试", Controls.Window.ToastType.Error);
+                mainVM.Toast(L10n.T("添加失败，请重试", "Failed to add directory, please try again"), Controls.Window.ToastType.Error);
             }
         }
 
@@ -245,22 +245,22 @@ namespace UI.ViewModels
             if (string.IsNullOrEmpty(EditName))
             {
                 IsEditError = true;
-                EditErrorText = "分类名称不能为空";
+                EditErrorText = L10n.T("分类名称不能为空", "Category name cannot be empty");
                 return false;
             }
             if (string.IsNullOrEmpty(EditIconFile))
             {
-                mainVM.Toast("请选择一个分类图标", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                mainVM.Toast(L10n.T("请选择一个分类图标", "Please select a category icon"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                 return false;
             }
             if (string.IsNullOrEmpty(EditColor))
             {
-                mainVM.Toast("请设置一个分类颜色", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                mainVM.Toast(L10n.T("请设置一个分类颜色", "Please choose a category color"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                 return false;
             }
             if (EditIconFile.IndexOf("pack://") == -1 && new FileInfo(EditIconFile).Length > 1000000)
             {
-                mainVM.Toast("图标文件不能超过1MB", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                mainVM.Toast(L10n.T("图标文件不能超过1MB", "Icon file must be smaller than 1 MB"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                 return false;
             }
             return true;
@@ -284,7 +284,7 @@ namespace UI.ViewModels
                     //  判断重复分类名称
                     if (Data.Where(m => m.Data.Name == EditName).Any())
                     {
-                        mainVM.Toast("分类名称已存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                        mainVM.Toast(L10n.T("分类名称已存在", "Category name already exists"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                         return;
                     }
                     //if (Data.Where(m => m.Data.Color == EditColor).Any())
@@ -292,7 +292,7 @@ namespace UI.ViewModels
                     //    mainVM.Toast("颜色已存在，请重新选择", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                     //    return;
                     //}
-                    mainVM.Toast("创建完成", Controls.Window.ToastType.Success);
+                    mainVM.Toast(L10n.T("创建完成", "Created"), Controls.Window.ToastType.Success);
 
                     EditVisibility = System.Windows.Visibility.Collapsed;
 
@@ -331,7 +331,7 @@ namespace UI.ViewModels
                     //  判断重复分类名称
                     if (Data.Where(m => m.Data.Name == EditName && m.Data.ID != SelectedAppCategoryItem.Data.ID).Any())
                     {
-                        mainVM.Toast("分类名称已存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                        mainVM.Toast(L10n.T("分类名称已存在", "Category name already exists"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                         return;
                     }
                     //if (Data.Where(m => m.Data.Color == EditColor && m.Data.ID != SelectedAppCategoryItem.Data.ID).Any())
@@ -345,7 +345,7 @@ namespace UI.ViewModels
                     //    EditVisibility = System.Windows.Visibility.Collapsed;
                     //    return;
                     //}
-                    mainVM.Toast("已更新", Controls.Window.ToastType.Success);
+                    mainVM.Toast(L10n.T("已更新", "Updated"), Controls.Window.ToastType.Success);
                     var category = categorys.GetCategory(SelectedAppCategoryItem.Data.ID);
                     if (category != null)
                     {
@@ -387,7 +387,7 @@ namespace UI.ViewModels
             catch (Exception ec)
             {
                 Logger.Error(ec.ToString());
-                mainVM.Toast("操作失败，请重试", Controls.Window.ToastType.Error);
+                mainVM.Toast(L10n.T("操作失败，请重试", "Operation failed, please try again"), Controls.Window.ToastType.Error);
             }
         }
         #endregion
@@ -399,7 +399,7 @@ namespace UI.ViewModels
             {
                 return;
             }
-            bool isConfirm = await _uiServicer.ShowConfirmDialogAsync("删除分类", "是否确认删除该分类？");
+            bool isConfirm = await _uiServicer.ShowConfirmDialogAsync(L10n.T("删除分类", "Delete Category"), L10n.T("是否确认删除该分类？", "Are you sure you want to delete this category?"));
             if (isConfirm)
             {
                 var category = categorys.GetCategory(SelectedAppCategoryItem.Data.ID);
@@ -422,7 +422,7 @@ namespace UI.ViewModels
                     {
                         Data = new System.Collections.ObjectModel.ObservableCollection<CategoryModel>();
                     }
-                    mainVM.Toast("分类已删除", Controls.Window.ToastType.Success);
+                    mainVM.Toast(L10n.T("分类已删除", "Category deleted"), Controls.Window.ToastType.Success);
 
                 }
             }
@@ -444,12 +444,12 @@ namespace UI.ViewModels
                 //  判断重复分类名称
                 if (WebCategoryData.Where(m => m.Data.Name == EditName).Any())
                 {
-                    mainVM.Toast("分类名称已存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                    mainVM.Toast(L10n.T("分类名称已存在", "Category name already exists"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                     return;
                 }
                 if (WebCategoryData.Where(m => m.Data.Color == EditColor).Any())
                 {
-                    mainVM.Toast("颜色已存在，请重新选择", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                    mainVM.Toast(L10n.T("颜色已存在，请重新选择", "Color already exists, please choose another"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                     return;
                 }
 
@@ -463,7 +463,7 @@ namespace UI.ViewModels
                 if (category != null)
                 {
                     _focusData?.InvalidateCache();
-                    mainVM.Toast("创建完成", Controls.Window.ToastType.Success);
+                    mainVM.Toast(L10n.T("创建完成", "Created"), Controls.Window.ToastType.Success);
                     EditVisibility = System.Windows.Visibility.Collapsed;
 
                     var webCategory = new WebCategoryModel()
@@ -486,7 +486,7 @@ namespace UI.ViewModels
                 }
                 else
                 {
-                    mainVM.Toast("创建失败", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                    mainVM.Toast(L10n.T("创建失败", "Failed to create category"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                 }
 
 
@@ -499,21 +499,21 @@ namespace UI.ViewModels
                 //  判断重复分类名称
                 if (WebCategoryData.Where(m => m.Data.Name == EditName && m.Data.ID != SelectedWebCategoryItem.Data.ID).Any())
                 {
-                    mainVM.Toast("分类名称已存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                    mainVM.Toast(L10n.T("分类名称已存在", "Category name already exists"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                     return;
                 }
                 if (WebCategoryData.Where(m => m.Data.Color == EditColor && m.Data.ID != SelectedWebCategoryItem.Data.ID).Any())
                 {
-                    mainVM.Toast("颜色已存在，请重新选择", Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
+                    mainVM.Toast(L10n.T("颜色已存在，请重新选择", "Color already exists, please choose another"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.ImportantBadge12);
                     return;
                 }
                 if (EditName == SelectedWebCategoryItem.Data.Name && EditIconFile == SelectedWebCategoryItem.Data.IconFile && EditColor == SelectedWebCategoryItem.Data.Color)
                 {
-                    mainVM.Toast("没有修改");
+                    mainVM.Toast(L10n.T("没有修改", "No changes"));
                     EditVisibility = System.Windows.Visibility.Collapsed;
                     return;
                 }
-                mainVM.Toast("已更新", Controls.Window.ToastType.Success);
+                mainVM.Toast(L10n.T("已更新", "Updated"), Controls.Window.ToastType.Success);
 
                 var category = SelectedWebCategoryItem.Data;
                 category.Name = EditName;
@@ -542,7 +542,7 @@ namespace UI.ViewModels
             {
                 return;
             }
-            bool isConfirm = await _uiServicer.ShowConfirmDialogAsync("删除分类", "是否确认删除该分类？");
+            bool isConfirm = await _uiServicer.ShowConfirmDialogAsync(L10n.T("删除分类", "Delete Category"), L10n.T("是否确认删除该分类？", "Are you sure you want to delete this category?"));
             if (isConfirm)
             {
                 _webData.DeleteWebSiteCategory(SelectedWebCategoryItem.Data);
@@ -554,7 +554,7 @@ namespace UI.ViewModels
                 {
                     WebCategoryData = new System.Collections.ObjectModel.ObservableCollection<WebCategoryModel>();
                 }
-                mainVM.Toast("分类已删除", Controls.Window.ToastType.Success);
+                mainVM.Toast(L10n.T("分类已删除", "Category deleted"), Controls.Window.ToastType.Success);
             }
         }
         #endregion

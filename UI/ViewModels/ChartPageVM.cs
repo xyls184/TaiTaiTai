@@ -50,17 +50,22 @@ namespace UI.ViewModels
 
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "按天","按周","按月","按年"
+                L10n.T("按天", "Day"),
+                L10n.T("按周", "Week"),
+                L10n.T("按月", "Month"),
+                L10n.T("按年", "Year")
             };
 
             var weekOptions = new List<SelectItemModel>();
             weekOptions.Add(new SelectItemModel()
             {
-                Name = "本周"
+                Id = 0,
+                Name = L10n.T("本周", "This Week")
             });
             weekOptions.Add(new SelectItemModel()
             {
-                Name = "上周"
+                Id = 1,
+                Name = L10n.T("上周", "Last Week")
             });
 
             var chartDataModeOptions = new List<SelectItemModel>
@@ -68,17 +73,17 @@ namespace UI.ViewModels
                 new SelectItemModel()
                 {
                     Id = 1,
-                    Name = "默认视图",
+                    Name = L10n.T("默认视图", "Default"),
                 },
                 new SelectItemModel()
                 {
                     Id = 2,
-                    Name = "汇总视图"
+                    Name = L10n.T("汇总视图", "Summary")
                 },
                 new SelectItemModel()
                 {
                     Id = 3,
-                    Name = "分类视图"
+                    Name = L10n.T("分类视图", "Category")
                 }
             };
 
@@ -243,7 +248,7 @@ namespace UI.ViewModels
                 var nullCategory = new CategoryModel()
                 {
                     ID = 0,
-                    Name = "未分类",
+                    Name = L10n.T("未分类", "Uncategorized"),
                     IconFile = "pack://application:,,,/Tai;component/Resources/Icons/tai32.ico"
                 };
                 foreach (var item in list)
@@ -312,9 +317,9 @@ namespace UI.ViewModels
             DataMaximum = 0;
             Task.Run(() =>
             {
-                var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
-                WeekDateStr = weekDateArr[0].ToString("yyyy年MM月dd日") + " 到 " + weekDateArr[1].ToString("yyyy年MM月dd日");
-                string[] weekNames = { "周一", "周二", "周三", "周四", "周五", "周六", "周日", };
+                var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                WeekDateStr = L10n.FormatWeekRange(weekDateArr[0], weekDateArr[1]);
+                string[] weekNames = L10n.GetWeekdayNames();
                 var chartData = new List<ChartsDataModel>();
                 var sumData = new List<ChartsDataModel>();
 
@@ -322,7 +327,7 @@ namespace UI.ViewModels
                 var nullCategory = new CategoryModel()
                 {
                     ID = 0,
-                    Name = "未分类",
+                    Name = L10n.T("未分类", "Uncategorized"),
                     IconFile = "pack://application:,,,/Tai;component/Resources/Icons/tai32.ico"
 
                 };
@@ -406,7 +411,7 @@ namespace UI.ViewModels
                 var nullCategory = new CategoryModel()
                 {
                     ID = 0,
-                    Name = "未分类",
+                    Name = L10n.T("未分类", "Uncategorized"),
                     IconFile = "pack://application:,,,/Tai;component/Resources/Icons/tai32.ico"
                 };
 
@@ -476,17 +481,13 @@ namespace UI.ViewModels
             {
                 var chartData = new List<ChartsDataModel>();
                 var sumData = new List<ChartsDataModel>();
-                string[] names = new string[12];
-                for (int i = 0; i < 12; i++)
-                {
-                    names[i] = (i + 1) + "月";
-                }
+                string[] names = L10n.GetMonthNames();
 
                 var list = data.GetCategoryYearData(YearDate);
                 var nullCategory = new CategoryModel()
                 {
                     ID = 0,
-                    Name = "未分类",
+                    Name = L10n.T("未分类", "Uncategorized"),
                     IconFile = "pack://application:,,,/Tai;component/Resources/Icons/tai32.ico"
                 };
 
@@ -559,7 +560,7 @@ namespace UI.ViewModels
                 if (TabbarSelectedIndex == 1)
                 {
                     //  周
-                    var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                    var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
 
                     dateStart = weekDateArr[0];
                     dateEnd = weekDateArr[1];
@@ -716,15 +717,15 @@ namespace UI.ViewModels
                 {
                     //  天
                     var time = new DateTime(Date.Year, Date.Month, Date.Day, ColumnSelectedIndex, 0, 0);
-                    DayHoursSelectedTime = time.ToString("yyyy年MM月dd日 HH点");
+                    DayHoursSelectedTime = L10n.FormatDateHour(time);
                     hoursModelList = data.GetTimeRangelogList(time);
                 }
                 else if (TabbarSelectedIndex == 1)
                 {
                     //  周
-                    var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                    var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
                     var time = weekDateArr[0].AddDays(ColumnSelectedIndex);
-                    DayHoursSelectedTime = time.ToString("yyyy年MM月dd日");
+                    DayHoursSelectedTime = L10n.FormatDate(time);
                     daysModelList = data.GetDateRangelogList(time, time);
                 }
                 else if (TabbarSelectedIndex == 2)
@@ -732,7 +733,7 @@ namespace UI.ViewModels
                     //  月
                     var dateArr = Time.GetMonthDate(MonthDate);
                     var time = dateArr[0].AddDays(ColumnSelectedIndex);
-                    DayHoursSelectedTime = time.ToString("yyyy年MM月dd日");
+                    DayHoursSelectedTime = L10n.FormatDate(time);
                     daysModelList = data.GetDateRangelogList(time, time);
                 }
                 else if (TabbarSelectedIndex == 3)
@@ -741,7 +742,7 @@ namespace UI.ViewModels
                     var dateStart = new DateTime(YearDate.Year, ColumnSelectedIndex + 1, 1);
                     var dateEnd = new DateTime(dateStart.Year, dateStart.Month, DateTime.DaysInMonth(dateStart.Year, dateStart.Month), 23, 59, 59);
 
-                    DayHoursSelectedTime = dateStart.ToString("yyyy年MM月");
+                    DayHoursSelectedTime = L10n.FormatYearMonth(dateStart);
                     daysModelList = data.GetDateRangelogList(dateStart, dateEnd);
                 }
 
@@ -814,7 +815,7 @@ namespace UI.ViewModels
                 {
                     var category = _webData.GetWebSiteCategory(item.ID);
                     var bindModel = new ChartsDataModel();
-                    bindModel.Name = item.ID == 0 ? "未分类" : item.Name;
+                    bindModel.Name = item.ID == 0 ? L10n.T("未分类", "Uncategorized") : item.Name;
                     bindModel.Value = item.Value;
                     bindModel.Data = item;
                     bindModel.Color = item.ID == 0 ? "#ccc" : category.Color;
@@ -837,7 +838,7 @@ namespace UI.ViewModels
                 var emptyCategory = new WebSiteCategoryModel()
                 {
                     ID = 0,
-                    Name = "未分类",
+                    Name = L10n.T("未分类", "Uncategorized"),
                     IconFile = "pack://application:,,,/Tai;component/Resources/Icons/tai32.ico"
                 };
 
@@ -845,15 +846,11 @@ namespace UI.ViewModels
 
                 if (TabbarSelectedIndex == 1)
                 {
-                    colNames = new string[] { "周一", "周二", "周三", "周四", "周五", "周六", "周日", };
+                    colNames = L10n.GetWeekdayNames();
                 }
                 else if (TabbarSelectedIndex == 3)
                 {
-                    colNames = new string[12];
-                    for (int i = 0; i < 12; i++)
-                    {
-                        colNames[i] = (i + 1) + "月";
-                    }
+                    colNames = L10n.GetMonthNames();
                 }
 
                 foreach (var item in data)
@@ -917,16 +914,16 @@ namespace UI.ViewModels
                 {
                     //  天
                     var time = new DateTime(Date.Year, Date.Month, Date.Day, WebColSelectedIndex, 0, 0);
-                    WebSitesColSelectedTimeText = time.ToString("yyyy年MM月dd日 HH点");
+                    WebSitesColSelectedTimeText = L10n.FormatDateHour(time);
                     isTime = true;
                     startTime = endTime = time;
                 }
                 else if (TabbarSelectedIndex == 1)
                 {
                     //  周
-                    var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                    var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
                     var time = weekDateArr[0].AddDays(WebColSelectedIndex);
-                    WebSitesColSelectedTimeText = time.ToString("yyyy年MM月dd日");
+                    WebSitesColSelectedTimeText = L10n.FormatDate(time);
                     startTime = endTime = time;
                 }
                 else if (TabbarSelectedIndex == 2)
@@ -934,7 +931,7 @@ namespace UI.ViewModels
                     //  月
                     var dateArr = Time.GetMonthDate(MonthDate);
                     var time = dateArr[0].AddDays(WebColSelectedIndex);
-                    WebSitesColSelectedTimeText = time.ToString("yyyy年MM月dd日");
+                    WebSitesColSelectedTimeText = L10n.FormatDate(time);
                     startTime = endTime = time;
                 }
                 else if (TabbarSelectedIndex == 3)
@@ -943,7 +940,7 @@ namespace UI.ViewModels
                     var dateStart = new DateTime(YearDate.Year, WebColSelectedIndex + 1, 1);
                     var dateEnd = new DateTime(dateStart.Year, dateStart.Month, DateTime.DaysInMonth(dateStart.Year, dateStart.Month), 23, 59, 59);
 
-                    WebSitesColSelectedTimeText = dateStart.ToString("yyyy年MM月");
+                    WebSitesColSelectedTimeText = L10n.FormatYearMonth(dateStart);
 
                     startTime = dateStart;
                     endTime = dateEnd;

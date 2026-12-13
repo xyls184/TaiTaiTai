@@ -17,6 +17,7 @@
             </Style>
 
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Tai;component/Resources/Lang/zh-CN.xaml"/>
                 <ResourceDictionary Source="/Tai;component/Resources/Themes/Light.xaml"/>
                 <ResourceDictionary Source="/Tai;component/Resources/Themes/Common.xaml"/>
 

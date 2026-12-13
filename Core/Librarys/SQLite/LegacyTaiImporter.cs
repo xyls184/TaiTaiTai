@@ -89,10 +89,10 @@ namespace Core.Librarys.SQLite
 
                 string sizeText = FormatFileSize(fileInfo.Length);
                 string timeText = fileInfo.LastWriteTime.ToString("yyyy-MM-dd HH:mm");
-                string assetTag = (hasConfig && hasIcons) ? "含配置与图标"
-                    : hasConfig ? "含配置文件"
-                    : hasIcons ? "含应用图标"
-                    : "仅数据库";
+                string assetTag = (hasConfig && hasIcons) ? L10n.T("含配置与图标", "Config & Icons")
+                    : hasConfig ? L10n.T("含配置文件", "Config Only")
+                    : hasIcons ? L10n.T("含应用图标", "Icons Only")
+                    : L10n.T("仅数据库", "DB Only");
 
                 candidates[normalizedDb] = new LegacyDbCandidate
                 {
@@ -150,11 +150,11 @@ namespace Core.Librarys.SQLite
                             {
                                 if (!string.IsNullOrWhiteSpace(action.Path) && IsTaiExecutablePath(action.Path))
                                 {
-                                    addFromExeOrDir(action.Path, "计划任务");
+                                    addFromExeOrDir(action.Path, L10n.T("计划任务", "Task Scheduler"));
                                 }
                                 if (!string.IsNullOrWhiteSpace(action.WorkingDirectory))
                                 {
-                                    addFromExeOrDir(action.WorkingDirectory, "计划任务");
+                                    addFromExeOrDir(action.WorkingDirectory, L10n.T("计划任务", "Task Scheduler"));
                                 }
                             }
                         }
@@ -182,7 +182,7 @@ namespace Core.Librarys.SQLite
                         string exePath = proc.MainModule?.FileName;
                         if (!string.IsNullOrWhiteSpace(exePath) && IsTaiExecutablePath(exePath))
                         {
-                            addFromExeOrDir(exePath, "运行进程");
+                            addFromExeOrDir(exePath, L10n.T("运行进程", "Running Process"));
                         }
                     }
                     catch
@@ -259,10 +259,10 @@ namespace Core.Librarys.SQLite
 
                         if (!string.IsNullOrWhiteSpace(targetPath) && IsTaiExecutablePath(targetPath))
                         {
-                            addFromExeOrDir(targetPath, "快捷方式");
+                            addFromExeOrDir(targetPath, L10n.T("快捷方式", "Shortcut"));
                             if (!string.IsNullOrWhiteSpace(workingDir))
                             {
-                                addFromExeOrDir(workingDir, "快捷方式");
+                                addFromExeOrDir(workingDir, L10n.T("快捷方式", "Shortcut"));
                             }
                         }
                     }
@@ -329,7 +329,7 @@ namespace Core.Librarys.SQLite
                     {
                         continue;
                     }
-                    addDbFile(Path.Combine(normalizedSibling, "Data", "data.db"), "同级目录");
+                    addDbFile(Path.Combine(normalizedSibling, "Data", "data.db"), L10n.T("同级目录", "Sibling Dir"));
                 }
             }
             catch
@@ -351,7 +351,7 @@ namespace Core.Librarys.SQLite
             foreach (string root in commonRoots)
             {
                 if (string.IsNullOrWhiteSpace(root)) continue;
-                addDbFile(Path.Combine(root, "Data", "data.db"), "常见目录");
+                addDbFile(Path.Combine(root, "Data", "data.db"), L10n.T("常见目录", "Common Dir"));
             }
         }
 
@@ -370,7 +370,7 @@ namespace Core.Librarys.SQLite
                         string exePath = ExtractExecutablePathFromCommandLine(raw);
                         if (!string.IsNullOrWhiteSpace(exePath) && IsTaiExecutablePath(exePath))
                         {
-                            addFromExeOrDir(exePath, "注册表启动项");
+                            addFromExeOrDir(exePath, L10n.T("注册表启动项", "Startup Registry"));
                         }
                     }
                 }
@@ -385,7 +385,7 @@ namespace Core.Librarys.SQLite
             errorMessage = string.Empty;
             if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
             {
-                errorMessage = "所选数据库文件不存在";
+                errorMessage = L10n.T("所选数据库文件不存在", "Selected database file does not exist");
                 return false;
             }
 
@@ -394,7 +394,7 @@ namespace Core.Librarys.SQLite
                 var info = new FileInfo(dbPath);
                 if (info.Length < 1024)
                 {
-                    errorMessage = "文件体积过小，不是有效的 SQLite 数据库";
+                    errorMessage = L10n.T("文件体积过小，不是有效的 SQLite 数据库", "File is too small to be a valid SQLite database");
                     return false;
                 }
 
@@ -403,7 +403,7 @@ namespace Core.Librarys.SQLite
                 {
                     if (fs.Read(header, 0, header.Length) < SqliteHeaderMagic.Length)
                     {
-                        errorMessage = "文件头不完整，不是有效的 SQLite 数据库";
+                        errorMessage = L10n.T("文件头不完整，不是有效的 SQLite 数据库", "Incomplete file header; not a valid SQLite database");
                         return false;
                     }
                 }
@@ -412,7 +412,7 @@ namespace Core.Librarys.SQLite
                 {
                     if (header[i] != SqliteHeaderMagic[i])
                     {
-                        errorMessage = "所选文件不是 SQLite 数据库";
+                        errorMessage = L10n.T("所选文件不是 SQLite 数据库", "Selected file is not a valid SQLite database");
                         return false;
                     }
                 }
@@ -420,7 +420,7 @@ namespace Core.Librarys.SQLite
                 int tableCount = QueryCoreTableCount(dbPath);
                 if (tableCount < 2)
                 {
-                    errorMessage = "所选文件不是有效的 Tai 数据库（缺少 AppModels 或 DailyLogModels 表）";
+                    errorMessage = L10n.T("所选文件不是有效的 Tai 数据库（缺少 AppModels 或 DailyLogModels 表）", "Selected file is not a valid Tai database (missing AppModels or DailyLogModels)");
                     return false;
                 }
 
@@ -428,7 +428,7 @@ namespace Core.Librarys.SQLite
             }
             catch (Exception ex)
             {
-                errorMessage = $"无法校验数据库：{ex.Message}";
+                errorMessage = L10n.Format("无法校验数据库：{0}", "Failed to validate database: {0}", ex.Message);
                 return false;
             }
         }

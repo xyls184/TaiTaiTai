@@ -204,7 +204,7 @@ namespace UI.ViewModels
                 ItemBIsWeb = p.ItemBIsWeb,
                 RoundTrips = p.RoundTrips,
                 BarRatio = Math.Max(0.08, (double)p.RoundTrips / maxRounds),
-                SummaryText = $"{p.RoundTrips} 轮 · {FocusFormatHelper.FormatShortDuration(p.TotalSeconds)}"
+                SummaryText = Core.Librarys.L10n.Format("{0} 轮 · {1}", "{0} rounds · {1}", p.RoundTrips, FocusFormatHelper.FormatShortDuration(p.TotalSeconds))
             }).ToList();
 
             UpdateDetailStrip();
@@ -215,7 +215,7 @@ namespace UI.ViewModels
             if (_lastReport == null || !_lastReport.HasData)
             {
                 HasSelectedSlot = false;
-                DetailScopeTitle = "全天";
+                DetailScopeTitle = Core.Librarys.L10n.T("全天", "All Day");
                 RangeHeaderText = "--";
                 FragBuckets = new List<FocusFragBucketModel>();
                 return;
@@ -265,7 +265,7 @@ namespace UI.ViewModels
             else
             {
                 HasSelectedSlot = false;
-                DetailScopeTitle = "全天";
+                DetailScopeTitle = Core.Librarys.L10n.T("全天", "All Day");
                 string minStr = FocusFormatHelper.FormatShortDuration(_lastReport.MinSessionSeconds);
                 string maxStr = FocusFormatHelper.FormatShortDuration(_lastReport.MaxStreakSeconds);
                 RangeHeaderText = $"{minStr} – {maxStr}";

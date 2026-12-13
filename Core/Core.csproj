@@ -160,6 +160,7 @@
     <Compile Include="Librarys\Browser\UrlHelper.cs" />
     <Compile Include="Librarys\Browser\WebSocketEvent.cs" />
     <Compile Include="Librarys\FileHelper.cs" />
+    <Compile Include="Librarys\L10n.cs" />
     <Compile Include="Librarys\ProcessHelper.cs" />
     <Compile Include="Librarys\RegexHelper.cs" />
     <Compile Include="Librarys\Shortcut.cs" />

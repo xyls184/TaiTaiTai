@@ -124,16 +124,21 @@ namespace UI.Controls.SettingPanel
 
             //  添加按钮
             var addBtn = new Button.Button();
-            addBtn.Content = "新建项";
+            addBtn.Content = L10n.T("新建项", "New Item");
             addBtn.Width = 150;
             addBtn.Icon = Base.IconTypes.CalculatorAddition;
             addBtn.Click += (s, e) =>
             {
                 int id = cacheList.Keys.Count > 0 ? cacheList.Keys.Max() + 1 : 1;
+                var newItem = Activator.CreateInstance(itemType);
+                if (newItem is Core.Models.Config.Link.LinkModel linkItem && L10n.IsEnglish && linkItem.Name == "新的关联")
+                {
+                    linkItem.Name = "New Link";
+                }
 
-                cacheList.Add(id, emptyData);
+                cacheList.Add(id, newItem);
 
-                var panel = CreateMultiPanel(emptyData, id, cacheList);
+                var panel = CreateMultiPanel(newItem, id, cacheList);
 
                 Container.Children.Insert(Container.Children.Count - 1, panel);
 
@@ -306,7 +311,7 @@ namespace UI.Controls.SettingPanel
             if (groupName != null)
             {
                 var groupNameControl = new TextBlock();
-                groupNameControl.Text = groupName;
+                groupNameControl.Text = L10n.Tr(groupName);
                 groupNameControl.FontSize = 14;
                 groupNameControl.Margin = new Thickness(0, 0, 0, 10);
                 container.Children.Add(groupNameControl);
@@ -389,7 +394,7 @@ namespace UI.Controls.SettingPanel
             var options = new List<SelectItemModel>();
             for (int i = 0; i < optionsArr.Length; i++)
             {
-                var name = optionsArr[i];
+                var name = L10n.Tr(optionsArr[i]);
                 options.Add(new SelectItemModel()
                 {
                     Name = name,
@@ -432,6 +437,8 @@ namespace UI.Controls.SettingPanel
         private UIElement RenderBooleanConfigControl(ConfigAttribute configAttribute, PropertyInfo pi)
         {
             var inputControl = new Toggle.Toggle();
+            inputControl.OnText = L10n.T("开", "On");
+            inputControl.OffText = L10n.T("关", "Off");
             inputControl.ToggleChanged += (e, c) =>
             {
                 pi.SetValue(configData, inputControl.IsChecked);
@@ -486,13 +493,13 @@ namespace UI.Controls.SettingPanel
             var contextMenu = new ContextMenu();
 
             var contextMenuItemDel = new MenuItem();
-            contextMenuItemDel.Header = "移除";
+            contextMenuItemDel.Header = L10n.T("移除", "Remove");
             contextMenuItemDel.Click += (e, c) =>
             {
                 listControl.Items.Remove(listControl.SelectedItem);
             };
             var contextMenuItemCopy = new MenuItem();
-            contextMenuItemCopy.Header = "复制内容";
+            contextMenuItemCopy.Header = L10n.T("复制内容", "Copy");
             contextMenuItemCopy.Click += (e, c) =>
             {
                 Clipboard.SetText(listControl.SelectedItem);
@@ -505,20 +512,20 @@ namespace UI.Controls.SettingPanel
 
             //  添加输入框
             var addInputBox = new InputBox();
-            addInputBox.Placeholder = configAttribute.Placeholder;
+            addInputBox.Placeholder = L10n.Tr(configAttribute.Placeholder);
             addInputBox.Margin = new Thickness(0, 0, 10, 0);
 
 
             //添加
             var addBtn = new Button.Button();
             //addBtn.Margin = new Thickness(15, 0, 15, 10);
-            addBtn.Content = "添加";
+            addBtn.Content = L10n.T("添加", "Add");
 
             addBtn.Click += (e, c) =>
             {
                 if (addInputBox.Text == String.Empty || list.Contains(addInputBox.Text))
                 {
-                    addInputBox.Error = configAttribute.Name + (addInputBox.Text == String.Empty ? "不能为空" : "已存在");
+                    addInputBox.Error = L10n.Tr(configAttribute.Name) + (addInputBox.Text == String.Empty ? L10n.T("不能为空", " cannot be empty") : L10n.T("已存在", " already exists"));
                     addInputBox.ShowError();
                     return;
                 }
@@ -551,13 +558,13 @@ namespace UI.Controls.SettingPanel
 
                 //  导入操作
                 var importMenuItem = new MenuItem();
-                importMenuItem.Header = "导入";
+                importMenuItem.Header = L10n.T("导入", "Import");
                 importMenuItem.Click += (e, c) =>
                 {
                     Microsoft.Win32.OpenFileDialog ofd = new Microsoft.Win32.OpenFileDialog();
-                    ofd.Title = "选择文件";
+                    ofd.Title = L10n.T("选择文件", "Select File");
                     ofd.Filter = "json(*.json)|*.json";
-                    ofd.FileName = configAttribute.Name;
+                    ofd.FileName = L10n.Tr(configAttribute.Name);
 
                     bool? result = ofd.ShowDialog();
                     if (result == true)
@@ -567,11 +574,11 @@ namespace UI.Controls.SettingPanel
                             List<string> data = JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(ofd.FileName));
                             if (data == null)
                             {
-                                MessageBox.Show("文件格式有误或者数据为空，请选择有效的导出文件。");
+                                MessageBox.Show(L10n.T("文件格式有误或者数据为空，请选择有效的导出文件。", "Invalid file format or empty data. Please select a valid exported file."));
                             }
                             else
                             {
-                                if (MessageBox.Show("导入将覆盖现有配置，确定吗？", "注意", MessageBoxButton.OKCancel) == MessageBoxResult.OK)
+                                if (MessageBox.Show(L10n.T("导入将覆盖现有配置，确定吗？", "Importing will overwrite the current settings. Continue?"), L10n.T("注意", "Confirm"), MessageBoxButton.OKCancel) == MessageBoxResult.OK)
                                 {
                                     pi.SetValue(configData, data);
                                     listControl.Items.Clear();
@@ -579,14 +586,14 @@ namespace UI.Controls.SettingPanel
                                     {
                                         listControl.Items.Add(item);
                                     }
-                                    MessageBox.Show("导入完成！", "提示");
+                                    MessageBox.Show(L10n.T("导入完成！", "Import completed!"), L10n.T("提示", "Notice"));
                                 }
                             }
                         }
                         catch (Exception ex)
                         {
                             Logger.Error($"导入配置“{configAttribute.Name}”时失败：{ex.Message}");
-                            MessageBox.Show("导入失败！", "提示");
+                            MessageBox.Show(L10n.T("导入失败！", "Import failed!"), L10n.T("提示", "Notice"));
                         }
                     }
 
@@ -594,27 +601,27 @@ namespace UI.Controls.SettingPanel
 
                 //  导出操作
                 var exportMenuItem = new MenuItem();
-                exportMenuItem.Header = "导出";
+                exportMenuItem.Header = L10n.T("导出", "Export");
                 exportMenuItem.Click += (e, c) =>
                 {
                     try
                     {
                         Microsoft.Win32.SaveFileDialog sfd = new Microsoft.Win32.SaveFileDialog();
-                        sfd.Title = "选择文件";
+                        sfd.Title = L10n.T("选择文件", "Save File");
                         sfd.Filter = "json(*.json)|*.json";
-                        sfd.FileName = configAttribute.Name + "导出配置";
+                        sfd.FileName = L10n.Tr(configAttribute.Name) + L10n.T("导出配置", " Export");
 
                         bool? result = sfd.ShowDialog();
                         if (result == true)
                         {
                             File.WriteAllText(sfd.FileName, JsonConvert.SerializeObject(listControl.Items));
-                            MessageBox.Show("导出完成", "提示");
+                            MessageBox.Show(L10n.T("导出完成", "Export completed"), L10n.T("提示", "Notice"));
                         }
                     }
                     catch (Exception ex)
                     {
                         Logger.Error($"导出配置“{configAttribute.Name}”时失败：{ex.Message}");
-                        MessageBox.Show("导出失败！", "提示");
+                        MessageBox.Show(L10n.T("导出失败！", "Export failed!"), L10n.T("提示", "Notice"));
                     }
 
                 };
@@ -647,7 +654,7 @@ namespace UI.Controls.SettingPanel
             //  标题和说明
 
             var description = new TextBlock();
-            description.Text = configAttribute.Description;
+            description.Text = L10n.Tr(configAttribute.Description);
             description.Margin = new Thickness(10, 10, 10, 0);
             description.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#989CA1"));
             var container = new StackPanel();

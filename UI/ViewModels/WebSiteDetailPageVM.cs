@@ -72,7 +72,7 @@ namespace UI.ViewModels
         {
             if (!(_mainVM.Data is WebSiteModel))
             {
-                _mainVM.Error("参数错误");
+                _mainVM.Error(L10n.T("参数错误", "Invalid parameters"));
                 return;
             }
 
@@ -80,18 +80,23 @@ namespace UI.ViewModels
 
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "按天","按周","按月","按年"
+                L10n.T("按天", "Day"),
+                L10n.T("按周", "Week"),
+                L10n.T("按月", "Month"),
+                L10n.T("按年", "Year")
             };
 
             var weekOptions = new List<SelectItemModel>
             {
                 new SelectItemModel()
                 {
-                    Name = "本周"
+                    Id = 0,
+                    Name = L10n.T("本周", "This Week")
                 },
                 new SelectItemModel()
                 {
-                    Name = "上周"
+                    Id = 1,
+                    Name = L10n.T("上周", "Last Week")
                 }
             };
 
@@ -132,30 +137,30 @@ namespace UI.ViewModels
             WebSiteContextMenu = new System.Windows.Controls.ContextMenu();
             WebSiteContextMenu.Opened += WebSiteContextMenu_Opened;
             MenuItem open = new MenuItem();
-            open.Header = "在浏览器打开网站";
+            open.Header = L10n.T("在浏览器打开网站", "Open in Browser");
             open.Click += Open_Click;
 
             MenuItem copyDomain = new MenuItem();
-            copyDomain.Header = "复制域名";
+            copyDomain.Header = L10n.T("复制域名", "Copy Domain");
             copyDomain.Click += CopyDomain_Click;
 
             MenuItem reLoadData = new MenuItem();
-            reLoadData.Header = "刷新";
+            reLoadData.Header = L10n.T("刷新", "Refresh");
             reLoadData.Click += ReLoadData_Click;
 
             MenuItem clear = new MenuItem();
-            clear.Header = "清空统计";
+            clear.Header = L10n.T("清空统计", "Clear Stats");
             clear.Click += ClearData_Click;
 
             _setCategoryMenuItem = new MenuItem();
-            _setCategoryMenuItem.Header = "设置分类";
+            _setCategoryMenuItem.Header = L10n.T("设置分类", "Set Category");
 
             MenuItem editAlias = new MenuItem();
-            editAlias.Header = "编辑别名";
+            editAlias.Header = L10n.T("编辑别名", "Edit Alias");
             editAlias.Click += EditAlias_ClickAsync;
 
             _blockMenuItem = new MenuItem();
-            _blockMenuItem.Header = "忽略此网站";
+            _blockMenuItem.Header = L10n.T("忽略此网站", "Ignore Site");
             _blockMenuItem.Click += _blockMenuItem_Click;
             WebSiteContextMenu.Items.Add(open);
             WebSiteContextMenu.Items.Add(reLoadData);
@@ -174,11 +179,11 @@ namespace UI.ViewModels
 
             try
             {
-                string input = await _uIServicer.ShowInputModalAsync("修改别名", "请输入别名", WebSite.Alias, (val) =>
+                string input = await _uIServicer.ShowInputModalAsync(L10n.T("修改别名", "Edit Alias"), L10n.T("请输入别名", "Enter alias"), WebSite.Alias, (val) =>
                 {
                     if (val.Length > 15)
                     {
-                        _mainVM.Error("别名最大长度为15位字符");
+                        _mainVM.Error(L10n.T("别名最大长度为15位字符", "Alias cannot exceed 15 characters"));
                         return false;
                     }
                     return true;
@@ -189,7 +194,7 @@ namespace UI.ViewModels
                 WebSite.Alias = input;
                 WebSite = _webData.Update(WebSite);
 
-                _mainVM.Success("别名已更新");
+                _mainVM.Success(L10n.T("别名已更新", "Alias updated"));
                 Debug.WriteLine("输入内容：" + input);
             }
             catch
@@ -200,12 +205,12 @@ namespace UI.ViewModels
 
         private async void ClearData_Click(object sender, RoutedEventArgs e)
         {
-            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync("清空确认", "是否确定清空此站点的所有统计数据？");
+            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync(L10n.T("清空确认", "Confirm Clear"), L10n.T("是否确定清空此站点的所有统计数据？", "Clear all usage statistics for this website?"));
             if (isConfirm)
             {
                 _webData.Clear(WebSite.ID);
                 Load();
-                _mainVM.Success("操作已执行");
+                _mainVM.Success(L10n.T("操作已执行", "Done"));
             }
         }
 
@@ -241,7 +246,7 @@ namespace UI.ViewModels
 
             IsIgnore = !IsIgnore;
 
-            _mainVM.Success("操作成功");
+            _mainVM.Success(L10n.T("操作成功", "Done"));
         }
 
         private void WebSiteContextMenu_Opened(object sender, RoutedEventArgs e)
@@ -259,7 +264,7 @@ namespace UI.ViewModels
                 _setCategoryMenuItem.Items.Add(categoryMenu);
             }
 
-            _blockMenuItem.Header = IsIgnore ? "取消忽略此网站" : "忽略此网站";
+            _blockMenuItem.Header = IsIgnore ? L10n.T("取消忽略此网站", "Unignore Site") : L10n.T("忽略此网站", "Ignore Site");
 
             _blockMenuItem.IsEnabled = !_webFilter.IsRegexIgnore(WebSite.Domain);
         }
@@ -297,11 +302,11 @@ namespace UI.ViewModels
                 else if (TabbarSelectedIndex == 1)
                 {
                     //  按周
-                    var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
-                    WeekDateStr = weekDateArr[0].ToString("yyyy年MM月dd日") + " 到 " + weekDateArr[1].ToString("yyyy年MM月dd日");
+                    var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                    WeekDateStr = L10n.FormatWeekRange(weekDateArr[0], weekDateArr[1]);
                     startDate = weekDateArr[0];
                     endDate = weekDateArr[1];
-                    colNames = new string[] { "周一", "周二", "周三", "周四", "周五", "周六", "周日", };
+                    colNames = L10n.GetWeekdayNames();
                 }
                 else if (TabbarSelectedIndex == 2)
                 {
@@ -317,11 +322,7 @@ namespace UI.ViewModels
                     startDate = new DateTime(YearDate.Year, 1, 1);
                     endDate = new DateTime(YearDate.Year, 12, DateTime.DaysInMonth(YearDate.Year, 12), 23, 59, 59);
 
-                    colNames = new string[12];
-                    for (int i = 0; i < 12; i++)
-                    {
-                        colNames[i] = (i + 1) + "月";
-                    }
+                    colNames = L10n.GetMonthNames();
                 }
                 //  柱形图数据
                 var list = _webData.GetBrowseDataStatistics(startDate, endDate, WebSite.ID);

@@ -39,17 +39,17 @@
                 </Border.Effect>
 
                 <StackPanel>
-                    <TextBlock Foreground="Gray" Text="Tai 发生了一个预料之外的错误！" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,0"/>
+                    <TextBlock x:Name="CrashTitleText" Foreground="Gray" Text="Tai 发生了一个预料之外的错误！" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,0"/>
                     <TextBlock Foreground="Gray" TextWrapping="WrapWithOverflow"  FontSize="14" HorizontalAlignment="Center" Margin="0,10,0,0">
-                        <Run Text="对此非常抱歉！本次崩溃的"/><Hyperlink ToolTip="在资源文件管理器中定位到该日志文件" Click="LogHyperlinkClick">日志</Hyperlink><Run Text="已经保存，如果方便请将它提交给开发者处理，非常谢谢。"/>
+                        <Run x:Name="CrashDescPrefix" Text="对此非常抱歉！本次崩溃的"/><Hyperlink x:Name="LogLink" ToolTip="在资源文件管理器中定位到该日志文件" Click="LogHyperlinkClick"><Run x:Name="LogLinkText" Text="日志"/></Hyperlink><Run x:Name="CrashDescSuffix" Text="已经保存，如果方便请将它提交给开发者处理，非常谢谢。"/>
                     </TextBlock>
-                    <TextBlock Foreground="Gray" Text="如何给开发者提交日志？" FontSize="14" FontWeight="Bold" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="SubmitHeadingText" Foreground="Gray" Text="如何给开发者提交日志？" FontSize="14" FontWeight="Bold" HorizontalAlignment="Left" Margin="0,10,0,0"/>
 
                     <TextBlock Foreground="Gray" TextWrapping="WrapWithOverflow"  FontSize="14" HorizontalAlignment="Left" Margin="0,5,0,0">
-                        <Run Text="1. 通过"/> <Hyperlink ToolTip="浏览器打开" Click="IssuesHyperlinkClick">Github Issues</Hyperlink>
+                        <Run x:Name="Via1Prefix" Text="1. 通过"/> <Hyperlink x:Name="IssuesLink" ToolTip="浏览器打开" Click="IssuesHyperlinkClick">Github Issues</Hyperlink>
                     </TextBlock>
                     <TextBlock Foreground="Gray" TextWrapping="WrapWithOverflow"  FontSize="14" HorizontalAlignment="Left" Margin="0,5,0,0">
-                        <Run Text="2. 通过电子邮件"/> <Hyperlink ToolTip="点击复制开发者邮箱地址" Click="EmailHyperlinkClick">heis@thelittlepandaisbehind.com</Hyperlink>
+                        <Run x:Name="Via2Prefix" Text="2. 通过电子邮件"/> <Hyperlink x:Name="EmailLink" ToolTip="点击复制开发者邮箱地址" Click="EmailHyperlinkClick">heis@thelittlepandaisbehind.com</Hyperlink>
                     </TextBlock>
                 </StackPanel>
             </Border>
@@ -57,11 +57,11 @@
         </StackPanel>
         
         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-            <Button Click="Restart">
+            <Button x:Name="RestartBtn" Content="重新启动 Tai" Click="Restart">
                 <Button.Template>
-                    <ControlTemplate>
+                    <ControlTemplate TargetType="Button">
                         <Border Background="#2b20d9"  Padding="10,10" CornerRadius="4">
-                            <TextBlock Text="重新启动 Tai" Foreground="White"/>
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="White"/>
                         </Border>
                     </ControlTemplate>
                 </Button.Template>

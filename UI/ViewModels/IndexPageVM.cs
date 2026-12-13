@@ -75,7 +75,7 @@ namespace UI.ViewModels
         {
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "今日","本周"
+                L10n.T("今日", "Today"), L10n.T("本周", "This Week")
             };
 
             TabbarSelectedIndex = 0;
@@ -91,12 +91,12 @@ namespace UI.ViewModels
                 new SelectItemModel()
                 {
                     Id=0,
-                    Name="应用"
+                    Name=L10n.T("应用", "Apps")
                 },
                 new SelectItemModel()
                 {
                     Id=1,
-                    Name="网站"
+                    Name=L10n.T("网站", "Web")
                 }
             };
             MoreType = MoreTypeOptions[0];

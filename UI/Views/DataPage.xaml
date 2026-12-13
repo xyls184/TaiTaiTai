@@ -18,10 +18,10 @@
         </Grid.RowDefinitions>
         <!--<TextBlock Text="详细" FontSize="18" Margin="0,5,0,20"/>-->
         <StackPanel Orientation="Horizontal" Margin="0,5,0,20" >
-            <TextBlock Text="详细" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Str_Data_Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <select:Select Margin="14,0,0,0" VerticalAlignment="Center" Padding="12,6" IsShowIcon="False" SelectedItem="{Binding ShowType,Mode=TwoWay}" Options="{Binding ShowTypeOptions}"/>
         </StackPanel>
-        <Tabbar:Tabbar Width="145" HorizontalAlignment="Left" Grid.Row="1" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}"/>
+        <Tabbar:Tabbar Width="195" HorizontalAlignment="Left" Grid.Row="1" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}"/>
 
 
         <TabControl 

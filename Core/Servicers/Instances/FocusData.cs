@@ -1199,7 +1199,7 @@ namespace Core.Servicers.Instances
             {
                 LaneIndex = otherIndex,
                 ItemKey = "__other__",
-                DisplayName = "其他",
+                DisplayName = L10n.T("其他", "Other"),
                 IsOther = true,
                 IsWeb = false,
                 IsPinned = false,
@@ -1270,7 +1270,7 @@ namespace Core.Servicers.Instances
                 }
                 if (hasUncategorized)
                 {
-                    legends.Add(new FocusCategoryLegendItem { Name = "未分类", ColorHex = OtherLaneColor });
+                    legends.Add(new FocusCategoryLegendItem { Name = L10n.T("未分类", "Uncategorized"), ColorHex = OtherLaneColor });
                 }
             }
 

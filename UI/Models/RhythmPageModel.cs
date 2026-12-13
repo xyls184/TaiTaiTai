@@ -62,7 +62,7 @@ namespace UI.Models
         private string RangeHeaderText_ = "--";
         public string RangeHeaderText { get { return RangeHeaderText_; } set { RangeHeaderText_ = value; OnPropertyChanged(); } }
 
-        private string DetailScopeTitle_ = "全天";
+        private string DetailScopeTitle_ = Core.Librarys.L10n.T("全天", "All Day");
         public string DetailScopeTitle { get { return DetailScopeTitle_; } set { DetailScopeTitle_ = value; OnPropertyChanged(); } }
 
         private List<FocusFragBucketModel> FragBuckets_ = new List<FocusFragBucketModel>();

@@ -43,15 +43,63 @@ namespace Updater
         /// </summary>
         private string NewVersionURL;
         private MainModel mainModel;
+        private readonly bool _isEnglish;
         public MainWindow()
         {
             InitializeComponent();
+            _isEnglish = ResolveIsEnglish();
+            ApplyLocalization();
 
             mainModel = new MainModel();
 
             DataContext = mainModel;
 
             mainModel.PropertyChanged += MainModel_PropertyChanged;
+        }
+
+        private static bool ResolveIsEnglish()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] candidates =
+                {
+                    System.IO.Path.Combine(baseDir, "..", "Data", "AppConfig.json"),
+                    System.IO.Path.Combine(baseDir, "Data", "AppConfig.json")
+                };
+                foreach (string path in candidates)
+                {
+                    if (!File.Exists(path)) continue;
+                    string json = File.ReadAllText(path);
+                    var m = System.Text.RegularExpressions.Regex.Match(json, @"""Language""\s*:\s*(\d+)");
+                    if (m.Success && int.TryParse(m.Groups[1].Value, out int lang))
+                    {
+                        if (lang == 1) return false;
+                        if (lang == 2) return true;
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+            }
+            string uiName = System.Globalization.CultureInfo.CurrentUICulture?.Name ?? "zh-CN";
+            return !uiName.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ApplyLocalization()
+        {
+            if (!_isEnglish) return;
+            Title = "Tai Updater";
+            VersionLabel.Text = "Version";
+            PreTag.ToolTip = "Pre-release builds have undergone less testing and may contain more bugs than stable releases.";
+            PreTagText.Text = "Pre-release";
+            VersionTitleBlock.ToolTip = "Release notes summary";
+            ReleaseNotesBlock.ToolTip = "Open in browser";
+            ReleaseNotesLinkText.Text = "View release notes";
+            UpdateBtn.Content = "Update to this version";
+            ReCheckBtn.Content = "Check Again";
+            CurrentVersionLabel.Text = "Current version: ";
         }
 
         private void MainModel_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -66,7 +114,7 @@ namespace Updater
 
         private async void Download()
         {
-            SetStatus("正在下载新版本文件...", false);
+            SetStatus(_isEnglish ? "Downloading update package..." : "正在下载新版本文件...", false);
 
             UpdateBtn.Visibility = Visibility.Collapsed;
             ReCheckBtn.Visibility = Visibility.Collapsed;
@@ -139,7 +187,7 @@ namespace Updater
                     try { p.Kill(); } catch { }
                 }
 
-                SetStatus("下载完成，正在解压请勿关闭此窗口...");
+                SetStatus(_isEnglish ? "Download complete. Extracting, please wait..." : "下载完成，正在解压请勿关闭此窗口...");
 
                 string unpath = Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory).Parent.FullName;
 
@@ -150,7 +198,7 @@ namespace Updater
                   });
                 if (unresult)
                 {
-                    SetStatus("更新完成！", false);
+                    SetStatus(_isEnglish ? "Update completed!" : "更新完成！", false);
                     Process tai = new Process();
                     ProcessStartInfo startInfo = new ProcessStartInfo(System.IO.Path.Combine(unpath, "Tai.exe"));
                     tai.StartInfo = startInfo;
@@ -158,7 +206,7 @@ namespace Updater
                 }
                 else
                 {
-                    SetStatus("解压文件时发生异常，请重试！通常情况可能是因为Tai主程序尚未退出。", false);
+                    SetStatus(_isEnglish ? "Extraction failed. Please make sure Tai.exe has exited and retry." : "解压文件时发生异常，请重试！通常情况可能是因为Tai主程序尚未退出。", false);
                     UpdateBtn.Visibility = Visibility.Visible;
 
                 }
@@ -166,7 +214,7 @@ namespace Updater
             else
             {
                 //下载发生异常
-                SetStatus("下载时发生异常，请重试。", false);
+                SetStatus(_isEnglish ? "Download failed. Please check your connection and retry." : "下载时发生异常，请重试。", false);
                 UpdateBtn.Visibility = Visibility.Visible;
             }
         }
@@ -177,7 +225,7 @@ namespace Updater
             NewVersionSP.Visibility = Visibility.Collapsed;
             PreTag.Visibility = Visibility.Collapsed;
 
-            SetStatus("正在检查更新");
+            SetStatus(_isEnglish ? "Checking for updates..." : "正在检查更新");
             UpdateBtn.Visibility = Visibility.Collapsed;
             ReCheckBtn.IsEnabled = false;
 
@@ -198,16 +246,16 @@ namespace Updater
                     {
                         PreTag.Visibility = Visibility.Visible;
                     }
-                    SetStatus("检测到新的版本！", false);
+                    SetStatus(_isEnglish ? "A new version is available!" : "检测到新的版本！", false);
                 }
                 else
                 {
-                    SetStatus("目前没有可用的更新。", false);
+                    SetStatus(_isEnglish ? "You are already on the latest version." : "目前没有可用的更新。", false);
                 }
             }
             else
             {
-                SetStatus("无法获取版本信息，请检查代理或网络。", false);
+                SetStatus(_isEnglish ? "Unable to fetch release info. Check your network or proxy." : "无法获取版本信息，请检查代理或网络。", false);
             }
             ReCheckBtn.IsEnabled = true;
 

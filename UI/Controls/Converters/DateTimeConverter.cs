@@ -17,20 +17,20 @@ namespace UI.Controls.Converters
         {
             if (!(value is DateTime))
             {
-                return "参数错误";
+                return L10n.T("参数错误", "Invalid");
             }
             var dateTime = (DateTime)value;
-            string pre = dateTime.ToString("yyyy年MM月dd日");
+            string pre = L10n.FormatDate(dateTime);
             if (dateTime.Date == DateTime.Now.Date)
             {
-                pre = "今天";
+                pre = L10n.T("今天", "Today");
             }
             else if (dateTime.Date == DateTime.Now.Date.AddDays(-1).Date)
             {
-                pre = "昨天";
+                pre = L10n.T("昨天", "Yesterday");
             }
 
-            return $"{pre} {dateTime.ToString("HH点")}";
+            return L10n.IsEnglish ? $"{pre} {dateTime:HH:00}" : $"{pre} {dateTime:HH点}";
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

@@ -9,15 +9,15 @@
       Title="ChartPage" Foreground="{DynamicResource StandardTextBrush}" Background="Transparent">
     <Page.ContextMenu>
         <ContextMenu>
-            <MenuItem Header="刷新" Command="{Binding RefreshCommand}"/>
+            <MenuItem Header="{DynamicResource Str_Common_Refresh}" Command="{Binding RefreshCommand}"/>
         </ContextMenu>
     </Page.ContextMenu>
     <StackPanel Margin="20">
         <StackPanel Orientation="Horizontal" Margin="0,5,0,20" >
-            <TextBlock Text="统计" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Str_Chart_Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <select:Select Margin="14,0,0,0" VerticalAlignment="Center" Padding="12,6" IsShowIcon="False" SelectedItem="{Binding ShowType,Mode=TwoWay}" Options="{Binding ShowTypeOptions}"/>
         </StackPanel>
-        <Tabbar:Tabbar  Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}" Width="180" HorizontalAlignment="Left"/>
+        <Tabbar:Tabbar  Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}" Width="240" HorizontalAlignment="Left"/>
         <Border Margin="0,15,0,0">
             <Grid>
                 <!--按天-->
@@ -94,9 +94,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding TotalHours}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="小时" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_HourUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="总计" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Common_Total}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom">
                                     <StackPanel Orientation="Horizontal">
@@ -134,9 +134,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding AppCount}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="个" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_CountUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="应用量" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Chart_AppCount}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom">
                                     <StackPanel Orientation="Horizontal">
@@ -174,9 +174,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding TopHours}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="小时" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_HourUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="最长使用" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Chart_LongestUse}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" CornerRadius="6" VerticalAlignment="Bottom">
                                     <base:View Value="{Binding Top1App}" Condition="not null">
@@ -228,7 +228,7 @@
                                 <RowDefinition Height="auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="分类" Foreground="{DynamicResource SubTextBrush}" FontSize="14" Margin="0,0,0,8"/>
+                            <TextBlock Text="{DynamicResource Str_Chart_Categories}" Foreground="{DynamicResource SubTextBrush}" FontSize="14" Margin="0,0,0,8"/>
                             <Border Grid.Row="1" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="20" CornerRadius="10">
                                 <charts:Charts Margin="10" Height="230" Width="230" ChartsType="Radar" Data="{Binding RadarData}"/>
                             </Border>
@@ -240,7 +240,7 @@
                                 <RowDefinition Height="auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="最为频繁" Foreground="{DynamicResource SubTextBrush}" FontSize="14" Margin="0,0,0,8"/>
+                            <TextBlock Text="{DynamicResource Str_Index_MostFrequent}" Foreground="{DynamicResource SubTextBrush}" FontSize="14" Margin="0,0,0,8"/>
                             <Border Grid.Row="1" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="18,14" CornerRadius="10">
                                 <charts:Charts ItemMenu="{Binding AppContextMenu}" Data="{Binding TopData}" ChartsType="List" ClickCommand="{Binding ToDetailCommand}" IsCanScroll="False"/>
                             </Border>
@@ -279,9 +279,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding WebTotalTimeText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="小时" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_HourUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="浏览" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Chart_Browse}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom">
                                     <base:DiffValue Value="{Binding WebTotalTime}" LastValue="{Binding LastWebTotalTime}" />
@@ -308,9 +308,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding WebSiteCount}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="个" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_CountUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="站点" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Chart_Sites}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom">
                                     <base:DiffValue Type="Number" Value="{Binding WebSiteCount}" LastValue="{Binding LastWebSiteCount}" />
@@ -337,9 +337,9 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock>
                                         <Run Text="{Binding WebPageCount}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/>
-                                        <Run Text="个" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                        <Run Text="{DynamicResource Str_Common_CountUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
                                     </TextBlock>
-                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="网页" Foreground="{DynamicResource SubTextBrush}"/>
+                                    <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Chart_Pages}" Foreground="{DynamicResource SubTextBrush}"/>
                                 </Grid>
                                 <Border Grid.Column="2" VerticalAlignment="Bottom">
                                     <base:DiffValue Type="Number" Value="{Binding WebPageCount}" LastValue="{Binding LastWebPageCount}" />
@@ -391,7 +391,7 @@
                                     <RowDefinition Height="auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="分类占比" FontSize="14" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Chart_CategoryShare}" FontSize="14" Foreground="{DynamicResource SubTextBrush}"/>
 
                                 <Grid Grid.Row="1" Margin="0,20,0,0">
                                     <Grid.ColumnDefinitions>
@@ -463,7 +463,7 @@
                                     <RowDefinition Height="auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="最为频繁" FontSize="14" Foreground="{DynamicResource SubTextBrush}"/>
+                                <TextBlock Text="{DynamicResource Str_Index_MostFrequent}" FontSize="14" Foreground="{DynamicResource SubTextBrush}"/>
                                 <charts:Charts IconSize="18" Grid.Row="1" Margin="0,10,0,0" Data="{Binding WebSitesTopData}" ChartsType="List" ClickCommand="{Binding ToDetailCommand}" ItemMenu="{Binding WebSiteContextMenu}"/>
                             </Grid>
                         </Border>

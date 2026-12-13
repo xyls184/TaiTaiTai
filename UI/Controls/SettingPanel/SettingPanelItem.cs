@@ -1,4 +1,5 @@
-﻿using Core.Models.Config;
+﻿using Core.Librarys;
+using Core.Models.Config;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -14,6 +15,12 @@ namespace UI.Controls.SettingPanel
 {
     public class SettingPanelItem : Control
     {
+        /// <summary>
+        /// 标题（使用独立 DependencyProperty，避免英文带空格标题触发 FrameworkElement.Name 校验异常）
+        /// </summary>
+        public string Title { get { return (string)GetValue(TitleProperty); } set { SetValue(TitleProperty, value); } }
+        public static readonly DependencyProperty TitleProperty = DependencyProperty.Register("Title", typeof(string), typeof(SettingPanelItem));
+
         /// <summary>
         /// 描述
         /// </summary>
@@ -36,8 +43,8 @@ namespace UI.Controls.SettingPanel
 
         public void Init(ConfigAttribute configAttribute_, object content_)
         {
-            Name = configAttribute_.Name;
-            Description = configAttribute_.Description;
+            Title = L10n.Tr(configAttribute_.Name);
+            Description = L10n.Tr(configAttribute_.Description);
             IsBeta = configAttribute_.IsBeta;
             Content = content_;
         }

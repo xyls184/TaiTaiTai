@@ -212,7 +212,7 @@ namespace UI.ViewModels
                 MedianSessionText = "--";
                 FragmentSubText = "--";
                 SwitchCountText = "0";
-                SwitchSubText = "0 /时";
+                SwitchSubText = L10n.T("0 /时", "0 /hr");
                 HyperfocusCountText = "0";
                 HyperfocusSubText = $"≥ {options.HyperfocusMinutes}m";
             }
@@ -221,14 +221,14 @@ namespace UI.ViewModels
                 MedianSessionText = FocusFormatHelper.FormatShortDuration(report.MedianSessionSeconds);
                 int totalSegs = Math.Max(1, report.TotalSessionCount);
                 int fragPct = (int)Math.Round(report.FragUnder30sCount * 100.0 / totalSegs);
-                FragmentSubText = $"<30s {report.FragUnder30sCount} 次 ({fragPct}%)";
+                FragmentSubText = L10n.Format("<30s {0} 次 ({1}%)", "<30s: {0} ({1}%)", report.FragUnder30sCount, fragPct);
 
                 SwitchCountText = report.TotalSwitches.ToString();
-                SwitchSubText = $"均值 {report.AvgSwitchesPerActiveHour} /时";
+                SwitchSubText = L10n.Format("均值 {0} /时", "Avg {0} /hr", report.AvgSwitchesPerActiveHour);
 
-                HyperfocusCountText = $"{report.HyperfocusEvents.Count} 次";
+                HyperfocusCountText = L10n.Format("{0} 次", "{0}", report.HyperfocusEvents.Count);
                 HyperfocusSubText = report.LateNightActiveSeconds > 0
-                    ? $"≥ {options.HyperfocusMinutes}m · 深夜 {FocusFormatHelper.FormatShortDuration(report.LateNightActiveSeconds)}"
+                    ? L10n.Format("≥ {0}m · 深夜 {1}", "≥ {0}m · Night {1}", options.HyperfocusMinutes, FocusFormatHelper.FormatShortDuration(report.LateNightActiveSeconds))
                     : $"≥ {options.HyperfocusMinutes}m";
             }
 
@@ -261,7 +261,7 @@ namespace UI.ViewModels
                         ItemKey = stat.ItemKey,
                         DisplayName = stat.DisplayName,
                         SubLabel = stat.SubLabel,
-                        TypeLabel = stat.IsWeb ? "域名" : "应用",
+                        TypeLabel = stat.IsWeb ? L10n.T("域名", "Domain") : L10n.T("应用", "App"),
                         IsWeb = stat.IsWeb,
                         IconFile = stat.IconFile,
                         HasValidIcon = FocusFormatHelper.HasValidIconFile(stat.IconFile),
@@ -291,7 +291,7 @@ namespace UI.ViewModels
                         ItemKey = ign.ItemKey,
                         DisplayName = ign.DisplayName,
                         SubLabel = ign.SubLabel,
-                        TypeLabel = ign.IsWeb ? "域名" : "应用",
+                        TypeLabel = ign.IsWeb ? L10n.T("域名", "Domain") : L10n.T("应用", "App"),
                         IsWeb = ign.IsWeb,
                         IconFile = ign.IconFile,
                         HasValidIcon = FocusFormatHelper.HasValidIconFile(ign.IconFile),

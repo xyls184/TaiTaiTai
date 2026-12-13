@@ -70,8 +70,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <button:IconButton Icon="ChevronLeft" FontSize="12" VerticalAlignment="Center" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=SetYearCommand}" CommandParameter="-1"/>
                                                     <TextBlock Width="50" Foreground="{DynamicResource StandardTextBrush}" TextAlignment="Center" Margin="5,0" VerticalAlignment="Center" >
-                                                        <Run Text="{TemplateBinding Year ,Converter= {StaticResource ToStringConverter}}"/>
-                                                        <Run Text="年"/>
+                                                        <Run Text="{TemplateBinding Year ,Converter= {StaticResource ToStringConverter}}"/><Run Text="{DynamicResource Str_DateSelect_YearUnit}"/>
                                                     </TextBlock>
                                                     <button:IconButton Icon="ChevronRight" FontSize="12" VerticalAlignment="Center" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=SetYearCommand}" CommandParameter="1"/>
 
@@ -79,8 +78,7 @@
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" x:Name="MonthSelect" Visibility="Collapsed">
                                                     <button:IconButton Icon="ChevronLeft" FontSize="12" VerticalAlignment="Center" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=SetMonthCommand}" CommandParameter="-1"/>
                                                     <TextBlock Width="30" Foreground="{DynamicResource StandardTextBrush}" TextAlignment="Center" Margin="5,0" VerticalAlignment="Center">
-                                                         <Run Text="{TemplateBinding Month ,Converter= {StaticResource ToStringConverter}}"/>
-                                                        <Run Text="月"/>
+                                                         <Run Text="{TemplateBinding Month ,Converter= {StaticResource ToStringConverter}}"/><Run Text="{DynamicResource Str_DateSelect_MonthUnit}"/>
                                                     </TextBlock>
 
                                                     <button:IconButton Icon="ChevronRight" FontSize="12" VerticalAlignment="Center" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=SetMonthCommand}" CommandParameter="1"/>
@@ -107,13 +105,13 @@
                                                             <ColumnDefinition Width="35"/>
                                                             <ColumnDefinition Width="35"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="一" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="1" Text="二" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="2" Text="三" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="3" Text="四" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="4" Text="五" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="5" Text="六" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
-                                                        <TextBlock Grid.Column="6" Text="日" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="0" Text="{DynamicResource Str_DateSelect_Mon}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="1" Text="{DynamicResource Str_DateSelect_Tue}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="2" Text="{DynamicResource Str_DateSelect_Wed}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="3" Text="{DynamicResource Str_DateSelect_Thu}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="4" Text="{DynamicResource Str_DateSelect_Fri}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="5" Text="{DynamicResource Str_DateSelect_Sat}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
+                                                        <TextBlock Grid.Column="6" Text="{DynamicResource Str_DateSelect_Sun}" HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
 
                                                     </Grid>
                                                 </Border>
@@ -206,7 +204,7 @@
                                         </Border>
                                         <Border Grid.Row="2" HorizontalAlignment="Right" Margin="0,10,0,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <button:Button Content="确认" Width="100" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=DoneCommand}"/>
+                                                <button:Button Content="{DynamicResource Str_Common_Confirm}" Width="100" Command="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:DateSelect}}, Path=DoneCommand}"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>

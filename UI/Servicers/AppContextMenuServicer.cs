@@ -52,6 +52,7 @@ namespace UI.Servicers
         {
             CreateMenu();
             theme.OnThemeChanged += Theme_OnThemeChanged;
+            Core.Librarys.L10n.LanguageChanged += (s, e) => CreateMenu();
         }
 
         private void CreateMenu()
@@ -60,31 +61,36 @@ namespace UI.Servicers
             {
                 menu.ContextMenuOpening -= SetCategory_ContextMenuOpening;
             }
-            menu = new ContextMenu();
+            if (menu == null)
+            {
+                menu = new ContextMenu();
+            }
             menu.Items.Clear();
 
             MenuItem run = new MenuItem();
-            run.Header = "启动应用";
+            run.Header = Core.Librarys.L10n.T("启动应用", "Launch App");
             run.Click += Run_Click;
 
             MenuItem openDir = new MenuItem();
-            openDir.Header = "打开应用所在目录";
+            openDir.Header = Core.Librarys.L10n.T("打开应用所在目录", "Open App Folder");
             openDir.Click += OpenDir_Click;
 
             setCategory = new MenuItem();
-            setCategory.Header = "设置分类";
+            setCategory.Header = Core.Librarys.L10n.T("设置分类", "Set Category");
 
             MenuItem editAlias = new MenuItem();
-            editAlias.Header = "编辑别名";
+            editAlias.Header = Core.Librarys.L10n.T("编辑别名", "Edit Alias");
             editAlias.Click += EditAlias_ClickAsync;
 
             setLink = new MenuItem();
-            setLink.Header = "添加关联";
+            setLink.Header = Core.Librarys.L10n.T("添加关联", "Add to Link");
 
-            block.Header = "忽略此应用";
+            block = new MenuItem();
+            block.Header = Core.Librarys.L10n.T("忽略此应用", "Ignore App");
             block.Click += Block_Click;
 
-            _whiteList.Header = "添加到白名单";
+            _whiteList = new MenuItem();
+            _whiteList.Header = Core.Librarys.L10n.T("添加到白名单", "Add to Whitelist");
             _whiteList.Click += _whiteList_Click;
 
             menu.Items.Add(run);
@@ -114,11 +120,15 @@ namespace UI.Servicers
 
             try
             {
-                string input = await _uIServicer.ShowInputModalAsync("修改别名", "请输入别名", app.Alias, (val) =>
+                string input = await _uIServicer.ShowInputModalAsync(
+                    Core.Librarys.L10n.T("修改别名", "Edit Alias"),
+                    Core.Librarys.L10n.T("请输入别名", "Enter alias"),
+                    app.Alias,
+                    (val) =>
                  {
                      if (val.Length > 15)
                      {
-                         main.Error("别名最大长度为15位字符");
+                         main.Error(Core.Librarys.L10n.T("别名最大长度为15位字符", "Alias cannot exceed 15 characters"));
                          return false;
                      }
                      return true;
@@ -130,7 +140,7 @@ namespace UI.Servicers
                 appData.UpdateApp(editApp);
                 data.Name = string.IsNullOrEmpty(input) ? editApp.Description : input;
 
-                main.Success("别名已更新");
+                main.Success(Core.Librarys.L10n.T("别名已更新", "Alias updated"));
                 Debug.WriteLine("输入内容：" + input);
             }
             catch
@@ -153,12 +163,12 @@ namespace UI.Servicers
             if (config.Behavior.ProcessWhiteList.Contains(app.Name))
             {
                 config.Behavior.ProcessWhiteList.Remove(app.Name);
-                main.Toast($"已从白名单移除此应用 {app.Description}", Controls.Window.ToastType.Success);
+                main.Toast(Core.Librarys.L10n.Format("已从白名单移除此应用 {0}", "Removed {0} from whitelist", app.Description), Controls.Window.ToastType.Success);
             }
             else
             {
                 config.Behavior.ProcessWhiteList.Add(app.Name);
-                main.Toast($"已添加至白名单 {app.Description}", Controls.Window.ToastType.Success);
+                main.Toast(Core.Librarys.L10n.Format("已添加至白名单 {0}", "Added {0} to whitelist", app.Description), Controls.Window.ToastType.Success);
             }
         }
 
@@ -188,12 +198,12 @@ namespace UI.Servicers
             if (config.Behavior.IgnoreProcessList.Contains(app.Name))
             {
                 config.Behavior.IgnoreProcessList.Remove(app.Name);
-                main.Toast($"已取消忽略此应用 {app.Description}", Controls.Window.ToastType.Success);
+                main.Toast(Core.Librarys.L10n.Format("已取消忽略此应用 {0}", "Unignored {0}", app.Description), Controls.Window.ToastType.Success);
             }
             else
             {
                 config.Behavior.IgnoreProcessList.Add(app.Name);
-                main.Toast($"已忽略此应用 {app.Description}", Controls.Window.ToastType.Success);
+                main.Toast(Core.Librarys.L10n.Format("已忽略此应用 {0}", "Ignored {0}", app.Description), Controls.Window.ToastType.Success);
 
                 newBadgeList.Add(ChartBadgeModel.IgnoreBadge);
             }
@@ -219,20 +229,20 @@ namespace UI.Servicers
             var config = appConfig.GetConfig();
             if (config.Behavior.IgnoreProcessList.Contains(app.Name))
             {
-                block.Header = "取消忽略此应用";
+                block.Header = Core.Librarys.L10n.T("取消忽略此应用", "Unignore App");
             }
             else
             {
-                block.Header = "忽略此应用";
+                block.Header = Core.Librarys.L10n.T("忽略此应用", "Ignore App");
             }
 
             if (config.Behavior.ProcessWhiteList.Contains(app.Name))
             {
-                _whiteList.Header = "从白名单移除";
+                _whiteList.Header = Core.Librarys.L10n.T("从白名单移除", "Remove from Whitelist");
             }
             else
             {
-                _whiteList.Header = "添加到白名单";
+                _whiteList.Header = Core.Librarys.L10n.T("添加到白名单", "Add to Whitelist");
             }
 
             UpdateCategory();
@@ -315,11 +325,11 @@ namespace UI.Servicers
                 link.ProcessList.Add(app.Name);
                 appConfig.Save();
 
-                main.Toast("关联成功", Controls.Window.ToastType.Success);
+                main.Toast(Core.Librarys.L10n.T("关联成功", "Linked successfully"), Controls.Window.ToastType.Success);
             }
             else
             {
-                main.Toast("关联配置不存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
+                main.Toast(Core.Librarys.L10n.T("关联配置不存在", "Link group not found"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
             }
         }
         private void SetAppCategory(ChartsDataModel data, int appId, CategoryModel category)
@@ -345,7 +355,7 @@ namespace UI.Servicers
             app.Category = category;
             appData.UpdateApp(app);
 
-            main.Toast("操作已执行", Controls.Window.ToastType.Success);
+            main.Toast(Core.Librarys.L10n.T("操作已执行", "Done"), Controls.Window.ToastType.Success);
         }
 
 
@@ -370,7 +380,7 @@ namespace UI.Servicers
             }
             else
             {
-                main.Toast("应用文件似乎不存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
+                main.Toast(Core.Librarys.L10n.T("应用文件似乎不存在", "Application file does not exist"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
             }
         }
 
@@ -389,12 +399,12 @@ namespace UI.Servicers
             if (File.Exists(app.File))
             {
                 System.Diagnostics.Process.Start(app.File);
-                main.Toast("操作已执行", Controls.Window.ToastType.Info);
+                main.Toast(Core.Librarys.L10n.T("操作已执行", "Launched"), Controls.Window.ToastType.Info);
 
             }
             else
             {
-                main.Toast("应用文件似乎不存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
+                main.Toast(Core.Librarys.L10n.T("应用文件似乎不存在", "Application file does not exist"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
             }
         }
 

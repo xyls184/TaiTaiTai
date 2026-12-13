@@ -30,7 +30,7 @@ namespace UI.Controls.Button
         public static readonly DependencyProperty TextProperty =
             DependencyProperty.Register("Text",
                 typeof(string),
-                typeof(Button));
+                typeof(Button), new PropertyMetadata(new PropertyChangedCallback(OnPropertyChanged)));
         public bool Value
         {
             get { return (bool)GetValue(ValueProperty); }
@@ -62,13 +62,15 @@ namespace UI.Controls.Button
 
         private void SetContent()
         {
-            if (string.IsNullOrEmpty(Text) || Text.IndexOf('?') == -1 || Text.IndexOf(':') == -1)
+            int qIdx = string.IsNullOrEmpty(Text) ? -1 : Text.IndexOf('?');
+            int cIdx = qIdx >= 0 ? Text.IndexOf(':', qIdx + 1) : -1;
+            if (qIdx == -1 || cIdx == -1)
             {
                 return;
             }
 
-            string yes = Text.Substring(Text.IndexOf('?') + 1, Text.IndexOf(':') - 1);
-            string no = Text.Substring(Text.IndexOf(':') + 1);
+            string yes = Text.Substring(qIdx + 1, cIdx - qIdx - 1);
+            string no = Text.Substring(cIdx + 1);
             Content = Value ? yes : no;
         }
     }

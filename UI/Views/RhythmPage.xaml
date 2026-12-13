@@ -16,14 +16,14 @@
     </Page.Resources>
     <Page.ContextMenu>
         <ContextMenu>
-            <MenuItem Header="刷新" Command="{Binding RefreshCommand}"/>
+            <MenuItem Header="{DynamicResource Str_Common_Refresh}" Command="{Binding RefreshCommand}"/>
         </ContextMenu>
     </Page.ContextMenu>
 
     <StackPanel Margin="20">
         <!-- 顶部标题与日期栏 -->
         <StackPanel Orientation="Horizontal" Margin="0,5,0,18">
-            <TextBlock Text="节律" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource Str_Rhythm_Title}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <select:DateSelect Margin="16,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
         </StackPanel>
 
@@ -34,7 +34,7 @@
                 <Grid Margin="0,0,0,10">
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="范围" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Str_Rhythm_Range}" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                             <Border Visibility="{Binding HasSelectedSlot, Converter={StaticResource BoolToVis}}"
                                     CornerRadius="5" Padding="6,2" Margin="8,0,0,0" Cursor="Hand" VerticalAlignment="Center">
                                 <Border.Background>
@@ -51,9 +51,9 @@
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource ThemeBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBlock Text="停留区间" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <TextBlock Text="{DynamicResource Str_Rhythm_StayInterval}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <Border Width="10" Height="2.5" CornerRadius="1" Background="{Binding AdaptiveSwitchBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBlock Text="切屏次数" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Str_Rhythm_Switches}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
@@ -89,7 +89,7 @@
                         <Border.InputBindings>
                             <MouseBinding MouseAction="LeftClick" Command="{Binding ClearSlotSelectionCommand}"/>
                         </Border.InputBindings>
-                        <TextBlock Text="返回全天" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeBrush}"/>
+                        <TextBlock Text="{DynamicResource Str_Rhythm_BackToAllDay}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeBrush}"/>
                     </Border>
                 </Grid>
 
@@ -151,7 +151,7 @@
         </base:View>
 
         <!-- 高频来回横跳（Tai 列表风格） -->
-        <TextBlock Text="来回横跳" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
+        <TextBlock Text="{DynamicResource Str_Rhythm_PingPong}" FontSize="14" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
         <Border Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,12" CornerRadius="10">
             <Grid>
                 <base:View Condition="not empty" Value="{Binding PingPongList}">

@@ -18,7 +18,7 @@ namespace UI.Controls.Base
         public static readonly DependencyProperty ContentProperty =
             DependencyProperty.Register("Content",
                 typeof(string),
-                typeof(Text));
+                typeof(Text), new PropertyMetadata(new PropertyChangedCallback(OnPropertyChanged)));
         public bool Value
         {
             get { return (bool)GetValue(ValueProperty); }
@@ -37,7 +37,13 @@ namespace UI.Controls.Base
 
         }
 
-        public string Content_ { get; set; }
+        public string Content_
+        {
+            get { return (string)GetValue(Content_Property); }
+            set { SetValue(Content_Property, value); }
+        }
+        public static readonly DependencyProperty Content_Property =
+            DependencyProperty.Register("Content_", typeof(string), typeof(Text));
         public Text()
         {
             DefaultStyleKey = typeof(Text);
@@ -51,13 +57,15 @@ namespace UI.Controls.Base
 
         private void SetContent()
         {
-            if (string.IsNullOrEmpty(Content) || Content.IndexOf('?') == -1 || Content.IndexOf(':') == -1)
+            int qIdx = string.IsNullOrEmpty(Content) ? -1 : Content.IndexOf('?');
+            int cIdx = qIdx >= 0 ? Content.IndexOf(':', qIdx + 1) : -1;
+            if (qIdx == -1 || cIdx == -1)
             {
                 return;
             }
 
-            string yes = Content.Substring(Content.IndexOf('?') + 1, Content.IndexOf(':') - 1);
-            string no = Content.Substring(Content.IndexOf(':') + 1);
+            string yes = Content.Substring(qIdx + 1, cIdx - qIdx - 1);
+            string no = Content.Substring(cIdx + 1);
             Content_ = Value ? yes : no;
         }
     }

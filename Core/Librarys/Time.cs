@@ -23,6 +23,23 @@ namespace Core.Librarys
         }
         public static string ToString(int seconds)
         {
+            if (L10n.IsEnglish)
+            {
+                if (seconds < 60)
+                {
+                    return seconds + "s";
+                }
+                int totalMinutes = seconds / 60;
+                int remSeconds = seconds % 60;
+                if (totalMinutes < 60)
+                {
+                    return remSeconds > 0 ? $"{totalMinutes}m {remSeconds}s" : $"{totalMinutes}m";
+                }
+                int hours = totalMinutes / 60;
+                int remMinutes = totalMinutes % 60;
+                return remMinutes > 0 ? $"{hours}h {remMinutes}m" : $"{hours}h";
+            }
+
             if (seconds < 60)
             {
                 return seconds + "秒";

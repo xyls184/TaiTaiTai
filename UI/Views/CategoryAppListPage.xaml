@@ -47,7 +47,7 @@
                     </Grid>
 
                     <Border Grid.Row="1" Margin="18,0,18,10">
-                        <input:InputBox Placeholder="搜索" Icon="Search" IconSize="13" IconColor="{DynamicResource SubTextBrush}" Height="34" CornerRadius="8" x:Name="SearchBox" Text="{Binding SearchInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                        <input:InputBox Placeholder="{DynamicResource Str_Common_Search}" Icon="Search" IconSize="13" IconColor="{DynamicResource SubTextBrush}" Height="34" CornerRadius="8" x:Name="SearchBox" Text="{Binding SearchInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                             <i:Interaction.Triggers>
                                 <i:EventTrigger EventName="KeyUp">
                                     <i:InvokeCommandAction Command="{Binding Path=SearchCommand}" CommandParameter="{Binding ElementName=SearchBox, Path=Text}"/>
@@ -143,7 +143,7 @@
                     </ListView>
 
                     <Grid Grid.Row="3" Margin="18,0">
-                        <Button:Button HorizontalAlignment="Right" Content="完成" Width="100" VerticalAlignment="Center" Command="{Binding ChoosedCommand}"/>
+                        <Button:Button HorizontalAlignment="Right" Content="{DynamicResource Str_Common_Done}" Width="100" VerticalAlignment="Center" Command="{Binding ChoosedCommand}"/>
                     </Grid>
                 </Grid>
                 </Border>
@@ -174,7 +174,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <TextBlock Text="分类" FontSize="20" FontWeight="Medium" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource Str_Category_Title}" FontSize="20" FontWeight="Medium" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                 </Border>
 
                 <base:Icon IconType="ChevronRightMed" Margin="6,2,8,0" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
@@ -212,7 +212,7 @@
                                 </Style>
                             </Border.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="应用" FontSize="12.5" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Common_App}" FontSize="12.5" VerticalAlignment="Center">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
@@ -247,7 +247,7 @@
                                 </Style>
                             </Border.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="网页" FontSize="12.5" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_Common_WebPage}" FontSize="12.5" VerticalAlignment="Center">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
@@ -269,10 +269,10 @@
                 <!-- 右侧操作组：搜索 + 排序 + 选择 -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <input:InputBox Width="190" Height="34" CornerRadius="8" Icon="Search" IconSize="13" IconColor="{DynamicResource SubTextBrush}"
-                                    Placeholder="搜索" Text="{Binding ListSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
+                                    Placeholder="{DynamicResource Str_Common_Search}" Text="{Binding ListSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
                     <select:Select Margin="8,0,0,0" Height="34" Padding="12,0" IsShowIcon="False"
                                    SelectedItem="{Binding SelectedSortOption, Mode=TwoWay}" Options="{Binding SortOptions}" VerticalAlignment="Center"/>
-                    <Button:Button Margin="8,0,0,0" Height="34" Width="88" Icon="Add" Content="选择" Command="{Binding ShowChooseCommand}" VerticalAlignment="Center"/>
+                    <Button:Button Margin="8,0,0,0" Height="34" MinWidth="88" Padding="12,0" Icon="Add" Content="{DynamicResource Str_Common_Select}" Command="{Binding ShowChooseCommand}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Grid>
 
@@ -285,8 +285,8 @@
                       VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True">
                 <ListView.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="查看详情" Command="{Binding GotoDetailCommand}" CommandParameter="{Binding SelectedDisplayItem}"/>
-                        <MenuItem Header="从分类中移除" Command="{Binding DelCommand}" CommandParameter="{Binding SelectedDisplayItem}"/>
+                        <MenuItem Header="{DynamicResource Str_Category_ViewDetail}" Command="{Binding GotoDetailCommand}" CommandParameter="{Binding SelectedDisplayItem}"/>
+                        <MenuItem Header="{DynamicResource Str_Category_RemoveFrom}" Command="{Binding DelCommand}" CommandParameter="{Binding SelectedDisplayItem}"/>
                     </ContextMenu>
                 </ListView.ContextMenu>
                 <i:Interaction.Triggers>

@@ -70,17 +70,22 @@ namespace UI.ViewModels
 
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "按天","按周","按月","按年"
+                L10n.T("按天", "Day"),
+                L10n.T("按周", "Week"),
+                L10n.T("按月", "Month"),
+                L10n.T("按年", "Year")
             };
 
             var weekOptions = new List<SelectItemModel>();
             weekOptions.Add(new SelectItemModel()
             {
-                Name = "本周"
+                Id = 0,
+                Name = L10n.T("本周", "This Week")
             });
             weekOptions.Add(new SelectItemModel()
             {
-                Name = "上周"
+                Id = 1,
+                Name = L10n.T("上周", "Last Week")
             });
 
             WeekOptions = weekOptions;
@@ -128,35 +133,35 @@ namespace UI.ViewModels
             AppContextMenu = new System.Windows.Controls.ContextMenu();
             AppContextMenu.Opened += AppContextMenu_Opened;
             MenuItem open = new MenuItem();
-            open.Header = "启动应用";
+            open.Header = L10n.T("启动应用", "Launch App");
             open.Click += (e, c) =>
             {
                 OnInfoMenuActionCommand("open exe");
             };
 
             MenuItem copyProcessName = new MenuItem();
-            copyProcessName.Header = "复制应用进程名称";
+            copyProcessName.Header = L10n.T("复制应用进程名称", "Copy Process Name");
             copyProcessName.Click += (e, c) =>
             {
                 OnInfoMenuActionCommand("copy processname");
             };
 
             MenuItem copyProcessFile = new MenuItem();
-            copyProcessFile.Header = "复制应用文件路径";
+            copyProcessFile.Header = L10n.T("复制应用文件路径", "Copy Executable Path");
             copyProcessFile.Click += (e, c) =>
             {
                 OnInfoMenuActionCommand("copy process file");
             };
 
             MenuItem openDir = new MenuItem();
-            openDir.Header = "打开应用所在目录";
+            openDir.Header = L10n.T("打开应用所在目录", "Open App Folder");
             openDir.Click += (e, c) =>
             {
                 OnInfoMenuActionCommand("open dir");
             };
 
             MenuItem reLoadData = new MenuItem();
-            reLoadData.Header = "刷新";
+            reLoadData.Header = L10n.T("刷新", "Refresh");
             reLoadData.Click += async (e, c) =>
             {
                 LoadChartData();
@@ -164,13 +169,13 @@ namespace UI.ViewModels
             };
 
             MenuItem clear = new MenuItem();
-            clear.Header = "清空统计";
+            clear.Header = L10n.T("清空统计", "Clear Stats");
             clear.Click += ClearAppData_Click;
 
             _setCategoryMenuItem = new MenuItem();
-            _setCategoryMenuItem.Header = "设置分类";
+            _setCategoryMenuItem.Header = L10n.T("设置分类", "Set Category");
             MenuItem editAlias = new MenuItem();
-            editAlias.Header = "编辑别名";
+            editAlias.Header = L10n.T("编辑别名", "Edit Alias");
             editAlias.Click += EditAlias_ClickAsync;
 
             _whiteListMenuItem = new MenuItem();
@@ -179,12 +184,12 @@ namespace UI.ViewModels
                 if (config.Behavior.ProcessWhiteList.Contains(App.Name))
                 {
                     config.Behavior.ProcessWhiteList.Remove(App.Name);
-                    main.Toast($"已从白名单移除此应用 {App.Description}", Controls.Window.ToastType.Success);
+                    main.Toast(L10n.Format("已从白名单移除此应用 {0}", "Removed {0} from whitelist", App.Description), Controls.Window.ToastType.Success);
                 }
                 else
                 {
                     config.Behavior.ProcessWhiteList.Add(App.Name);
-                    main.Toast($"已添加至白名单 {App.Description}", Controls.Window.ToastType.Success);
+                    main.Toast(L10n.Format("已添加至白名单 {0}", "Added {0} to whitelist", App.Description), Controls.Window.ToastType.Success);
                 }
             };
 
@@ -208,11 +213,11 @@ namespace UI.ViewModels
             var app = appData.GetApp(App.ID);
             try
             {
-                string input = await _uIServicer.ShowInputModalAsync("修改别名", "请输入别名", app.Alias, (val) =>
+                string input = await _uIServicer.ShowInputModalAsync(L10n.T("修改别名", "Edit Alias"), L10n.T("请输入别名", "Enter alias"), app.Alias, (val) =>
                 {
                     if (val.Length > 15)
                     {
-                        main.Error("别名最大长度为15位字符");
+                        main.Error(L10n.T("别名最大长度为15位字符", "Alias cannot exceed 15 characters"));
                         return false;
                     }
                     return true;
@@ -223,7 +228,7 @@ namespace UI.ViewModels
                 appData.UpdateApp(app);
                 App = app;
 
-                main.Success("别名已更新");
+                main.Success(L10n.T("别名已更新", "Alias updated"));
             }
             catch
             {
@@ -234,13 +239,13 @@ namespace UI.ViewModels
 
         private async void ClearAppData_Click(object sender, RoutedEventArgs e)
         {
-            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync("清空确认", "是否确定清空此应用的所有统计数据？");
+            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync(L10n.T("清空确认", "Confirm Clear"), L10n.T("是否确定清空此应用的所有统计数据？", "Clear all usage statistics for this app?"));
             if (isConfirm)
             {
                 data.Clear(App.ID);
                 LoadChartData();
                 await LoadData();
-                main.Toast("操作已执行", Controls.Window.ToastType.Success, Controls.Base.IconTypes.Accept);
+                main.Toast(L10n.T("操作已执行", "Done"), Controls.Window.ToastType.Success, Controls.Base.IconTypes.Accept);
             }
         }
 
@@ -264,11 +269,11 @@ namespace UI.ViewModels
 
             if (config.Behavior.ProcessWhiteList.Contains(App.Name))
             {
-                _whiteListMenuItem.Header = "从白名单移除";
+                _whiteListMenuItem.Header = L10n.T("从白名单移除", "Remove from Whitelist");
             }
             else
             {
-                _whiteListMenuItem.Header = "添加到白名单";
+                _whiteListMenuItem.Header = L10n.T("添加到白名单", "Add to Whitelist");
             }
         }
 
@@ -326,7 +331,7 @@ namespace UI.ViewModels
                     }
                     else
                     {
-                        main.Toast("应用文件似乎不存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
+                        main.Toast(L10n.T("应用文件似乎不存在", "Application file does not exist"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
                     }
                     break;
                 case "open exe":
@@ -336,7 +341,7 @@ namespace UI.ViewModels
                     }
                     else
                     {
-                        main.Toast("应用似乎不存在", Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
+                        main.Toast(L10n.T("应用似乎不存在", "Application does not exist"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.IncidentTriangle);
                     }
                     break;
                     //case "geticon":
@@ -360,7 +365,9 @@ namespace UI.ViewModels
 
         private async void OnClearSelectMonthDataCommand(object obj)
         {
-            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync("清空确认", $"是否确定清空此应用 {Date.Year}年{Date.Month}月 的数据？");
+            bool isConfirm = await _uIServicer.ShowConfirmDialogAsync(
+                L10n.T("清空确认", "Confirm Clear"),
+                L10n.Format("是否确定清空此应用 {0}年{1}月 的数据？", "Clear all data for this app in {0}-{1:D2}?", Date.Year, Date.Month));
             if (isConfirm)
             {
                 await Clear();
@@ -373,13 +380,13 @@ namespace UI.ViewModels
             {
                 config.Behavior.IgnoreProcessList.Add(App.Name);
                 IsIgnore = true;
-                main.Toast("应用已忽略", Controls.Window.ToastType.Success);
+                main.Toast(L10n.T("应用已忽略", "App ignored"), Controls.Window.ToastType.Success);
             }
             else
             {
                 config.Behavior.IgnoreProcessList.Remove(App.Name);
                 IsIgnore = false;
-                main.Toast("已取消忽略", Controls.Window.ToastType.Success);
+                main.Toast(L10n.T("已取消忽略", "Unignored"), Controls.Window.ToastType.Success);
             }
 
             appConfig.Save();
@@ -520,11 +527,11 @@ namespace UI.ViewModels
                     DateTime end = new DateTime(Date.Year, Date.Month, DateTime.DaysInMonth(Date.Year, Date.Month));
                     var monthAllData = data.GetDateRangelogList(start, end);
 
-                    LongDay = "暂无数据";
+                    LongDay = L10n.T("暂无数据", "No data");
                     if (monthData.Count > 0)
                     {
                         var longDayData = monthData.OrderByDescending(m => m.Time).FirstOrDefault();
-                        LongDay = longDayData.Date.ToString("最长一天是在 dd 号，使用了 " + Time.ToString(longDayData.Time));
+                        LongDay = L10n.Format("最长一天是在 {0} 号，使用了 {1}", "Peak day: day {0}, {1}", longDayData.Date.Day.ToString("D2"), Time.ToString(longDayData.Time));
 
                     }
 
@@ -536,7 +543,7 @@ namespace UI.ViewModels
                     }
                     else
                     {
-                        Ratio = "暂无数据";
+                        Ratio = L10n.T("暂无数据", "No data");
                     }
                     Data = MapToChartsData(monthData);
                     if (Data.Count == 0)
@@ -556,12 +563,12 @@ namespace UI.ViewModels
             {
                 if (App != null)
                 {
-                    main.Toast("正在处理");
+                    main.Toast(L10n.T("正在处理", "Processing..."));
                     data.Clear(App.ID, Date);
 
                     await LoadData();
                     await LoadInfo();
-                    main.Toast("已清空");
+                    main.Toast(L10n.T("已清空", "Cleared"));
                 }
             }
             );
@@ -624,15 +631,15 @@ namespace UI.ViewModels
             DataMaximum = 0;
             Task.Run(() =>
             {
-                var weekDateArr = SelectedWeek.Name == "本周" ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
+                var weekDateArr = SelectedWeek?.Id == 0 ? Time.GetThisWeekDate() : Time.GetLastWeekDate();
 
-                WeekDateStr = weekDateArr[0].ToString("yyyy年MM月dd日") + " 到 " + weekDateArr[1].ToString("yyyy年MM月dd日");
+                WeekDateStr = L10n.FormatWeekRange(weekDateArr[0], weekDateArr[1]);
 
                 var list = data.GetAppRangeData(App.ID, weekDateArr[0], weekDateArr[1]);
 
                 var chartData = new List<ChartsDataModel>();
 
-                string[] weekNames = { "周一", "周二", "周三", "周四", "周五", "周六", "周日", };
+                string[] weekNames = L10n.GetWeekdayNames();
                 foreach (var item in list)
                 {
 
@@ -694,11 +701,7 @@ namespace UI.ViewModels
 
                 var chartData = new List<ChartsDataModel>();
 
-                string[] names = new string[12];
-                for (int i = 0; i < 12; i++)
-                {
-                    names[i] = (i + 1) + "月";
-                }
+                string[] names = L10n.GetMonthNames();
 
                 foreach (var item in list)
                 {

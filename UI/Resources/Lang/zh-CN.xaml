@@ -1,0 +1,207 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 通用 / 导航 -->
+    <sys:String x:Key="Str_Nav_Overview">概览</sys:String>
+    <sys:String x:Key="Str_Nav_Stats">统计</sys:String>
+    <sys:String x:Key="Str_Nav_Details">详细</sys:String>
+    <sys:String x:Key="Str_Nav_Categories">分类</sys:String>
+    <sys:String x:Key="Str_Nav_Focus">专注</sys:String>
+    <sys:String x:Key="Str_Nav_Rhythm">节律</sys:String>
+    <sys:String x:Key="Str_Nav_Settings">设置</sys:String>
+
+    <sys:String x:Key="Str_Common_Refresh">刷新</sys:String>
+    <sys:String x:Key="Str_Common_Search">搜索</sys:String>
+    <sys:String x:Key="Str_Common_Done">完成</sys:String>
+    <sys:String x:Key="Str_Common_Select">选择</sys:String>
+    <sys:String x:Key="Str_Common_Edit">编辑</sys:String>
+    <sys:String x:Key="Str_Common_Import">导入</sys:String>
+    <sys:String x:Key="Str_Common_Remove">移除</sys:String>
+    <sys:String x:Key="Str_Common_Confirm">确认</sys:String>
+    <sys:String x:Key="Str_Common_OK">确定</sys:String>
+    <sys:String x:Key="Str_Common_Cancel">取消</sys:String>
+    <sys:String x:Key="Str_Common_Close">关闭</sys:String>
+    <sys:String x:Key="Str_Common_Back">返回</sys:String>
+    <sys:String x:Key="Str_Common_Minimize">最小化</sys:String>
+    <sys:String x:Key="Str_Common_Maximize">最大化</sys:String>
+    <sys:String x:Key="Str_Common_Restore">向下还原</sys:String>
+    <sys:String x:Key="Str_Common_Collapse">收起</sys:String>
+    <sys:String x:Key="Str_Common_App">应用</sys:String>
+    <sys:String x:Key="Str_Common_Website">网站</sys:String>
+    <sys:String x:Key="Str_Common_WebPage">网页</sys:String>
+    <sys:String x:Key="Str_Common_HourUnit">小时</sys:String>
+    <sys:String x:Key="Str_Common_CountUnit">个</sys:String>
+    <sys:String x:Key="Str_Common_Total">总计</sys:String>
+    <sys:String x:Key="Str_Common_NothingHere">什么都没有</sys:String>
+    <sys:String x:Key="Str_Common_NoData">暂时没有数据</sys:String>
+    <sys:String x:Key="Str_Common_On">开</sys:String>
+    <sys:String x:Key="Str_Common_Off">关</sys:String>
+
+    <!-- 概览页 -->
+    <sys:String x:Key="Str_Index_Title">概览</sys:String>
+    <sys:String x:Key="Str_Index_MostFrequent">最为频繁</sys:String>
+    <sys:String x:Key="Str_Index_More">更多</sys:String>
+
+    <!-- 统计页 -->
+    <sys:String x:Key="Str_Chart_Title">统计</sys:String>
+    <sys:String x:Key="Str_Chart_AppCount">应用量</sys:String>
+    <sys:String x:Key="Str_Chart_LongestUse">最长使用</sys:String>
+    <sys:String x:Key="Str_Chart_Categories">分类</sys:String>
+    <sys:String x:Key="Str_Chart_Browse">浏览</sys:String>
+    <sys:String x:Key="Str_Chart_Sites">站点</sys:String>
+    <sys:String x:Key="Str_Chart_Pages">网页</sys:String>
+    <sys:String x:Key="Str_Chart_CategoryShare">分类占比</sys:String>
+
+    <!-- 详细页 -->
+    <sys:String x:Key="Str_Data_Title">详细</sys:String>
+
+    <!-- 分类页与分类详情页 -->
+    <sys:String x:Key="Str_Category_Title">分类</sys:String>
+    <sys:String x:Key="Str_Category_ModalTitleToggle">?创建:编辑</sys:String>
+    <sys:String x:Key="Str_Category_TypeSuffix">分类</sys:String>
+    <sys:String x:Key="Str_Category_NameLabel">分类名称</sys:String>
+    <sys:String x:Key="Str_Category_ColorTip">选择分类颜色</sys:String>
+    <sys:String x:Key="Str_Category_NamePlaceholder">请输入分类名称</sys:String>
+    <sys:String x:Key="Str_Category_IconLabel">图标</sys:String>
+    <sys:String x:Key="Str_Category_DirMatch">目录匹配</sys:String>
+    <sys:String x:Key="Str_Category_AddDir">添加目录</sys:String>
+    <sys:String x:Key="Str_Category_SubmitToggle">?创建:更新</sys:String>
+    <sys:String x:Key="Str_Category_New">新建分类</sys:String>
+    <sys:String x:Key="Str_Category_AiPromptBtn">AI 分类提示词</sys:String>
+    <sys:String x:Key="Str_Category_AiPromptTip">复制英文提示词，用于让 AI 对数据库内未分类应用与网站进行归类</sys:String>
+    <sys:String x:Key="Str_Category_ViewAppList">查看分类应用列表</sys:String>
+    <sys:String x:Key="Str_Category_Delete">删除分类</sys:String>
+    <sys:String x:Key="Str_Category_AppNumTip">分类应用数量</sys:String>
+    <sys:String x:Key="Str_Category_ItemSuffix"> 项</sys:String>
+    <sys:String x:Key="Str_Category_ViewSiteList">查看网站列表</sys:String>
+    <sys:String x:Key="Str_Category_ViewDetail">查看详情</sys:String>
+    <sys:String x:Key="Str_Category_RemoveFrom">从分类中移除</sys:String>
+    <sys:String x:Key="Str_Category_SelectSite">选择站点</sys:String>
+    <sys:String x:Key="Str_Category_SiteList">站点列表</sys:String>
+
+    <!-- 应用详情 & 站点详情 -->
+    <sys:String x:Key="Str_Detail_ProcessIgnoredTip">该进程将不再统计使用时长</sys:String>
+    <sys:String x:Key="Str_Detail_AppIgnoredTip">该应用将不再统计使用时长</sys:String>
+    <sys:String x:Key="Str_Detail_Ignored">已被忽略</sys:String>
+    <sys:String x:Key="Str_Detail_ProcessNameTip">进程名</sys:String>
+    <sys:String x:Key="Str_Detail_RegexIgnored">已被正则忽略匹配</sys:String>
+    <sys:String x:Key="Str_Detail_AliasTip">别名</sys:String>
+    <sys:String x:Key="Str_Detail_AppProcessTip">应用进程名称</sys:String>
+    <sys:String x:Key="Str_Detail_AppDescTip">应用描述</sys:String>
+    <sys:String x:Key="Str_Detail_AppPathTip">应用文件路径</sys:String>
+    <sys:String x:Key="Str_Detail_LinkTip">关联</sys:String>
+    <sys:String x:Key="Str_Detail_TodayDurationTip">今日使用总时长</sys:String>
+    <sys:String x:Key="Str_Detail_VsYesterday">相比昨日</sys:String>
+    <sys:String x:Key="Str_Detail_BlockApp">忽略此应用</sys:String>
+    <sys:String x:Key="Str_Detail_UnblockApp">取消忽略</sys:String>
+    <sys:String x:Key="Str_Detail_DurationStats">时长统计</sys:String>
+    <sys:String x:Key="Str_Detail_MonthlyOverview">月度总览</sys:String>
+    <sys:String x:Key="Str_Detail_ClearMonthTip">清空此应用在该月的统计数据</sys:String>
+    <sys:String x:Key="Str_Detail_ClearMonth">清空该月统计</sys:String>
+    <sys:String x:Key="Str_Detail_MonthTotalPrefix">该月累计使用 </sys:String>
+    <sys:String x:Key="Str_Detail_MonthShareText">在当月所有使用应用时长中占比</sys:String>
+
+    <sys:String x:Key="Str_WebDetail_SiteIgnoredTip">该站点数据将不会被统计</sys:String>
+    <sys:String x:Key="Str_WebDetail_DomainTip">域名</sys:String>
+    <sys:String x:Key="Str_WebDetail_SiteNameTip">网站名称</sys:String>
+    <sys:String x:Key="Str_WebDetail_SiteCatTip">网站分类</sys:String>
+    <sys:String x:Key="Str_WebDetail_BrowseDetails">浏览详情</sys:String>
+    <sys:String x:Key="Str_WebDetail_PagesSuffix"> 个网页</sys:String>
+    <sys:String x:Key="Str_WebDetail_OpenPage">打开网页</sys:String>
+    <sys:String x:Key="Str_WebDetail_CopyUrl">复制链接</sys:String>
+    <sys:String x:Key="Str_WebDetail_CopyTitle">复制标题</sys:String>
+    <sys:String x:Key="Str_WebDetail_VisitTimeTip">访问时间</sys:String>
+    <sys:String x:Key="Str_WebDetail_BrowseDurationTip">浏览时长</sys:String>
+
+    <!-- 专注页 -->
+    <sys:String x:Key="Str_Focus_Title">专注</sys:String>
+    <sys:String x:Key="Str_Focus_MedianSession">单次中位</sys:String>
+    <sys:String x:Key="Str_Focus_SwitchCount">切换次数</sys:String>
+    <sys:String x:Key="Str_Focus_Hyperfocus">超聚焦</sys:String>
+    <sys:String x:Key="Str_Focus_Timeline">专注时间轴</sys:String>
+    <sys:String x:Key="Str_Focus_AppsAndDomains">应用和域名</sys:String>
+    <sys:String x:Key="Str_Focus_Cumulative">累计</sys:String>
+    <sys:String x:Key="Str_Focus_Longest">最长</sys:String>
+    <sys:String x:Key="Str_Focus_Effective">有效专注</sys:String>
+    <sys:String x:Key="Str_Focus_Count">次数</sys:String>
+
+    <!-- 节律页 -->
+    <sys:String x:Key="Str_Rhythm_Title">节律</sys:String>
+    <sys:String x:Key="Str_Rhythm_Range">范围</sys:String>
+    <sys:String x:Key="Str_Rhythm_StayInterval">停留区间</sys:String>
+    <sys:String x:Key="Str_Rhythm_Switches">切屏次数</sys:String>
+    <sys:String x:Key="Str_Rhythm_BackToAllDay">返回全天</sys:String>
+    <sys:String x:Key="Str_Rhythm_PingPong">来回横跳</sys:String>
+
+    <!-- 设置页 -->
+    <sys:String x:Key="Str_Setting_Title">设置</sys:String>
+    <sys:String x:Key="Str_Setting_Timeline">时间轴</sys:String>
+    <sys:String x:Key="Str_Setting_LaneCount">时间轴显示行数</sys:String>
+    <sys:String x:Key="Str_Setting_LaneCountDesc">设置前 X 项独立占用的泳道数量，其余应用和域名自动归入「其他」（默认 3 项）</sys:String>
+    <sys:String x:Key="Str_Setting_OverviewBar">时间轴顶部分类条</sys:String>
+    <sys:String x:Key="Str_Setting_OverviewBarDesc">在时间轴上方按分类汇总展示时间块，与下方泳道保持同步缩放与对齐</sys:String>
+    <sys:String x:Key="Str_Setting_IgnoreCatColor">时间轴忽略分组染色</sys:String>
+    <sys:String x:Key="Str_Setting_IgnoreCatColorDesc">开启后下方各泳道恢复按应用/域名独立配色，不再统一使用分类颜色</sys:String>
+    <sys:String x:Key="Str_Setting_LaneSort">泳道排序方式</sys:String>
+    <sys:String x:Key="Str_Setting_LaneSortDesc">决定前 X 项主泳道的优先挑选顺序（已置顶对象始终优先占行）</sys:String>
+    <sys:String x:Key="Str_Setting_AnalysisRules">分析规则</sys:String>
+    <sys:String x:Key="Str_Setting_HyperfocusThreshold">超聚焦判定阈值</sys:String>
+    <sys:String x:Key="Str_Setting_HyperfocusThresholdDesc">单次连续停留达到该时长时计入超聚焦事件，并在时间轴色块边缘高亮提示</sys:String>
+    <sys:String x:Key="Str_Setting_FilterInternalPages">过滤浏览器内部页</sys:String>
+    <sys:String x:Key="Str_Setting_FilterInternalPagesDesc">自动忽略 about:*、chrome:*、edge:* 与扩展内部页面，避免空白页或设置页干扰统计</sys:String>
+
+    <sys:String x:Key="Str_Setting_DeleteData">删除数据</sys:String>
+    <sys:String x:Key="Str_Setting_From">从</sys:String>
+    <sys:String x:Key="Str_Setting_To">到</sys:String>
+    <sys:String x:Key="Str_Setting_Execute">执行</sys:String>
+    <sys:String x:Key="Str_Setting_DeleteIrreversibleTip">删除并且不可恢复</sys:String>
+
+    <sys:String x:Key="Str_Setting_ExportData">导出数据</sys:String>
+    <sys:String x:Key="Str_Setting_ExportFormatDesc">导出为xlsx和csv格式。</sys:String>
+    <sys:String x:Key="Str_Setting_Export">导出</sys:String>
+    <sys:String x:Key="Str_Setting_OpenDbFolder">打开数据库文件夹</sys:String>
+    <sys:String x:Key="Str_Setting_OpenBackupFolder">打开备份文件夹</sys:String>
+
+    <sys:String x:Key="Str_Setting_LegacyImport">导入旧版数据</sys:String>
+    <sys:String x:Key="Str_Setting_LegacyImportTitle">从旧版 Tai 替换导入</sys:String>
+    <sys:String x:Key="Str_Setting_LegacyImportBtn">导入旧版数据</sys:String>
+    <sys:String x:Key="Str_Setting_BrowseOtherFile">手动选择其他文件</sys:String>
+
+    <sys:String x:Key="Str_Setting_DbMaintain">数据库维护</sys:String>
+    <sys:String x:Key="Str_Setting_AutoBackup">定期自动备份</sys:String>
+    <sys:String x:Key="Str_Setting_AutoBackupDesc">默认关闭；开启后每 7 天在 Data/backup 下保留一份在线热备份（最多保留 5 份）</sys:String>
+    <sys:String x:Key="Str_Setting_CheckCompactBackup">完整性校验、压缩与手动备份</sys:String>
+    <sys:String x:Key="Str_Setting_BackupDb">备份数据库</sys:String>
+    <sys:String x:Key="Str_Setting_MaintainDb">检查并压缩</sys:String>
+
+    <sys:String x:Key="Str_Setting_AboutVersionPrefix">Tai 版本号 </sys:String>
+    <sys:String x:Key="Str_Setting_CheckUpdate">检查更新</sys:String>
+    <sys:String x:Key="Str_Setting_BrowserPlugin">浏览器统计插件</sys:String>
+    <sys:String x:Key="Str_Setting_OpenSourcePrefix">开源 </sys:String>
+    <sys:String x:Key="Str_Setting_ReleasesPrefix">发布 </sys:String>
+    <sys:String x:Key="Str_Setting_UpstreamPrefix">原项目 </sys:String>
+    <sys:String x:Key="Str_Setting_ThirdPartyNotice">外部资源声明 </sys:String>
+    <sys:String x:Key="Str_Setting_IconSource">Icon 来自微软 Emoji</sys:String>
+
+    <!-- 控件主题 -->
+    <sys:String x:Key="Str_ColorSelect_Title">选择颜色</sys:String>
+    <sys:String x:Key="Str_ColorSelect_Custom">自定义颜色</sys:String>
+    <sys:String x:Key="Str_IconSelect_Title">选择图标</sys:String>
+    <sys:String x:Key="Str_IconSelect_Custom">自定义图片</sys:String>
+    <sys:String x:Key="Str_ImageSelect_Pick">选择图片</sys:String>
+    <sys:String x:Key="Str_DatePicker_Year">年份</sys:String>
+    <sys:String x:Key="Str_DatePicker_Month">月份</sys:String>
+    <sys:String x:Key="Str_DateSelect_YearUnit">年</sys:String>
+    <sys:String x:Key="Str_DateSelect_MonthUnit">月</sys:String>
+    <sys:String x:Key="Str_DateSelect_Mon">一</sys:String>
+    <sys:String x:Key="Str_DateSelect_Tue">二</sys:String>
+    <sys:String x:Key="Str_DateSelect_Wed">三</sys:String>
+    <sys:String x:Key="Str_DateSelect_Thu">四</sys:String>
+    <sys:String x:Key="Str_DateSelect_Fri">五</sys:String>
+    <sys:String x:Key="Str_DateSelect_Sat">六</sys:String>
+    <sys:String x:Key="Str_DateSelect_Sun">日</sys:String>
+    <sys:String x:Key="Str_SettingPanel_BetaTip">该功能或选项处于测试阶段，可能会出现预料之外的问题</sys:String>
+    <sys:String x:Key="Str_SettingPanel_DeleteItem">删除此项</sys:String>
+    <sys:String x:Key="Str_SettingPanel_RemoveItemTip">移除此项</sys:String>
+</ResourceDictionary>

@@ -22,6 +22,7 @@ namespace UI.Servicers
         /// 当前主题名称
         /// </summary>
         private string themeName;
+        private string currentLanguage;
         private MainWindow mainWindow;
         private Collection<ResourceDictionary> MergedDictionaries;
         private readonly string[] themeOptions = { "Light", "Dark", "System" };
@@ -61,9 +62,15 @@ namespace UI.Servicers
                 HandleWindowSizeChangedEvent();
             }
 
+            if (oldConfig.General.Language != newConfig.General.Language)
+            {
+                LoadLanguage(newConfig.General.Language);
+            }
+
         }
         public void Init()
         {
+            LoadLanguage(appConfig.GetConfig().General.Language, notifyChange: true);
             LoadTheme(ResolveThemeName(appConfig.GetConfig().General.Theme));
             if (!_systemEventsSubscribed)
             {
@@ -130,6 +137,47 @@ namespace UI.Servicers
                 }
             }));
         }
+        public void LoadLanguage(int languageSetting, bool notifyChange = true)
+        {
+            L10n.ApplyLanguage(languageSetting);
+            string targetLang = L10n.CurrentLanguage;
+
+            Action applyDict = () =>
+            {
+                if (MergedDictionaries == null)
+                {
+                    return;
+                }
+                var langDict = GetResourceDictionary($"pack://application:,,,/Tai;component/Resources/Lang/{targetLang}.xaml");
+                if (langDict == null)
+                {
+                    return;
+                }
+                var oldLangs = MergedDictionaries
+                    .Where(m => m.Source != null && m.Source.OriginalString.Contains("/Resources/Lang/"))
+                    .ToList();
+                foreach (var oldLang in oldLangs)
+                {
+                    MergedDictionaries.Remove(oldLang);
+                }
+                MergedDictionaries.Insert(0, langDict);
+                currentLanguage = targetLang;
+                if (notifyChange)
+                {
+                    L10n.NotifyLanguageChanged();
+                }
+            };
+
+            if (Application.Current?.Dispatcher != null && !Application.Current.Dispatcher.CheckAccess())
+            {
+                Application.Current.Dispatcher.Invoke(applyDict);
+            }
+            else
+            {
+                applyDict();
+            }
+        }
+
         public void LoadTheme(string themeName, bool isRefresh = false)
         {
             if (string.IsNullOrEmpty(themeName))

@@ -11,6 +11,12 @@ namespace Core.Models.Config
     /// </summary>
     public class GeneralModel
     {
+        /// <summary>
+        /// 界面显示语言（0=跟随系统，1=简体中文，2=English）
+        /// </summary>
+        [Config(Options = "跟随系统|简体中文|English", Name = "语言", Description = "设置界面显示语言（跟随系统、简体中文或 English）", Group = "基础")]
+        public int Language { get; set; } = 0;
+
         [Config(Name = "开机自启动", Description = "在电脑启动时自动运行 Tai", Group = "基础")]
         /// <summary>
         /// 是否启用开机自启动

@@ -143,12 +143,12 @@ namespace UI.Controls.Charts
             if (size > 0 && size < 8) //防止历史数值太小界面无显示效果
                 size = 8;
             ValueBlockObj.Width = ValueBlockObj.Height = size;
-            ToolTip = Data.DateTime.ToString("yyyy年MM月dd日") + " " + (string.IsNullOrEmpty(Data.Tag) ? "无数据" : Data.Tag);
+            ToolTip = Core.Librarys.L10n.FormatDate(Data.DateTime) + " " + (string.IsNullOrEmpty(Data.Tag) ? Core.Librarys.L10n.T("无数据", "No data") : Data.Tag);
 
             if (Data.DateTime.Date == DateTime.Now.Date)
             {
                 IsSelected = true;
-                ToolTip = "[今日] " + ToolTip;
+                ToolTip = Core.Librarys.L10n.T("[今日] ", "[Today] ") + ToolTip;
             }
             //ValueTextObj.Text = Data.DateTime.Day.ToString();
             //NameTextObj.Text = Data.Name;

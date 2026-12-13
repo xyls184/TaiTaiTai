@@ -51,6 +51,7 @@ namespace UI.Servicers
         {
             CreateMenu();
             _theme.OnThemeChanged += Theme_OnThemeChanged;
+            Core.Librarys.L10n.LanguageChanged += (s, e) => CreateMenu();
         }
 
         private void CreateMenu()
@@ -59,23 +60,26 @@ namespace UI.Servicers
             {
                 _menu.ContextMenuOpening -= _menu_ContextMenuOpening;
             }
-            _menu = new ContextMenu();
+            if (_menu == null)
+            {
+                _menu = new ContextMenu();
+            }
             _menu.Items.Clear();
 
             MenuItem open = new MenuItem();
-            open.Header = "在浏览器打开网站";
+            open.Header = Core.Librarys.L10n.T("在浏览器打开网站", "Open in Browser");
             open.Click += Open_Click; ;
 
 
             _setCategory = new MenuItem();
-            _setCategory.Header = "设置分类";
+            _setCategory.Header = Core.Librarys.L10n.T("设置分类", "Set Category");
 
             MenuItem editAlias = new MenuItem();
-            editAlias.Header = "编辑别名";
+            editAlias.Header = Core.Librarys.L10n.T("编辑别名", "Edit Alias");
             editAlias.Click += EditAlias_ClickAsync;
 
             _block = new MenuItem();
-            _block.Header = "忽略此网站";
+            _block.Header = Core.Librarys.L10n.T("忽略此网站", "Ignore Site");
             _block.Click += Block_Click;
 
             _site = new MenuItem();
@@ -98,11 +102,15 @@ namespace UI.Servicers
 
             try
             {
-                string input = await _uIServicer.ShowInputModalAsync("修改别名", "请输入别名", site.Alias, (val) =>
+                string input = await _uIServicer.ShowInputModalAsync(
+                    Core.Librarys.L10n.T("修改别名", "Edit Alias"),
+                    Core.Librarys.L10n.T("请输入别名", "Enter alias"),
+                    site.Alias,
+                    (val) =>
                 {
                     if (val.Length > 15)
                     {
-                        _main.Error("别名最大长度为15位字符");
+                        _main.Error(Core.Librarys.L10n.T("别名最大长度为15位字符", "Alias cannot exceed 15 characters"));
                         return false;
                     }
                     return true;
@@ -115,7 +123,7 @@ namespace UI.Servicers
 
                 _webData.Update(site);
 
-                _main.Success("别名已更新");
+                _main.Success(Core.Librarys.L10n.T("别名已更新", "Alias updated"));
                 Debug.WriteLine("输入内容：" + input);
             }
             catch
@@ -137,11 +145,11 @@ namespace UI.Servicers
             var config = _appConfig.GetConfig();
             if (config.Behavior.IgnoreURLList.Contains(site.Domain))
             {
-                _block.Header = "取消忽略此站点";
+                _block.Header = Core.Librarys.L10n.T("取消忽略此站点", "Unignore Site");
             }
             else
             {
-                _block.Header = "忽略此站点";
+                _block.Header = Core.Librarys.L10n.T("忽略此站点", "Ignore Site");
             }
 
             UpdateCategoryMenu();
@@ -154,7 +162,7 @@ namespace UI.Servicers
             if (!string.IsNullOrEmpty(site.Domain))
             {
                 Process.Start($"http://{site.Domain}");
-                _main.Info("操作已执行");
+                _main.Info(Core.Librarys.L10n.T("操作已执行", "Opened"));
             }
         }
 
@@ -180,12 +188,12 @@ namespace UI.Servicers
             if (config.Behavior.IgnoreURLList.Contains(site.Domain))
             {
                 config.Behavior.IgnoreURLList.Remove(site.Domain);
-                _main.Toast($"已取消忽略此域名 {site.Domain}", Controls.Window.ToastType.Success);
+                _main.Toast(Core.Librarys.L10n.Format("已取消忽略此域名 {0}", "Unignored {0}", site.Domain), Controls.Window.ToastType.Success);
             }
             else
             {
                 config.Behavior.IgnoreURLList.Add(site.Domain);
-                _main.Toast($"已忽略此域名 {site.Domain}", Controls.Window.ToastType.Success);
+                _main.Toast(Core.Librarys.L10n.Format("已忽略此域名 {0}", "Ignored {0}", site.Domain), Controls.Window.ToastType.Success);
 
                 newBadgeList.Add(ChartBadgeModel.IgnoreBadge);
             }

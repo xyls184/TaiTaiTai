@@ -56,7 +56,7 @@ namespace UI.ViewModels
 
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "按天","按月","按年"
+                L10n.T("按天", "Daily"), L10n.T("按月", "Monthly"), L10n.T("按年", "Yearly")
             };
 
             TabbarSelectedIndex = 0;

@@ -12,11 +12,11 @@
     xmlns:base="clr-namespace:UI.Controls.Base" xmlns:Tabbar="clr-namespace:UI.Controls.Tabbar" Foreground="{DynamicResource StandardTextBrush}" Background="Transparent">
     <Page.ContextMenu>
         <ContextMenu>
-            <MenuItem Header="刷新" Command="{Binding RefreshCommand}"/>
+            <MenuItem Header="{DynamicResource Str_Common_Refresh}" Command="{Binding RefreshCommand}"/>
         </ContextMenu>
     </Page.ContextMenu>
     <StackPanel Margin="20">
-        <TextBlock Text="应用" FontSize="18" Margin="0,0,0,20"/>
+        <TextBlock Text="{DynamicResource Str_Common_App}" FontSize="18" Margin="0,0,0,20"/>
 
         <Border
                 Background="{DynamicResource SettingPanelBgBrush}"
@@ -46,28 +46,28 @@
 
                         </StackPanel>-->
                     <base:View Condition="=False" Value="{Binding IsRegexIgnore}">
-                        <Border Background="#f51837" Padding="10,5" CornerRadius="4" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="{Binding CancelBlockBtnVisibility}" ToolTip="该应用将不再统计使用时长">
+                        <Border Background="#f51837" Padding="10,5" CornerRadius="4" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="{Binding CancelBlockBtnVisibility}" ToolTip="{DynamicResource Str_Detail_AppIgnoredTip}">
                             <StackPanel Orientation="Horizontal"  VerticalAlignment="Center">
                                 <base:Icon IconType="StatusCircleBlock" FontSize="12" VerticalAlignment="Center" Foreground="White"/>
-                                <TextBlock Text="已被忽略" Foreground="White" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                <TextBlock Text="{DynamicResource Str_Detail_Ignored}" Foreground="White" VerticalAlignment="Center" Margin="5,0,0,0"/>
                             </StackPanel>
                         </Border>
                     </base:View>
                     <base:View Value="{Binding IsRegexIgnore}">
-                        <Border Background="#f51837" Padding="10,5" CornerRadius="4" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="该应用将不再统计使用时长">
+                        <Border Background="#f51837" Padding="10,5" CornerRadius="4" Margin="0,0,0,5" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{DynamicResource Str_Detail_AppIgnoredTip}">
                             <StackPanel Orientation="Horizontal"  VerticalAlignment="Center">
                                 <base:Icon IconType="StatusCircleBlock" FontSize="12" VerticalAlignment="Center" Foreground="White"/>
-                                <TextBlock Text="已被正则忽略匹配" Foreground="White" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                <TextBlock Text="{DynamicResource Str_Detail_RegexIgnored}" Foreground="White" VerticalAlignment="Center" Margin="5,0,0,0"/>
                             </StackPanel>
                         </Border>
                     </base:View>
                     <base:View Value="{Binding App.Alias}" Condition="not empty">
                         <StackPanel>
-                            <TextBlock ToolTip="别名" Grid.Column="1" Text="{Binding App.Alias}" FontSize="18" VerticalAlignment="Center" TextWrapping="WrapWithOverflow"/>
+                            <TextBlock ToolTip="{DynamicResource Str_Detail_AliasTip}" Grid.Column="1" Text="{Binding App.Alias}" FontSize="18" VerticalAlignment="Center" TextWrapping="WrapWithOverflow"/>
                             <TextBlock FontSize="12" Foreground="Gray" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,5,0,0">
-                               <Run ToolTip="应用进程名称" Text="{Binding App.Name}"></Run>
+                               <Run ToolTip="{DynamicResource Str_Detail_AppProcessTip}" Text="{Binding App.Name}"></Run>
                                 <Run>(</Run>
-                               <Run ToolTip="应用描述" Text="{Binding App.Description}"></Run>
+                               <Run ToolTip="{DynamicResource Str_Detail_AppDescTip}" Text="{Binding App.Description}"></Run>
                                 <Run>)</Run>
 
                             </TextBlock>
@@ -75,13 +75,13 @@
                     </base:View>
                     <base:View Value="{Binding App.Alias}" Condition="empty">
                         <StackPanel>
-                            <TextBlock ToolTip="应用描述" Grid.Column="1" Text="{Binding App.Description}" FontSize="18" VerticalAlignment="Center" TextWrapping="WrapWithOverflow"/>
+                            <TextBlock ToolTip="{DynamicResource Str_Detail_AppDescTip}" Grid.Column="1" Text="{Binding App.Description}" FontSize="18" VerticalAlignment="Center" TextWrapping="WrapWithOverflow"/>
 
-                            <TextBlock ToolTip="应用进程名称" Text="{Binding App.Name}" FontSize="12" Foreground="Gray" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,5,0,0"/>
+                            <TextBlock ToolTip="{DynamicResource Str_Detail_AppProcessTip}" Text="{Binding App.Name}" FontSize="12" Foreground="Gray" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,5,0,0"/>
                         </StackPanel>
                     </base:View>
 
-                    <TextBlock ToolTip="应用文件路径"  Foreground="Gray" Text="{Binding App.File}"  Margin="0,5,0,0" TextWrapping="WrapWithOverflow"/>
+                    <TextBlock ToolTip="{DynamicResource Str_Detail_AppPathTip}"  Foreground="Gray" Text="{Binding App.File}"  Margin="0,5,0,0" TextWrapping="WrapWithOverflow"/>
                     <!--分类-->
 
                     <!--<Border Margin="0,10,0,0" Background="#f9f9f9" HorizontalAlignment="Left" Padding="5" CornerRadius="5">
@@ -93,7 +93,7 @@
                         </Border>-->
 
                     <base:View Condition="not null" Value="{Binding Category}" HorizontalAlignment="Left">
-                        <Select:Select Margin="0,10,0,0" ToolTip="分类" SelectedItem="{Binding Category,Mode=TwoWay}" Options="{Binding Categorys}"  Padding="10,0" Height="30"/>
+                        <Select:Select Margin="0,10,0,0" ToolTip="{DynamicResource Str_Category_Title}" SelectedItem="{Binding Category,Mode=TwoWay}" Options="{Binding Categorys}"  Padding="10,0" Height="30"/>
                     </base:View>
 
 
@@ -101,15 +101,15 @@
                 <Grid Grid.Column="2">
                     <base:View Condition="=False" Value="{Binding IsRegexIgnore}" HorizontalAlignment="Right" Margin="0,0,20,0">
                         <StackPanel>
-                            <btn:Button Command="{Binding BlockActionCommand}" CommandParameter="block" Width="120" Visibility="{Binding BlockBtnVisibility}" Icon="StatusCircleBlock">忽略此应用</btn:Button>
-                            <btn:Button Command="{Binding BlockActionCommand}"  CommandParameter="unblock" Width="120" Visibility="{Binding CancelBlockBtnVisibility}" Icon="Remove">取消忽略</btn:Button>
+                            <btn:Button Command="{Binding BlockActionCommand}" CommandParameter="block" MinWidth="120" Padding="12,0" Visibility="{Binding BlockBtnVisibility}" Icon="StatusCircleBlock" Content="{DynamicResource Str_Detail_BlockApp}"/>
+                            <btn:Button Command="{Binding BlockActionCommand}"  CommandParameter="unblock" MinWidth="120" Padding="12,0" Visibility="{Binding CancelBlockBtnVisibility}" Icon="Remove" Content="{DynamicResource Str_Detail_UnblockApp}"/>
 
                         </StackPanel>
                     </base:View>
                     <ItemsControl Margin="0,20,10,0"  VerticalAlignment="Bottom"  ItemsSource="{Binding LinkApps}" HorizontalAlignment="Right">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel ToolTip="关联" ScrollViewer.HorizontalScrollBarVisibility="Visible" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                <StackPanel ToolTip="{DynamicResource Str_Detail_LinkTip}" ScrollViewer.HorizontalScrollBarVisibility="Visible" Orientation="Horizontal" VerticalAlignment="Center"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -145,11 +145,11 @@
 
         <WrapPanel Margin="-10">
             <StackPanel Margin="10,10,0,0">
-                <TextBlock Text="时长统计" Foreground="#5c5c5c" FontSize="14" Margin="0,20,0,0"/>
+                <TextBlock Text="{DynamicResource Str_Detail_DurationStats}" Foreground="#5c5c5c" FontSize="14" Margin="0,20,0,0"/>
 
                 <Border Margin="0,10,0,0"  Width="680" HorizontalAlignment="Left" Background="{DynamicResource SettingPanelBgBrush}" Padding="20" CornerRadius="10">
                     <StackPanel>
-                        <Tabbar:Tabbar Margin="0,-10,0,0" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}" Width="180" HorizontalAlignment="Left"/>
+                        <Tabbar:Tabbar Margin="0,-10,0,0" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}" Width="240" HorizontalAlignment="Left"/>
 
                         <Grid >
                             <!--按天-->
@@ -183,7 +183,7 @@
             </StackPanel>
 
             <StackPanel Margin="10,0,0,0" VerticalAlignment="Bottom" Width="680">
-                <TextBlock Text="月度总览" Foreground="#5c5c5c" FontSize="14" Margin="0,20,0,0"/>
+                <TextBlock Text="{DynamicResource Str_Detail_MonthlyOverview}" Foreground="#5c5c5c" FontSize="14" Margin="0,20,0,0"/>
 
                 <Border
                 Background="{DynamicResource SettingPanelBgBrush}"
@@ -194,7 +194,7 @@
                         <Grid>
                             <DatePickerBar:DatePickerBar ShowType="Month" HorizontalAlignment="Left" SelectedDate="{Binding Date,Mode=TwoWay}"/>
 
-                            <btn:Button ToolTip="清空此应用在该月的统计数据" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#f51837" Foreground="White" Width="120" Margin="0" Icon="Delete" Command="{Binding ClearSelectMonthDataCommand}">清空该月统计</btn:Button>
+                            <btn:Button ToolTip="{DynamicResource Str_Detail_ClearMonthTip}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#f51837" Foreground="White" MinWidth="120" Padding="12,0" Margin="0" Icon="Delete" Command="{Binding ClearSelectMonthDataCommand}" Content="{DynamicResource Str_Detail_ClearMonth}"/>
 
                         </Grid>
                         <Grid  Margin="0,20,0,0">
@@ -218,7 +218,7 @@
                                                 <RowDefinition Height="auto"/>
                                                 <RowDefinition Height="auto"/>
                                             </Grid.RowDefinitions>
-                                            <TextBlock  FontSize="14"><Run Text="该月累计使用 " Foreground="{DynamicResource SubTextBrush}" /><Run Foreground="{DynamicResource DefaultTextBrush}"  FontSize="16" Text="{Binding Total}"/>
+                                            <TextBlock  FontSize="14"><Run Text="{DynamicResource Str_Detail_MonthTotalPrefix}" Foreground="{DynamicResource SubTextBrush}" /><Run Foreground="{DynamicResource DefaultTextBrush}"  FontSize="16" Text="{Binding Total}"/>
                                             </TextBlock>
                                             <TextBlock Grid.Row="1"  Margin="0,5,0,0" FontSize="14"><Run Text="{Binding LongDay}"/>
                                             </TextBlock>
@@ -239,7 +239,7 @@
                                                 <RowDefinition Height="auto"/>
                                                 <RowDefinition Height="auto"/>
                                             </Grid.RowDefinitions>
-                                            <TextBlock Foreground="{DynamicResource SubTextBrush}"  Text="在当月所有使用应用时长中占比" FontSize="14" />
+                                            <TextBlock Foreground="{DynamicResource SubTextBrush}"  Text="{DynamicResource Str_Detail_MonthShareText}" FontSize="14" />
 
                                             <TextBlock Foreground="{DynamicResource DefaultTextBrush}" Grid.Row="1" Margin="0,10,0,0" FontSize="24"><Run Text="{Binding Ratio}"/>
                                             </TextBlock>

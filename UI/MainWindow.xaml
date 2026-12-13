@@ -39,7 +39,7 @@
                     <TextBlock Text="test"/>
                 </Navigation:Navigation.TopExtContent>-->
             <Navigation:Navigation.BottomExtContent>
-                <Navigation:NavigationItem Icon="Settings" SelectedIcon="Settings" Title="设置" Uri="SettingPage" Command="{Binding GotoPageCommand}" CommandParameter="SettingPage"/>
+                <Navigation:NavigationItem Icon="Settings" SelectedIcon="Settings" Title="{DynamicResource Str_Nav_Settings}" Uri="SettingPage" Command="{Binding GotoPageCommand}" CommandParameter="SettingPage"/>
             </Navigation:Navigation.BottomExtContent>
 
         </Navigation:Navigation>

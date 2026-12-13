@@ -1,4 +1,5 @@
-﻿using Core.Servicers.Interfaces;
+﻿using Core.Librarys;
+using Core.Servicers.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -39,8 +40,27 @@ namespace UI.ViewModels
             Items = new System.Collections.ObjectModel.ObservableCollection<Controls.Navigation.Models.NavigationItemModel>();
 
             PropertyChanged += MainViewModel_PropertyChanged;
+            L10n.LanguageChanged += OnLanguageChanged;
 
             InitNavigation();
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            if (Items == null) return;
+            string[] titles =
+            {
+                L10n.T("概览", "Overview"),
+                L10n.T("统计", "Stats"),
+                L10n.T("详细", "Details"),
+                L10n.T("分类", "Categories"),
+                L10n.T("专注", "Focus"),
+                L10n.T("节律", "Rhythm")
+            };
+            for (int i = 0; i < Items.Count && i < titles.Length; i++)
+            {
+                Items[i].Title = titles[i];
+            }
         }
 
 
@@ -116,7 +136,7 @@ namespace UI.ViewModels
             {
                 UnSelectedIcon = Controls.Base.IconTypes.Home,
                 SelectedIcon = IconTypes.HomeSolid,
-                Title = "概览",
+                Title = L10n.T("概览", "Overview"),
                 Uri = nameof(IndexPage),
                 ID = -1
 
@@ -125,7 +145,7 @@ namespace UI.ViewModels
             {
                 UnSelectedIcon = Controls.Base.IconTypes.ZeroBars,
                 SelectedIcon = IconTypes.FourBars,
-                Title = "统计",
+                Title = L10n.T("统计", "Stats"),
                 ID = 1,
                 Uri = nameof(ChartPage),
 
@@ -135,7 +155,7 @@ namespace UI.ViewModels
                 UnSelectedIcon = Controls.Base.IconTypes.Calendar,
                 SelectedIcon = IconTypes.CalendarSolid,
                 //Icon = Controls.Base.IconTypes.BIDashboard,
-                Title = "详细",
+                Title = L10n.T("详细", "Details"),
                 ID = 2,
                 Uri = nameof(DataPage),
 
@@ -144,7 +164,7 @@ namespace UI.ViewModels
             {
                 UnSelectedIcon = Controls.Base.IconTypes.EndPoint,
                 SelectedIcon = IconTypes.EndPointSolid,
-                Title = "分类",
+                Title = L10n.T("分类", "Categories"),
                 ID = 3,
                 Uri = nameof(CategoryPage),
 
@@ -153,7 +173,7 @@ namespace UI.ViewModels
             {
                 UnSelectedIcon = Controls.Base.IconTypes.Stopwatch,
                 SelectedIcon = IconTypes.Stopwatch,
-                Title = "专注",
+                Title = L10n.T("专注", "Focus"),
                 ID = 4,
                 Uri = nameof(FocusPage),
             });
@@ -161,7 +181,7 @@ namespace UI.ViewModels
             {
                 UnSelectedIcon = Controls.Base.IconTypes.Health,
                 SelectedIcon = IconTypes.Health,
-                Title = "节律",
+                Title = L10n.T("节律", "Rhythm"),
                 ID = 5,
                 Uri = nameof(RhythmPage),
             });

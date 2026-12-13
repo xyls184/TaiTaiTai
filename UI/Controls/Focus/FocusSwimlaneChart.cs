@@ -299,7 +299,7 @@ namespace UI.Controls.Focus
             }
             return new List<FocusCategoryLegendItem>
             {
-                new FocusCategoryLegendItem { Name = "活跃", ColorHex = "#8E929B" }
+                new FocusCategoryLegendItem { Name = Core.Librarys.L10n.T("活跃", "Active"), ColorHex = "#8E929B" }
             };
         }
 
@@ -405,10 +405,11 @@ namespace UI.Controls.Focus
                             continue;
                         }
 
-                        string catKey = string.IsNullOrWhiteSpace(seg.CategoryName) ? "未分类" : seg.CategoryName;
+                        string uncat = Core.Librarys.L10n.T("未分类", "Uncategorized");
+                        string catKey = string.IsNullOrWhiteSpace(seg.CategoryName) ? uncat : seg.CategoryName;
                         if (!catIndexByName.TryGetValue(catKey, out int catIdx))
                         {
-                            if (!catIndexByName.TryGetValue("未分类", out catIdx))
+                            if (!catIndexByName.TryGetValue(uncat, out catIdx))
                             {
                                 catIdx = 0;
                             }
@@ -814,10 +815,13 @@ namespace UI.Controls.Focus
             if (hit != _lastHoveredSegment)
             {
                 _lastHoveredSegment = hit;
-                string kind = hit.IsWeb ? "网页域名" : "桌面应用";
+                string kind = hit.IsWeb ? Core.Librarys.L10n.T("网页域名", "Web Domain") : Core.Librarys.L10n.T("桌面应用", "Desktop App");
                 string catPart = !string.IsNullOrWhiteSpace(hit.CategoryName) ? $" · {hit.CategoryName}" : string.Empty;
-                string hf = hit.IsHyperfocus ? "\n超聚焦连续时段" : string.Empty;
-                _hoverText.Text = $"{hit.DisplayName}（{kind}{catPart}）\n{hit.StartTime:HH:mm:ss} - {hit.EndTime:HH:mm:ss}\n停留：{FocusFormatHelper.FormatShortDuration(hit.DurationSeconds)}{hf}";
+                string hf = hit.IsHyperfocus ? Core.Librarys.L10n.T("\n超聚焦连续时段", "\nHyperfocus session") : string.Empty;
+                _hoverText.Text = Core.Librarys.L10n.Format(
+                    "{0}（{1}{2}）\n{3:HH:mm:ss} - {4:HH:mm:ss}\n停留：{5}{6}",
+                    "{0} ({1}{2})\n{3:HH:mm:ss} - {4:HH:mm:ss}\nDuration: {5}{6}",
+                    hit.DisplayName, kind, catPart, hit.StartTime, hit.EndTime, FocusFormatHelper.FormatShortDuration(hit.DurationSeconds), hf);
             }
 
             _hoverPopup.HorizontalOffset = pt.X + 12;
@@ -902,7 +906,9 @@ namespace UI.Controls.Focus
             var menu = new ContextMenu();
             var pinItem = new MenuItem
             {
-                Header = hitLane.IsPinned ? $"取消置顶「{hitLane.DisplayName}」" : $"置顶「{hitLane.DisplayName}」"
+                Header = hitLane.IsPinned
+                    ? Core.Librarys.L10n.Format("取消置顶「{0}」", "Unpin \"{0}\"", hitLane.DisplayName)
+                    : Core.Librarys.L10n.Format("置顶「{0}」", "Pin \"{0}\"", hitLane.DisplayName)
             };
             pinItem.Click += (s, args) =>
             {
@@ -915,7 +921,7 @@ namespace UI.Controls.Focus
 
             var ignoreItem = new MenuItem
             {
-                Header = $"屏蔽「{hitLane.DisplayName}」"
+                Header = Core.Librarys.L10n.Format("屏蔽「{0}」", "Ignore \"{0}\"", hitLane.DisplayName)
             };
             ignoreItem.Click += (s, args) =>
             {

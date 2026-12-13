@@ -48,7 +48,9 @@ namespace UI.Models
 
         public bool IsAppTabActive => ActiveTabIndex == 0;
         public bool IsWebTabActive => ActiveTabIndex == 1;
-        public string ChooseModalTitle => ActiveTabIndex == 0 ? "管理分类应用" : "管理分类网页";
+        public string ChooseModalTitle => ActiveTabIndex == 0
+            ? Core.Librarys.L10n.T("管理分类应用", "Manage Category Apps")
+            : Core.Librarys.L10n.T("管理分类网页", "Manage Category Sites");
 
         private int AppCount_;
         public int AppCount { get { return AppCount_; } set { AppCount_ = value; OnPropertyChanged(); } }

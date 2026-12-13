@@ -23,11 +23,11 @@
 
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Text="选择站点" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_Category_SelectSite}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                         <Button:IconButton Foreground="#ccc" Icon="ChromeClose" HorizontalAlignment="Right" FontSize="12" Margin="0,0,10,0" Command="{Binding ChooseCloseCommand}"/>
                     </Grid>
                     <Border Grid.Row="1">
-                        <input:InputBox Placeholder="搜索" Margin="10" x:Name="SearchBox" Text="{Binding SearchInput,Mode=TwoWay}">
+                        <input:InputBox Placeholder="{DynamicResource Str_Common_Search}" Margin="10" x:Name="SearchBox" Text="{Binding SearchInput,Mode=TwoWay}">
                             <i:Interaction.Triggers>
                                 <i:EventTrigger EventName="KeyUp">
                                     <i:InvokeCommandAction Command="{Binding Path=SearchCommand}" CommandParameter="{Binding ElementName=SearchBox,Path=Text}"/>
@@ -86,7 +86,7 @@
                         </ListView.ItemTemplate>
                     </ListView>
 
-                    <Button:Button Grid.Row="3" HorizontalAlignment="Right" Content="完成" Width="120" Margin="0,0,10,0" VerticalAlignment="Center" Command="{Binding ChoosedCommand}"/>
+                    <Button:Button Grid.Row="3" HorizontalAlignment="Right" Content="{DynamicResource Str_Common_Done}" Width="120" Margin="0,0,10,0" VerticalAlignment="Center" Command="{Binding ChoosedCommand}"/>
                 </Grid>
 
             </Border>
@@ -114,15 +114,15 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <TextBlock FontSize="20" FontWeight="Medium" Foreground="{DynamicResource SubTextBrush}" Text="分类" VerticalAlignment="Center"/>
+                    <TextBlock FontSize="20" FontWeight="Medium" Foreground="{DynamicResource SubTextBrush}" Text="{DynamicResource Str_Category_Title}" VerticalAlignment="Center"/>
                 </Border>
                 <base:Icon IconType="ChevronRightMed" Margin="6,2,8,0" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
                 <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding Category.Name}" VerticalAlignment="Center"/>
 
             </StackPanel>
-            <TextBlock Grid.Row="1" Text="站点列表"/>
+            <TextBlock Grid.Row="1" Text="{DynamicResource Str_Category_SiteList}"/>
 
-            <Button:Button Grid.Row="1" Content="选择" HorizontalAlignment="Right" Width="150" Command="{Binding ShowChooseCommand}"/>
+            <Button:Button Grid.Row="1" Content="{DynamicResource Str_Common_Select}" HorizontalAlignment="Right" Width="150" Command="{Binding ShowChooseCommand}"/>
             <base:View Grid.Row="2" Condition="empty" Value="{Binding CategoryWebSiteList}">
                 <base:EmptyData/>
             </base:View>
@@ -130,7 +130,7 @@
                 <ListView.ContextMenu>
                     <ContextMenu>
 
-                        <MenuItem Header="从分类中移除" Command="{Binding DelCommand}" CommandParameter="{Binding SelectedItem}"/>
+                        <MenuItem Header="{DynamicResource Str_Category_RemoveFrom}" Command="{Binding DelCommand}" CommandParameter="{Binding SelectedItem}"/>
                     </ContextMenu>
                 </ListView.ContextMenu>
                 <i:Interaction.Triggers>

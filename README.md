@@ -1,60 +1,11 @@
-# Tai
-👻 在 Windows 上统计 `软件` 使用时长和 `网站` 浏览时长
+# 操操操
 
-<img src="index.jpg" width=600 />
+> **公示**：此软件在作者不懂 C# 的前提下，向 Gemini 4 Neon 许愿而来，请谨慎使用。
+>
+> **Notice**: This software was wished into existence from Gemini 4 Neon by an author who does not know C#. Please use with caution.
 
-## 开始使用
+给原版 [Tai](https://github.com/Planshit/Tai) 增加了一个检测 ADHD 的功能。  
+本软件的数据库结构已与原版发生变化，不能与原版直接混用（可在「设置 → 数据 → 导入旧版数据」中单向迁移旧版数据库）。
 
-#### 环境
-
-使用之前，你的电脑可能需要安装 [.NET Framework](https://dotnet.microsoft.com/en-us/download/dotnet-framework) `4.8` 或更高的版本（一般Win10以上的系统不需要安装）。如果在启动 Tai 时没反应，请点击左侧链接下载安装。
-
-#### 使用
-
-1. 在 [releases](https://github.com/Planshit/Tai/releases) 中可以下载已经编译好的 exe 可执行文件压缩包。建议优选选择标记有 `Latest` 的版本，划到下方的 `Assets` 找到 `Taix.x.x.x.zip` 点击下载；
-2. 下载压缩包后解压到合适的位置（建议不要解压到桌面、系统盘），进入解压后的文件夹内，找到 `👻Tai.exe` ，启动程序，成功启动后你将在状态栏看到 👻 图标；
-3. 使用 `网站浏览统计` 功能需要安装相应的浏览器拓展并且在 设置 > 常规 > 功能中启用。[下载安装浏览器插件说明](https://github.com/Planshit/Tai/discussions/279);
-4. 请以管理员身份运行 Tai ，否则无法统计部分软件。
-
-#### 卸载
-
-1. 在设置中停用开机自启动（如果启用了）；
-2. 删除所有文件即可完成卸载。
-
-#### 基本操作
-
-鼠标双击图标进入程序主界面，右击显示菜单。
-
-## 了解更多
-
-#### 为什么使用 Tai？
-
-帮助你了解自己把时间花在了什么地方，从而更好地做一些计划。或者，为了每周回顾自己的摸鱼成果。~~工作只是换取薪酬，摸鱼才是赚钱。~~
-
-#### 应用白名单
-
-支持仅统计白名单内的软件，在设置 > 行为中可以启用此功能。
-
-#### 关联进程
-
-如果你希望在多屏工作时将其他屏幕所使用的软件同时记录使用时长，可以在设置中将相应的软件进程添加到一个关联列表中。添加完成后，只要使用了关联列表的其中一个软件，就会同步更新使用时长到列表里的其他软件上，但前提是其他软件需要正处于运行中（即使在后台或者没有焦点都行）。一个软件只能关联一次，不能重复与其他软件关联。
-
-#### 过滤应用和网站
-
-可以在设置 > 行为中通过进程名称/URL或者正则表达式对不需要统计的软件/网站进行过滤。
-
-#### 数据储存和导出
-
-Tai 使用不加密 `SQLite` 数据库将统计数据存储在本地 `运行目录\Data\data.db` 中。可以在设置中将统计的数据以 `.xlsx` 和 `.csv` 两种文件格式导出。
-
-#### 睡眠监测
-
-Tai 能够一定程度地发现用户离开电脑从而停止统计，也可以在设置 > 行为中停用此功能以实现不间断统计。
-
-#### 自动分类
-
-可以根据运行目录自动归类，在分类管理中添加/编辑分类时可以启用或关闭目录匹配。比如在 `分类A` 中启用并添加了一个目录 `C:\` ，那么C盘下所有软件都会被自动归类到 `分类A` 中。
-
-#### 联网和隐私
-
-除了检查更新/升级软件时（需要主动在设置中检查更新）之外完全没有其他网络请求。Tai 并不会收集和上传你的任何信息。
+Added an ADHD detection feature on top of the original [Tai](https://github.com/Planshit/Tai).  
+The database schema has diverged from upstream Tai and cannot be shared or mixed directly with the original version (you can migrate a legacy database via **Settings → Data → Import Legacy Data**).

@@ -35,7 +35,7 @@
                                     CornerRadius="12"
                                     Margin="0,0,0,10"
                                     HorizontalAlignment="Left"
-                                    ToolTip="选择">
+                                    ToolTip="{DynamicResource Str_Common_Select}">
                                     <!--<Border.Effect>
                                         <DropShadowEffect Color="#d8d2d2" BlurRadius="1" Direction="300" ShadowDepth="4" Opacity="0.1" RenderingBias="Performance" ></DropShadowEffect>
                                     </Border.Effect>-->
@@ -83,13 +83,13 @@
                                             <StackPanel Orientation="Horizontal">
                                                 <!--<ScrollViewer x:Name="YearsListScrollViewer" CanContentScroll="True" VerticalScrollBarVisibility="Hidden">-->
                                                 <StackPanel >
-                                                    <TextBlock Text="年份" HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{DynamicResource Str_DatePicker_Year}" HorizontalAlignment="Center"/>
                                                     <list:BaseList x:Name="YearsList" Height="120" Margin="0,5,0,0">
 
                                                     </list:BaseList>
                                                 </StackPanel>
                                                 <StackPanel x:Name="MonthSelect" Margin="10,0,0,0" Visibility="Collapsed">
-                                                    <TextBlock Text="月份" HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{DynamicResource Str_DatePicker_Month}" HorizontalAlignment="Center"/>
                                                     <list:BaseList x:Name="MonthsList" Height="120" Margin="0,5,0,0" HorizontalAlignment="Center">
 
                                                     </list:BaseList>

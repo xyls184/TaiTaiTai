@@ -1,0 +1,207 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Common / Navigation -->
+    <sys:String x:Key="Str_Nav_Overview">Overview</sys:String>
+    <sys:String x:Key="Str_Nav_Stats">Stats</sys:String>
+    <sys:String x:Key="Str_Nav_Details">Details</sys:String>
+    <sys:String x:Key="Str_Nav_Categories">Categories</sys:String>
+    <sys:String x:Key="Str_Nav_Focus">Focus</sys:String>
+    <sys:String x:Key="Str_Nav_Rhythm">Rhythm</sys:String>
+    <sys:String x:Key="Str_Nav_Settings">Settings</sys:String>
+
+    <sys:String x:Key="Str_Common_Refresh">Refresh</sys:String>
+    <sys:String x:Key="Str_Common_Search">Search</sys:String>
+    <sys:String x:Key="Str_Common_Done">Done</sys:String>
+    <sys:String x:Key="Str_Common_Select">Select</sys:String>
+    <sys:String x:Key="Str_Common_Edit">Edit</sys:String>
+    <sys:String x:Key="Str_Common_Import">Import</sys:String>
+    <sys:String x:Key="Str_Common_Remove">Remove</sys:String>
+    <sys:String x:Key="Str_Common_Confirm">Confirm</sys:String>
+    <sys:String x:Key="Str_Common_OK">OK</sys:String>
+    <sys:String x:Key="Str_Common_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Common_Close">Close</sys:String>
+    <sys:String x:Key="Str_Common_Back">Back</sys:String>
+    <sys:String x:Key="Str_Common_Minimize">Minimize</sys:String>
+    <sys:String x:Key="Str_Common_Maximize">Maximize</sys:String>
+    <sys:String x:Key="Str_Common_Restore">Restore Down</sys:String>
+    <sys:String x:Key="Str_Common_Collapse">Collapse</sys:String>
+    <sys:String x:Key="Str_Common_App">Apps</sys:String>
+    <sys:String x:Key="Str_Common_Website">Web</sys:String>
+    <sys:String x:Key="Str_Common_WebPage">Web</sys:String>
+    <sys:String x:Key="Str_Common_HourUnit">h</sys:String>
+    <sys:String x:Key="Str_Common_CountUnit">items</sys:String>
+    <sys:String x:Key="Str_Common_Total">Total</sys:String>
+    <sys:String x:Key="Str_Common_NothingHere">Nothing here</sys:String>
+    <sys:String x:Key="Str_Common_NoData">No data yet</sys:String>
+    <sys:String x:Key="Str_Common_On">On</sys:String>
+    <sys:String x:Key="Str_Common_Off">Off</sys:String>
+
+    <!-- IndexPage -->
+    <sys:String x:Key="Str_Index_Title">Overview</sys:String>
+    <sys:String x:Key="Str_Index_MostFrequent">Most Frequent</sys:String>
+    <sys:String x:Key="Str_Index_More">More</sys:String>
+
+    <!-- ChartPage -->
+    <sys:String x:Key="Str_Chart_Title">Stats</sys:String>
+    <sys:String x:Key="Str_Chart_AppCount">Apps</sys:String>
+    <sys:String x:Key="Str_Chart_LongestUse">Longest App</sys:String>
+    <sys:String x:Key="Str_Chart_Categories">Categories</sys:String>
+    <sys:String x:Key="Str_Chart_Browse">Browsing</sys:String>
+    <sys:String x:Key="Str_Chart_Sites">Sites</sys:String>
+    <sys:String x:Key="Str_Chart_Pages">Pages</sys:String>
+    <sys:String x:Key="Str_Chart_CategoryShare">Category Share</sys:String>
+
+    <!-- DataPage -->
+    <sys:String x:Key="Str_Data_Title">Details</sys:String>
+
+    <!-- CategoryPage & List Pages -->
+    <sys:String x:Key="Str_Category_Title">Categories</sys:String>
+    <sys:String x:Key="Str_Category_ModalTitleToggle">?Create:Edit</sys:String>
+    <sys:String x:Key="Str_Category_TypeSuffix"> Category</sys:String>
+    <sys:String x:Key="Str_Category_NameLabel">Category Name</sys:String>
+    <sys:String x:Key="Str_Category_ColorTip">Choose category color</sys:String>
+    <sys:String x:Key="Str_Category_NamePlaceholder">Enter category name</sys:String>
+    <sys:String x:Key="Str_Category_IconLabel">Icon</sys:String>
+    <sys:String x:Key="Str_Category_DirMatch">Directory Match</sys:String>
+    <sys:String x:Key="Str_Category_AddDir">Add Directory</sys:String>
+    <sys:String x:Key="Str_Category_SubmitToggle">?Create:Update</sys:String>
+    <sys:String x:Key="Str_Category_New">New Category</sys:String>
+    <sys:String x:Key="Str_Category_AiPromptBtn">AI Prompt</sys:String>
+    <sys:String x:Key="Str_Category_AiPromptTip">Copy English prompt to let an AI classify uncategorized apps and websites in data.db</sys:String>
+    <sys:String x:Key="Str_Category_ViewAppList">View Apps</sys:String>
+    <sys:String x:Key="Str_Category_Delete">Delete Category</sys:String>
+    <sys:String x:Key="Str_Category_AppNumTip">Items in category</sys:String>
+    <sys:String x:Key="Str_Category_ItemSuffix"> items</sys:String>
+    <sys:String x:Key="Str_Category_ViewSiteList">View Sites</sys:String>
+    <sys:String x:Key="Str_Category_ViewDetail">View Details</sys:String>
+    <sys:String x:Key="Str_Category_RemoveFrom">Remove from Category</sys:String>
+    <sys:String x:Key="Str_Category_SelectSite">Select Sites</sys:String>
+    <sys:String x:Key="Str_Category_SiteList">Sites</sys:String>
+
+    <!-- DetailPage & WebSiteDetailPage -->
+    <sys:String x:Key="Str_Detail_ProcessIgnoredTip">This process will no longer be tracked</sys:String>
+    <sys:String x:Key="Str_Detail_AppIgnoredTip">This app will no longer be tracked</sys:String>
+    <sys:String x:Key="Str_Detail_Ignored">Ignored</sys:String>
+    <sys:String x:Key="Str_Detail_ProcessNameTip">Process name</sys:String>
+    <sys:String x:Key="Str_Detail_RegexIgnored">Ignored by Regex Rule</sys:String>
+    <sys:String x:Key="Str_Detail_AliasTip">Alias</sys:String>
+    <sys:String x:Key="Str_Detail_AppProcessTip">Process name</sys:String>
+    <sys:String x:Key="Str_Detail_AppDescTip">App description</sys:String>
+    <sys:String x:Key="Str_Detail_AppPathTip">Executable path</sys:String>
+    <sys:String x:Key="Str_Detail_LinkTip">Linked</sys:String>
+    <sys:String x:Key="Str_Detail_TodayDurationTip">Total usage today</sys:String>
+    <sys:String x:Key="Str_Detail_VsYesterday">vs yesterday</sys:String>
+    <sys:String x:Key="Str_Detail_BlockApp">Ignore App</sys:String>
+    <sys:String x:Key="Str_Detail_UnblockApp">Unignore</sys:String>
+    <sys:String x:Key="Str_Detail_DurationStats">Usage Stats</sys:String>
+    <sys:String x:Key="Str_Detail_MonthlyOverview">Monthly Overview</sys:String>
+    <sys:String x:Key="Str_Detail_ClearMonthTip">Clear stats for this app in the selected month</sys:String>
+    <sys:String x:Key="Str_Detail_ClearMonth">Clear Month</sys:String>
+    <sys:String x:Key="Str_Detail_MonthTotalPrefix">Monthly total </sys:String>
+    <sys:String x:Key="Str_Detail_MonthShareText">of all app usage this month</sys:String>
+
+    <sys:String x:Key="Str_WebDetail_SiteIgnoredTip">This website will no longer be tracked</sys:String>
+    <sys:String x:Key="Str_WebDetail_DomainTip">Domain</sys:String>
+    <sys:String x:Key="Str_WebDetail_SiteNameTip">Site title</sys:String>
+    <sys:String x:Key="Str_WebDetail_SiteCatTip">Website category</sys:String>
+    <sys:String x:Key="Str_WebDetail_BrowseDetails">Visit History</sys:String>
+    <sys:String x:Key="Str_WebDetail_PagesSuffix"> pages</sys:String>
+    <sys:String x:Key="Str_WebDetail_OpenPage">Open in Browser</sys:String>
+    <sys:String x:Key="Str_WebDetail_CopyUrl">Copy URL</sys:String>
+    <sys:String x:Key="Str_WebDetail_CopyTitle">Copy Title</sys:String>
+    <sys:String x:Key="Str_WebDetail_VisitTimeTip">Visited at</sys:String>
+    <sys:String x:Key="Str_WebDetail_BrowseDurationTip">Duration</sys:String>
+
+    <!-- FocusPage -->
+    <sys:String x:Key="Str_Focus_Title">Focus</sys:String>
+    <sys:String x:Key="Str_Focus_MedianSession">Median Session</sys:String>
+    <sys:String x:Key="Str_Focus_SwitchCount">Switches</sys:String>
+    <sys:String x:Key="Str_Focus_Hyperfocus">Hyperfocus</sys:String>
+    <sys:String x:Key="Str_Focus_Timeline">Focus Timeline</sys:String>
+    <sys:String x:Key="Str_Focus_AppsAndDomains">Apps &amp; Domains</sys:String>
+    <sys:String x:Key="Str_Focus_Cumulative">Total</sys:String>
+    <sys:String x:Key="Str_Focus_Longest">Longest</sys:String>
+    <sys:String x:Key="Str_Focus_Effective">Effective</sys:String>
+    <sys:String x:Key="Str_Focus_Count">Visits</sys:String>
+
+    <!-- RhythmPage -->
+    <sys:String x:Key="Str_Rhythm_Title">Rhythm</sys:String>
+    <sys:String x:Key="Str_Rhythm_Range">Range</sys:String>
+    <sys:String x:Key="Str_Rhythm_StayInterval">Session Range</sys:String>
+    <sys:String x:Key="Str_Rhythm_Switches">Switches</sys:String>
+    <sys:String x:Key="Str_Rhythm_BackToAllDay">Back to All Day</sys:String>
+    <sys:String x:Key="Str_Rhythm_PingPong">Context Ping-Pong</sys:String>
+
+    <!-- SettingPage -->
+    <sys:String x:Key="Str_Setting_Title">Settings</sys:String>
+    <sys:String x:Key="Str_Setting_Timeline">Timeline</sys:String>
+    <sys:String x:Key="Str_Setting_LaneCount">Visible Timeline Lanes</sys:String>
+    <sys:String x:Key="Str_Setting_LaneCountDesc">Number of top items shown in dedicated lanes; remaining apps and domains are grouped into "Other" (default 3)</sys:String>
+    <sys:String x:Key="Str_Setting_OverviewBar">Top Category Strip</sys:String>
+    <sys:String x:Key="Str_Setting_OverviewBarDesc">Show category-level summary blocks above the timeline, synced 1:1 with the zoom viewport</sys:String>
+    <sys:String x:Key="Str_Setting_IgnoreCatColor">Use Per-Item Timeline Colors</sys:String>
+    <sys:String x:Key="Str_Setting_IgnoreCatColorDesc">When enabled, each lane uses its own app/domain color instead of category colors</sys:String>
+    <sys:String x:Key="Str_Setting_LaneSort">Lane Sort Order</sys:String>
+    <sys:String x:Key="Str_Setting_LaneSortDesc">Determines how top lanes are prioritized (pinned items always appear first)</sys:String>
+    <sys:String x:Key="Str_Setting_AnalysisRules">Analysis Rules</sys:String>
+    <sys:String x:Key="Str_Setting_HyperfocusThreshold">Hyperfocus Threshold</sys:String>
+    <sys:String x:Key="Str_Setting_HyperfocusThresholdDesc">Minimum uninterrupted session duration to count as hyperfocus and highlight on the timeline</sys:String>
+    <sys:String x:Key="Str_Setting_FilterInternalPages">Filter Internal Browser Pages</sys:String>
+    <sys:String x:Key="Str_Setting_FilterInternalPagesDesc">Automatically ignore about:*, chrome:*, edge:*, and extension pages</sys:String>
+
+    <sys:String x:Key="Str_Setting_DeleteData">Delete Data</sys:String>
+    <sys:String x:Key="Str_Setting_From">From</sys:String>
+    <sys:String x:Key="Str_Setting_To">to</sys:String>
+    <sys:String x:Key="Str_Setting_Execute">Delete</sys:String>
+    <sys:String x:Key="Str_Setting_DeleteIrreversibleTip">Permanent and irreversible</sys:String>
+
+    <sys:String x:Key="Str_Setting_ExportData">Export Data</sys:String>
+    <sys:String x:Key="Str_Setting_ExportFormatDesc">Export usage data in .xlsx and .csv formats.</sys:String>
+    <sys:String x:Key="Str_Setting_Export">Export</sys:String>
+    <sys:String x:Key="Str_Setting_OpenDbFolder">Open Database Folder</sys:String>
+    <sys:String x:Key="Str_Setting_OpenBackupFolder">Open Backup Folder</sys:String>
+
+    <sys:String x:Key="Str_Setting_LegacyImport">Import Legacy Data</sys:String>
+    <sys:String x:Key="Str_Setting_LegacyImportTitle">Replace from Legacy Tai</sys:String>
+    <sys:String x:Key="Str_Setting_LegacyImportBtn">Import Legacy DB</sys:String>
+    <sys:String x:Key="Str_Setting_BrowseOtherFile">Browse Another File</sys:String>
+
+    <sys:String x:Key="Str_Setting_DbMaintain">Database Maintenance</sys:String>
+    <sys:String x:Key="Str_Setting_AutoBackup">Scheduled Auto-Backup</sys:String>
+    <sys:String x:Key="Str_Setting_AutoBackupDesc">Off by default; when enabled, keeps up to 5 online hot backups in Data/backup every 7 days</sys:String>
+    <sys:String x:Key="Str_Setting_CheckCompactBackup">Integrity Check, Compact &amp; Manual Backup</sys:String>
+    <sys:String x:Key="Str_Setting_BackupDb">Backup DB</sys:String>
+    <sys:String x:Key="Str_Setting_MaintainDb">Check &amp; Compact</sys:String>
+
+    <sys:String x:Key="Str_Setting_AboutVersionPrefix">Tai Version </sys:String>
+    <sys:String x:Key="Str_Setting_CheckUpdate">Check Updates</sys:String>
+    <sys:String x:Key="Str_Setting_BrowserPlugin">Browser Tracking Extension</sys:String>
+    <sys:String x:Key="Str_Setting_OpenSourcePrefix">Repository </sys:String>
+    <sys:String x:Key="Str_Setting_ReleasesPrefix">Releases </sys:String>
+    <sys:String x:Key="Str_Setting_UpstreamPrefix">Upstream </sys:String>
+    <sys:String x:Key="Str_Setting_ThirdPartyNotice">Third-Party Assets </sys:String>
+    <sys:String x:Key="Str_Setting_IconSource">Icons from Microsoft Fluent Emoji</sys:String>
+
+    <!-- Control Themes -->
+    <sys:String x:Key="Str_ColorSelect_Title">Choose Color</sys:String>
+    <sys:String x:Key="Str_ColorSelect_Custom">Custom Color</sys:String>
+    <sys:String x:Key="Str_IconSelect_Title">Choose Icon</sys:String>
+    <sys:String x:Key="Str_IconSelect_Custom">Custom Image</sys:String>
+    <sys:String x:Key="Str_ImageSelect_Pick">Choose Image</sys:String>
+    <sys:String x:Key="Str_DatePicker_Year">Year</sys:String>
+    <sys:String x:Key="Str_DatePicker_Month">Month</sys:String>
+    <sys:String x:Key="Str_DateSelect_YearUnit"></sys:String>
+    <sys:String x:Key="Str_DateSelect_MonthUnit"></sys:String>
+    <sys:String x:Key="Str_DateSelect_Mon">M</sys:String>
+    <sys:String x:Key="Str_DateSelect_Tue">T</sys:String>
+    <sys:String x:Key="Str_DateSelect_Wed">W</sys:String>
+    <sys:String x:Key="Str_DateSelect_Thu">T</sys:String>
+    <sys:String x:Key="Str_DateSelect_Fri">F</sys:String>
+    <sys:String x:Key="Str_DateSelect_Sat">S</sys:String>
+    <sys:String x:Key="Str_DateSelect_Sun">S</sys:String>
+    <sys:String x:Key="Str_SettingPanel_BetaTip">This feature is experimental and may behave unexpectedly</sys:String>
+    <sys:String x:Key="Str_SettingPanel_DeleteItem">Delete</sys:String>
+    <sys:String x:Key="Str_SettingPanel_RemoveItemTip">Remove item</sys:String>
+</ResourceDictionary>

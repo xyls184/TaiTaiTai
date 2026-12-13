@@ -26,15 +26,15 @@ namespace UI.Models
         public int MedianSeconds { get; set; }
         public string MedianShortText { get; set; }
         public int SessionCount { get; set; }
-        public string SessionCountBadgeText => SessionCount > 0 ? $"{SessionCount} 次" : "--";
+        public string SessionCountBadgeText => SessionCount > 0 ? Core.Librarys.L10n.Format("{0} 次", "{0}×", SessionCount) : "--";
         public double EffectiveFocusRate { get; set; }
         public string EffectiveFocusRateText { get; set; }
         public double GlowSize { get; set; }
         public double GlowBlurRadius { get; set; }
         public bool IsPinned { get; set; }
         public bool IsIgnored { get; set; }
-        public string PinActionText { get { return IsPinned ? "取消置顶" : "置顶"; } }
-        public string IgnoreActionText { get { return IsIgnored ? "取消屏蔽" : "屏蔽"; } }
+        public string PinActionText { get { return IsPinned ? Core.Librarys.L10n.T("取消置顶", "Unpin") : Core.Librarys.L10n.T("置顶", "Pin"); } }
+        public string IgnoreActionText { get { return IsIgnored ? Core.Librarys.L10n.T("取消屏蔽", "Unignore") : Core.Librarys.L10n.T("屏蔽", "Ignore"); } }
         public List<FocusSegmentRowModel> Segments { get; set; } = new List<FocusSegmentRowModel>();
     }
 
