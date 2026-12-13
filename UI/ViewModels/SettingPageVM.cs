@@ -13,6 +13,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using UI.Controls;
+using UI.Controls.Select;
 using UI.Models;
 using UI.Servicers;
 
@@ -21,6 +22,7 @@ namespace UI.ViewModels
     public class SettingPageVM : SettingPageModel
     {
         private ConfigModel config;
+        private bool _isInitializingFocus = true;
         private readonly IAppConfig appConfig;
         private readonly MainViewModel mainVM;
         private readonly IData data;
@@ -102,8 +104,10 @@ namespace UI.ViewModels
 
             TabbarData = new System.Collections.ObjectModel.ObservableCollection<string>()
             {
-                "常规","关联","行为","数据","关于"
+                "常规","关联","行为","专注","数据","关于"
             };
+
+            InitFocusSettings();
 
             PropertyChanged += SettingPageVM_PropertyChanged;
 
@@ -118,8 +122,58 @@ namespace UI.ViewModels
 
 
 
+        private void InitFocusSettings()
+        {
+            _isInitializingFocus = true;
+            if (config.Focus == null)
+            {
+                config.Focus = new FocusConfigModel();
+            }
+
+            FocusRankModeOptions = new List<SelectItemModel>
+            {
+                new SelectItemModel { Id = 0, Name = "按累计时长" },
+                new SelectItemModel { Id = 1, Name = "按单次最长" }
+            };
+
+            FocusTopX = Math.Max(2, Math.Min(8, config.Focus.TopX));
+            FocusShowOverviewBar = config.Focus.ShowOverviewBar;
+            FocusHyperfocusMinutes = Math.Max(30, Math.Min(180, config.Focus.HyperfocusMinutes));
+            FocusRankMode = FocusRankModeOptions.FirstOrDefault(o => o.Id == config.Focus.RankMode) ?? FocusRankModeOptions[0];
+            FocusFilterInternalPages = config.Focus.FilterInternalPages;
+            _isInitializingFocus = false;
+        }
+
+        private void SaveFocusSettings()
+        {
+            if (_isInitializingFocus) return;
+            if (config.Focus == null)
+            {
+                config.Focus = new FocusConfigModel();
+            }
+            config.Focus.TopX = Math.Max(2, Math.Min(8, FocusTopX));
+            config.Focus.ShowOverviewBar = FocusShowOverviewBar;
+            config.Focus.HyperfocusMinutes = Math.Max(30, Math.Min(180, FocusHyperfocusMinutes));
+            if (FocusRankMode != null)
+            {
+                config.Focus.RankMode = FocusRankMode.Id;
+            }
+            config.Focus.FilterInternalPages = FocusFilterInternalPages;
+            appConfig.Save();
+        }
+
         private void SettingPageVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(FocusTopX)
+                || e.PropertyName == nameof(FocusShowOverviewBar)
+                || e.PropertyName == nameof(FocusHyperfocusMinutes)
+                || e.PropertyName == nameof(FocusRankMode)
+                || e.PropertyName == nameof(FocusFilterInternalPages))
+            {
+                SaveFocusSettings();
+                return;
+            }
+
             if (e.PropertyName == nameof(Data))
             {
                 if (TabbarSelectedIndex == 0)
@@ -143,6 +197,10 @@ namespace UI.ViewModels
                 else if (TabbarSelectedIndex == 2)
                 {
                     config.Behavior = Data as BehaviorModel;
+                }
+                else
+                {
+                    return;
                 }
 
                 appConfig.Save();

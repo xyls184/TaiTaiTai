@@ -6,6 +6,7 @@ using Core.Models.Db;
 using Core.Servicers.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -46,6 +47,11 @@ namespace Core.Servicers.Instances
         private readonly IDatabase _database;
         private readonly IAppData _appData;
         private readonly object _recordLock = new object();
+        private readonly object _reportCacheLock = new object();
+        private FocusDayReport _cachedReport;
+        private string _cachedReportKey;
+        private DateTime _cachedReportUtc = DateTime.MinValue;
+        private static readonly TimeSpan ReportCacheTtl = TimeSpan.FromSeconds(5);
         private int _lastAppId = 0;
         private int _lastSiteId = 0;
 
@@ -94,6 +100,7 @@ namespace Core.Servicers.Instances
                         });
                         db.SaveChanges();
                         _lastAppId = reason == FocusEndReason.Switch ? appId : 0;
+                        InvalidateReportCache();
                     }
                 }
                 catch (Exception ex)
@@ -157,6 +164,7 @@ namespace Core.Servicers.Instances
                         });
                         db.SaveChanges();
                         _lastSiteId = site.ID;
+                        InvalidateReportCache();
                     }
                 }
                 catch (Exception ex)
@@ -182,11 +190,29 @@ namespace Core.Servicers.Instances
                     db.Database.ExecuteSqlCommand("delete from FocusSessionModels where StartTime < {0}", cutoffStr);
                     db.Database.ExecuteSqlCommand("delete from WebFocusSessionModels where StartTime < {0}", cutoffStr);
                 }
+                InvalidateReportCache();
             }
             catch (Exception ex)
             {
                 Logger.Error($"PruneOldSessions error: {ex.Message}");
             }
+        }
+
+        private void InvalidateReportCache()
+        {
+            lock (_reportCacheLock)
+            {
+                _cachedReport = null;
+                _cachedReportKey = null;
+                _cachedReportUtc = DateTime.MinValue;
+            }
+        }
+
+        private static string BuildReportCacheKey(DateTime dayStart, FocusQueryOptions options, int topX, List<string> pinnedList, HashSet<string> ignoredSet)
+        {
+            string pinned = string.Join(",", pinnedList);
+            string ignored = string.Join(",", ignoredSet.OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
+            return $"{dayStart:yyyyMMdd}|{topX}|{options.RankMode}|{options.HyperfocusMinutes}|{options.MergeGapSeconds}|{options.FilterInternalPages}|{pinned}|{ignored}";
         }
 
         private class RawSegment
@@ -222,6 +248,16 @@ namespace Core.Servicers.Instances
 
             DateTime dayStart = date.Date;
             DateTime dayEnd = dayStart.AddDays(1);
+            string cacheKey = BuildReportCacheKey(dayStart, options, topX, pinnedList, ignoredSet);
+            lock (_reportCacheLock)
+            {
+                if (_cachedReport != null
+                    && string.Equals(_cachedReportKey, cacheKey, StringComparison.Ordinal)
+                    && (DateTime.UtcNow - _cachedReportUtc) <= ReportCacheTtl)
+                {
+                    return _cachedReport;
+                }
+            }
 
             List<FocusSessionModel> rawAppSessions;
             List<WebFocusSessionModel> rawWebSessions;
@@ -232,19 +268,21 @@ namespace Core.Servicers.Instances
             using (var db = _database.GetReaderContext())
             {
                 rawAppSessions = db.FocusSessions
+                    .AsNoTracking()
                     .Where(m => m.StartTime < dayEnd && m.EndTime > dayStart)
                     .OrderBy(m => m.StartTime)
                     .ToList();
 
                 rawWebSessions = db.WebFocusSessions
+                    .AsNoTracking()
                     .Where(m => m.StartTime < dayEnd && (m.EndTime > dayStart || (m.Duration == 0 && m.StartTime >= dayStart)))
                     .OrderBy(m => m.StartTime)
                     .ToList();
 
-                siteMap = db.WebSites.ToList().ToDictionary(s => s.ID, s => s);
+                siteMap = db.WebSites.AsNoTracking().ToList().ToDictionary(s => s.ID, s => s);
                 if (appMap.Count == 0)
                 {
-                    allApps = db.App.ToList();
+                    allApps = db.App.AsNoTracking().ToList();
                     appMap = allApps.ToDictionary(a => a.ID, a => a);
                 }
             }
@@ -253,7 +291,8 @@ namespace Core.Servicers.Instances
             {
                 Date = dayStart,
                 WindowStart = dayStart,
-                WindowEnd = dayEnd
+                WindowEnd = dayEnd,
+                HourlyStats = FocusDayReport.CreateEmptyHourlyStats()
             };
 
             // 过滤网页会话（如内部协议页面），并分成用于时间轴的 (>=1s) 与全部（含0s快切）
@@ -460,6 +499,25 @@ namespace Core.Servicers.Instances
 
             // 构建供用户置顶/屏蔽的可选对象清单（当日活跃 + 历史应用与域名）
             report.AvailableItems = BuildAvailableItems(allApps, siteMap.Values, daySecondsByKey, pinnedList, ignoredSet, options.FilterInternalPages);
+            report.IgnoredItemStats = report.AvailableItems
+                .Where(i => i.IsIgnored)
+                .Select(i => new FocusItemStat
+                {
+                    ItemKey = i.ItemKey,
+                    DisplayName = i.DisplayName,
+                    SubLabel = i.SubLabel,
+                    IsWeb = i.IsWeb,
+                    IconFile = i.IconFile,
+                    TotalSeconds = i.DaySeconds,
+                    MaxStreakSeconds = 0,
+                    MedianSeconds = 0,
+                    SessionCount = 0,
+                    IsPinned = false,
+                    IsIgnored = true
+                })
+                .OrderByDescending(i => i.TotalSeconds)
+                .ThenBy(i => i.DisplayName)
+                .ToList();
 
             // 3. 排序并消重重叠时间段，按 MergeGapSeconds 合并同对象相邻片段
             var orderedRaw = fusedSegments
@@ -476,6 +534,12 @@ namespace Core.Servicers.Instances
             if (coalesced.Count == 0)
             {
                 report.HasData = false;
+                lock (_reportCacheLock)
+                {
+                    _cachedReport = report;
+                    _cachedReportKey = cacheKey;
+                    _cachedReportUtc = DateTime.UtcNow;
+                }
                 return report;
             }
 
@@ -489,6 +553,13 @@ namespace Core.Servicers.Instances
 
             // 5. 构建可调 Top X + 「其他」泳道
             AssignLanes(coalesced, topX, options.RankMode, hyperfocusSeconds, pinnedList, ignoredSet, appMap, siteMap, report);
+
+            lock (_reportCacheLock)
+            {
+                _cachedReport = report;
+                _cachedReportKey = cacheKey;
+                _cachedReportUtc = DateTime.UtcNow;
+            }
 
             return report;
         }
@@ -647,6 +718,11 @@ namespace Core.Servicers.Instances
                 totalActive += seg.DurationSeconds;
                 durations.Add(seg.DurationSeconds);
                 hourlyDurations[seg.StartTime.Hour].Add(seg.DurationSeconds);
+                report.RhythmEvents.Add(new FocusRhythmEvent
+                {
+                    StartTime = seg.StartTime,
+                    DurationSeconds = seg.DurationSeconds
+                });
 
                 if (maxSeg == null || seg.DurationSeconds > maxSeg.DurationSeconds)
                 {
@@ -702,6 +778,7 @@ namespace Core.Servicers.Instances
             durations.Sort();
             report.TotalActiveSeconds = totalActive;
             report.TotalSessionCount = segments.Count;
+            report.MinSessionSeconds = durations.Count > 0 ? durations[0] : 0;
             report.MedianSessionSeconds = Percentile(durations, 0.50);
             report.P90SessionSeconds = Percentile(durations, 0.90);
             report.LateNightActiveSeconds = lateActive;
@@ -716,9 +793,29 @@ namespace Core.Servicers.Instances
 
             for (int h = 0; h < 24; h++)
             {
-                if (hourlyDurations[h].Count > 0)
+                var hList = hourlyDurations[h];
+                var hs = report.HourlyStats[h];
+                hs.Hour = h;
+                if (hList.Count > 0)
                 {
-                    report.HourlyAvgSessionSeconds[h] = Math.Round(hourlyDurations[h].Average(), 1);
+                    hList.Sort();
+                    hs.HasData = true;
+                    hs.SessionCount = hList.Count;
+                    hs.MinSeconds = hList[0];
+                    hs.MaxSeconds = hList[hList.Count - 1];
+                    hs.MedianSeconds = Percentile(hList, 0.50);
+                    hs.AvgSeconds = Math.Round(hList.Average(), 1);
+                    hs.TotalSeconds = hList.Sum();
+
+                    foreach (int d in hList)
+                    {
+                        if (d < 30) hs.FragUnder30s++;
+                        else if (d < 180) hs.Frag30sTo3m++;
+                        else if (d < 1500) hs.Frag3mTo25m++;
+                        else hs.FragOver25m++;
+                    }
+
+                    report.HourlyAvgSessionSeconds[h] = hs.AvgSeconds;
                 }
             }
 
@@ -737,11 +834,12 @@ namespace Core.Servicers.Instances
                     MaxStreakSeconds = durs.Max(),
                     MedianSeconds = Percentile(durs, 0.50),
                     SessionCount = durs.Count,
-                    IsPinned = pinnedSet.Contains(kv.Key)
+                    IsPinned = pinnedSet.Contains(kv.Key),
+                    IsIgnored = false
                 };
             })
-            .OrderByDescending(x => x.MaxStreakSeconds)
-            .ThenByDescending(x => x.TotalSeconds)
+            .OrderByDescending(x => x.TotalSeconds)
+            .ThenByDescending(x => x.MaxStreakSeconds)
             .ToList();
         }
 
@@ -768,6 +866,7 @@ namespace Core.Servicers.Instances
                 {
                     totalSwitches++;
                     report.HourlySwitches[curr.StartTime.Hour]++;
+                    report.SwitchTimestamps.Add(curr.StartTime);
                 }
             }
 
@@ -775,6 +874,10 @@ namespace Core.Servicers.Instances
             report.AvgSwitchesPerActiveHour = activeHours.Count > 0
                 ? Math.Round((double)totalSwitches / activeHours.Count, 1)
                 : 0;
+            for (int h = 0; h < 24; h++)
+            {
+                report.HourlyStats[h].Switches = report.HourlySwitches[h];
+            }
 
             // 检测连续 A -> B -> A -> B 来回横跳（允许窗口内 5 分钟）
             var pingPongMap = new Dictionary<string, FocusPingPongStat>(StringComparer.OrdinalIgnoreCase);
@@ -812,19 +915,22 @@ namespace Core.Servicers.Instances
                 int runLength = runEnd - iIdx + 1; // 至少 4 段代表 A->B->A->B
                 if (runLength >= 4)
                 {
-                    string nameA = segments[iIdx].DisplayName;
-                    string nameB = segments[iIdx + 1].DisplayName;
+                    var segA = segments[iIdx];
+                    var segB = segments[iIdx + 1];
+                    string nameA = segA.DisplayName;
+                    string nameB = segB.DisplayName;
                     string orderedKey;
-                    string firstKey, firstName, secondKey, secondName;
+                    string firstKey, firstName, firstIcon, secondKey, secondName, secondIcon;
+                    bool firstIsWeb, secondIsWeb;
                     if (string.Compare(keyA, keyB, StringComparison.OrdinalIgnoreCase) <= 0)
                     {
-                        firstKey = keyA; firstName = nameA;
-                        secondKey = keyB; secondName = nameB;
+                        firstKey = keyA; firstName = nameA; firstIcon = segA.IconFile; firstIsWeb = segA.IsWeb;
+                        secondKey = keyB; secondName = nameB; secondIcon = segB.IconFile; secondIsWeb = segB.IsWeb;
                     }
                     else
                     {
-                        firstKey = keyB; firstName = nameB;
-                        secondKey = keyA; secondName = nameA;
+                        firstKey = keyB; firstName = nameB; firstIcon = segB.IconFile; firstIsWeb = segB.IsWeb;
+                        secondKey = keyA; secondName = nameA; secondIcon = segA.IconFile; secondIsWeb = segA.IsWeb;
                     }
                     orderedKey = firstKey + "|" + secondKey;
 
@@ -834,8 +940,12 @@ namespace Core.Servicers.Instances
                         {
                             ItemAKey = firstKey,
                             ItemAName = firstName,
+                            ItemAIconFile = firstIcon,
+                            ItemAIsWeb = firstIsWeb,
                             ItemBKey = secondKey,
-                            ItemBName = secondName
+                            ItemBName = secondName,
+                            ItemBIconFile = secondIcon,
+                            ItemBIsWeb = secondIsWeb
                         };
                         pingPongMap[orderedKey] = stat;
                     }
@@ -881,6 +991,11 @@ namespace Core.Servicers.Instances
                 var site = siteMap[ws.SiteId];
                 if (ignoredSet.Contains(BuildWebKey(site.Domain))) continue;
                 seq.Add(Tuple.Create(ws.StartTime, ws.SiteId));
+                report.WebVisitPoints.Add(new FocusWebVisitPoint
+                {
+                    StartTime = ws.StartTime,
+                    SiteId = ws.SiteId
+                });
             }
 
             if (seq.Count == 0)
@@ -921,6 +1036,49 @@ namespace Core.Servicers.Instances
 
             report.WebMaxDistinctDomainsIn15Min = maxDistinct;
             report.WebRabbitHoleCount = rabbitHoleEvents;
+
+            // 按小时统计域名漫游（独立域名数、15分钟窗口峰值、高频漫游次数）
+            var byHour = seq.GroupBy(s => s.Item1.Hour);
+            foreach (var grp in byHour)
+            {
+                int h = grp.Key;
+                if (h < 0 || h >= 24) continue;
+                var hSeq = grp.OrderBy(x => x.Item1).ToList();
+                var hCounts = new Dictionary<int, int>();
+                int hMaxDistinct = 0;
+                int hRabbit = 0;
+                DateTime hLastEnd = DateTime.MinValue;
+                int hLeft = 0;
+
+                for (int r = 0; r < hSeq.Count; r++)
+                {
+                    int sid = hSeq[r].Item2;
+                    hCounts[sid] = hCounts.TryGetValue(sid, out int c) ? c + 1 : 1;
+
+                    while ((hSeq[r].Item1 - hSeq[hLeft].Item1).TotalMinutes > 15)
+                    {
+                        int lid = hSeq[hLeft].Item2;
+                        if (hCounts[lid] <= 1) hCounts.Remove(lid);
+                        else hCounts[lid]--;
+                        hLeft++;
+                    }
+
+                    if (hCounts.Count > hMaxDistinct)
+                    {
+                        hMaxDistinct = hCounts.Count;
+                    }
+                    if (hCounts.Count >= 5 && hSeq[hLeft].Item1 >= hLastEnd)
+                    {
+                        hRabbit++;
+                        hLastEnd = hSeq[r].Item1;
+                    }
+                }
+
+                var hs = report.HourlyStats[h];
+                hs.WebDistinctDomains = hSeq.Select(x => x.Item2).Distinct().Count();
+                hs.WebMaxDistinctIn15Min = hMaxDistinct;
+                hs.WebRabbitHoleCount = hRabbit;
+            }
         }
 
         private void AssignLanes(

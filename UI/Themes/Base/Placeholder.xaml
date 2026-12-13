@@ -2,29 +2,27 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:UI.Controls.Base">
     <Style TargetType="{x:Type local:Placeholder}">
-        <Setter Property="SnapsToDevicePixels"
-          Value="true" />
-
-
-
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:Placeholder}">
                     <Border CornerRadius="{TemplateBinding CornerRadius}" Background="{DynamicResource PlaceholderRectBgBrush}" ClipToBounds="True">
-                        <Border x:Name="Flash" Background="{DynamicResource PlaceholderRectBgFlashBrush}" Width="10" Height="{TemplateBinding Height}" Opacity=".5" RenderTransformOrigin="0,0.5">
-                            <Border.Effect>
-                                <BlurEffect Radius="30" ></BlurEffect>
-                            </Border.Effect>
+                        <Border x:Name="Flash" Width="48" Height="{TemplateBinding Height}" Opacity="0.55" RenderTransformOrigin="0,0.5">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop Color="Transparent" Offset="0"/>
+                                    <GradientStop Color="{DynamicResource PlaceholderRectBgFlashColor}" Offset="0.5"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
                             <Border.RenderTransform>
                                 <TransformGroup>
-                                    <TranslateTransform X="-10" />
-                                    <RotateTransform  Angle="15"/>
+                                    <TranslateTransform X="-48"/>
+                                    <RotateTransform Angle="15"/>
                                 </TransformGroup>
                             </Border.RenderTransform>
                         </Border>
-
                     </Border>
-
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

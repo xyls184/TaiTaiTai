@@ -252,8 +252,8 @@ namespace UI.Controls.Navigation
                 _activeTranslate = new TranslateTransform(0, 0);
                 _activeScale = new ScaleTransform(1, 1, 0, centerY);
                 var tfg = new TransformGroup();
-                tfg.Children.Add(_activeTranslate);
                 tfg.Children.Add(_activeScale);
+                tfg.Children.Add(_activeTranslate);
                 ActiveBlock.RenderTransform = tfg;
             }
         }
@@ -351,14 +351,13 @@ namespace UI.Controls.Navigation
             if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
             {
                 //左键选中
+                if (SelectedItem != null && SelectedItem.ID == navitem.ID)
+                {
+                    return;
+                }
 
                 SelectedItem = Data.Where(m => m.ID == navitem.ID).FirstOrDefault();
                 OnSelected?.Invoke(this, null);
-
-                if (SelectedItem != null && SelectedItem.ID != navitem.ID)
-                {
-                    ScrollToActive();
-                }
             }
             if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
             {
@@ -445,14 +444,16 @@ namespace UI.Controls.Navigation
                 Duration = TimeSpan.FromSeconds(animationDuration),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
+            Timeline.SetDesiredFrameRate(slideAnim, 60);
             var stretchAnim = new DoubleAnimation
             {
                 From = 1.0,
-                To = 1.32,
+                To = 1.20,
                 AutoReverse = true,
                 Duration = TimeSpan.FromSeconds(animationDuration / 2.0),
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
+            Timeline.SetDesiredFrameRate(stretchAnim, 60);
 
             _activeTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
             _activeScale.BeginAnimation(ScaleTransform.ScaleYProperty, stretchAnim);

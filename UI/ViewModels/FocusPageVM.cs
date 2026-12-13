@@ -8,8 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using UI.Controls;
-using UI.Controls.Charts.Model;
-using UI.Controls.Select;
+using UI.Controls.Focus;
 using UI.Models;
 using UI.Servicers;
 
@@ -20,45 +19,13 @@ namespace UI.ViewModels
         private readonly IFocusData _focusData;
         private readonly IAppConfig _appConfig;
         private readonly IInputServicer _inputServicer;
-
-        private bool _isInitializing = true;
-        private List<FocusSelectableItem> _allAvailableItems = new List<FocusSelectableItem>();
+        private bool _disposed;
 
         public Command RefreshCommand { get; set; }
-        public Command ToggleFilterPanelCommand { get; set; }
         public Command TogglePinCommand { get; set; }
         public Command ToggleIgnoreCommand { get; set; }
-        public Command ClearIgnoredCommand { get; set; }
-
-        public List<SelectItemModel> TopXOptions { get; } = new List<SelectItemModel>
-        {
-            new SelectItemModel { Id = 2, Name = "前 2 项 + 其他" },
-            new SelectItemModel { Id = 3, Name = "前 3 项 + 其他" },
-            new SelectItemModel { Id = 4, Name = "前 4 项 + 其他" },
-            new SelectItemModel { Id = 5, Name = "前 5 项 + 其他" },
-            new SelectItemModel { Id = 6, Name = "前 6 项 + 其他" },
-            new SelectItemModel { Id = 8, Name = "前 8 项 + 其他" }
-        };
-
-        public List<SelectItemModel> RankModeOptions { get; } = new List<SelectItemModel>
-        {
-            new SelectItemModel { Id = 0, Name = "按累计时长" },
-            new SelectItemModel { Id = 1, Name = "按单次最长" }
-        };
-
-        public List<SelectItemModel> TimeRangeModeOptions { get; } = new List<SelectItemModel>
-        {
-            new SelectItemModel { Id = 1, Name = "仅活跃时段" },
-            new SelectItemModel { Id = 0, Name = "全天 24 小时" }
-        };
-
-        public List<SelectItemModel> HyperfocusOptions { get; } = new List<SelectItemModel>
-        {
-            new SelectItemModel { Id = 45, Name = "超聚焦 ≥ 45 分钟" },
-            new SelectItemModel { Id = 60, Name = "超聚焦 ≥ 60 分钟" },
-            new SelectItemModel { Id = 90, Name = "超聚焦 ≥ 90 分钟" },
-            new SelectItemModel { Id = 120, Name = "超聚焦 ≥ 120 分钟" }
-        };
+        public Command OpenItemDetailCommand { get; set; }
+        public Command CloseItemDetailCommand { get; set; }
 
         public FocusPageVM(IFocusData focusData, IAppConfig appConfig, IInputServicer inputServicer)
         {
@@ -67,12 +34,15 @@ namespace UI.ViewModels
             _inputServicer = inputServicer;
 
             RefreshCommand = new Command(new Action<object>(_ => LoadData()));
-            ToggleFilterPanelCommand = new Command(new Action<object>(_ => IsFilterPanelOpen = !IsFilterPanelOpen));
             TogglePinCommand = new Command(new Action<object>(OnTogglePin));
             ToggleIgnoreCommand = new Command(new Action<object>(OnToggleIgnore));
-            ClearIgnoredCommand = new Command(new Action<object>(OnClearIgnored));
+            OpenItemDetailCommand = new Command(new Action<object>(OnOpenItemDetail));
+            CloseItemDetailCommand = new Command(new Action<object>(_ =>
+            {
+                IsDetailModalOpen = false;
+                SelectedItemDetail = null;
+            }));
 
-            InitFromConfig();
             PropertyChanged += FocusPageVM_PropertyChanged;
             _inputServicer.OnKeyUpInput += InputServicer_OnKeyUpInput;
 
@@ -81,6 +51,7 @@ namespace UI.ViewModels
 
         public override void Dispose()
         {
+            _disposed = true;
             PropertyChanged -= FocusPageVM_PropertyChanged;
             _inputServicer.OnKeyUpInput -= InputServicer_OnKeyUpInput;
             base.Dispose();
@@ -89,6 +60,14 @@ namespace UI.ViewModels
         private void InputServicer_OnKeyUpInput(object sender, System.Windows.Forms.Keys key)
         {
             if (key == System.Windows.Forms.Keys.F5)
+            {
+                LoadData();
+            }
+        }
+
+        private void FocusPageVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Date))
             {
                 LoadData();
             }
@@ -112,60 +91,13 @@ namespace UI.ViewModels
             return cfg.Focus;
         }
 
-        private void InitFromConfig()
+        private void OnOpenItemDetail(object obj)
         {
-            _isInitializing = true;
-            var fc = EnsureFocusConfig();
-
-            SelectedTopX = TopXOptions.FirstOrDefault(o => o.Id == fc.TopX) ?? TopXOptions[1];
-            SelectedRankMode = RankModeOptions.FirstOrDefault(o => o.Id == fc.RankMode) ?? RankModeOptions[0];
-            SelectedTimeRangeMode = TimeRangeModeOptions.FirstOrDefault(o => o.Id == (fc.ShowActiveRangeOnly ? 1 : 0)) ?? TimeRangeModeOptions[0];
-            SelectedHyperfocusThreshold = HyperfocusOptions.FirstOrDefault(o => o.Id == fc.HyperfocusMinutes) ?? HyperfocusOptions[2];
-            FilterInternalPages = fc.FilterInternalPages;
-            ShowActiveRangeOnly = fc.ShowActiveRangeOnly;
-            _isInitializing = false;
-        }
-
-        private void FocusPageVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (_isInitializing) return;
-
-            if (e.PropertyName == nameof(FilterSearchText))
+            if (obj is FocusItemCardModel card)
             {
-                RefreshPickerList();
-                return;
+                SelectedItemDetail = card;
+                IsDetailModalOpen = true;
             }
-
-            if (e.PropertyName == nameof(Date))
-            {
-                LoadData();
-                return;
-            }
-
-            if (e.PropertyName == nameof(SelectedTopX)
-                || e.PropertyName == nameof(SelectedRankMode)
-                || e.PropertyName == nameof(SelectedTimeRangeMode)
-                || e.PropertyName == nameof(SelectedHyperfocusThreshold)
-                || e.PropertyName == nameof(FilterInternalPages))
-            {
-                SaveControlsToConfig();
-                LoadData();
-            }
-        }
-
-        private void SaveControlsToConfig()
-        {
-            var fc = EnsureFocusConfig();
-            if (SelectedTopX != null) fc.TopX = SelectedTopX.Id;
-            if (SelectedRankMode != null) fc.RankMode = SelectedRankMode.Id;
-            if (SelectedTimeRangeMode != null)
-            {
-                fc.ShowActiveRangeOnly = SelectedTimeRangeMode.Id == 1;
-                ShowActiveRangeOnly = fc.ShowActiveRangeOnly;
-            }
-            if (SelectedHyperfocusThreshold != null) fc.HyperfocusMinutes = SelectedHyperfocusThreshold.Id;
-            fc.FilterInternalPages = FilterInternalPages;
-            _appConfig.Save();
         }
 
         private void OnTogglePin(object obj)
@@ -208,18 +140,12 @@ namespace UI.ViewModels
             LoadData();
         }
 
-        private void OnClearIgnored(object obj)
-        {
-            var fc = EnsureFocusConfig();
-            if (fc.IgnoredKeys.Count == 0) return;
-            fc.IgnoredKeys.Clear();
-            _appConfig.Save();
-            LoadData();
-        }
-
         private void LoadData()
         {
             var fc = EnsureFocusConfig();
+            ShowActiveRangeOnly = fc.ShowActiveRangeOnly;
+            ShowOverviewBar = fc.ShowOverviewBar;
+
             var options = new FocusQueryOptions
             {
                 TopX = fc.TopX,
@@ -248,6 +174,7 @@ namespace UI.ViewModels
 
                 Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (_disposed) return;
                     ApplyReport(report, options);
                     IsLoading = false;
                 }));
@@ -261,17 +188,9 @@ namespace UI.ViewModels
                 HasData = false;
                 Lanes = new List<FocusLaneInfo>();
                 Segments = new List<FocusTimelineSegment>();
+                ItemCards = new List<FocusItemCardModel>();
                 return;
             }
-
-            _allAvailableItems = report.AvailableItems ?? new List<FocusSelectableItem>();
-            int pinnedCount = options.PinnedKeys.Count;
-            int ignoredCount = options.IgnoredKeys.Count;
-            FilterBadgeText = $"已置顶 {pinnedCount} · 已屏蔽 {ignoredCount}";
-
-            PinnedChips = _allAvailableItems.Where(i => i.IsPinned).Select(ToRowModel).ToList();
-            IgnoredChips = _allAvailableItems.Where(i => i.IsIgnored).Select(ToRowModel).ToList();
-            RefreshPickerList();
 
             HasData = report.HasData;
             WindowStart = report.WindowStart;
@@ -281,138 +200,120 @@ namespace UI.ViewModels
 
             if (!report.HasData)
             {
-                MaxStreakText = "--";
-                MaxStreakSubText = "当日暂无足够流水记录（新安装的记录将从此开始累积）";
                 MedianSessionText = "--";
                 FragmentSubText = "--";
                 SwitchCountText = "0";
-                SwitchSubText = "每活跃小时 0 次";
+                SwitchSubText = "0 /时";
                 HyperfocusCountText = "0";
-                LateNightSubText = "深夜无活跃";
-                SwimlaneSummaryText = "";
-                FragBarSummaryText = "--";
-                WebRabbitHoleText = "网页兔子洞：当日暂无记录";
-                ItemStats = new List<FocusItemRowModel>();
-                PingPongList = new List<FocusPingPongRowModel>();
-                HourlySwitchBars = BuildHourlyBars(new int[24]);
-                HourlyFocusDurationChart = BuildHourlyDurationChart(new double[24]);
-                return;
+                HyperfocusSubText = $"≥ {options.HyperfocusMinutes}m";
+            }
+            else
+            {
+                MedianSessionText = FocusFormatHelper.FormatShortDuration(report.MedianSessionSeconds);
+                int totalSegs = Math.Max(1, report.TotalSessionCount);
+                int fragPct = (int)Math.Round(report.FragUnder30sCount * 100.0 / totalSegs);
+                FragmentSubText = $"<30s {report.FragUnder30sCount} 次 ({fragPct}%)";
+
+                SwitchCountText = report.TotalSwitches.ToString();
+                SwitchSubText = $"均值 {report.AvgSwitchesPerActiveHour} /时";
+
+                HyperfocusCountText = $"{report.HyperfocusEvents.Count} 次";
+                HyperfocusSubText = report.LateNightActiveSeconds > 0
+                    ? $"≥ {options.HyperfocusMinutes}m · 深夜 {FocusFormatHelper.FormatShortDuration(report.LateNightActiveSeconds)}"
+                    : $"≥ {options.HyperfocusMinutes}m";
             }
 
-            MaxStreakText = Time.ToString(report.MaxStreakSeconds);
-            MaxStreakSubText = $"{report.MaxStreakItemName}（{report.MaxStreakRangeText}）";
-            MedianSessionText = Time.ToString(report.MedianSessionSeconds);
+            var segsByKey = (report.Segments ?? new List<FocusTimelineSegment>())
+                .GroupBy(s => s.ItemKey, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.DurationSeconds).ToList(), StringComparer.OrdinalIgnoreCase);
 
-            int totalSegs = Math.Max(1, report.TotalSessionCount);
-            int fragPct = (int)Math.Round(report.FragUnder30sCount * 100.0 / totalSegs);
-            FragmentSubText = $"<30秒碎片 {report.FragUnder30sCount} 次 ({fragPct}%)";
-
-            SwitchCountText = report.TotalSwitches.ToString();
-            SwitchSubText = $"活跃小时均值 {report.AvgSwitchesPerActiveHour} 次/时";
-
-            HyperfocusCountText = $"{report.HyperfocusEvents.Count} 次";
-            LateNightSubText = report.LateNightActiveSeconds > 0
-                ? $"深夜 23~04点活跃 {Time.ToString(report.LateNightActiveSeconds)}"
-                : "深夜时段无活跃";
-
-            SwimlaneSummaryText = $"有效总计 {Time.ToString(report.TotalActiveSeconds)} · 共 {report.TotalSessionCount} 段专注 · P90 {Time.ToString(report.P90SessionSeconds)}";
-            FragBarSummaryText = $"<30s: {report.FragUnder30sCount} 次  |  30s~3m: {report.Frag30sTo3mCount} 次  |  3m~25m: {report.Frag3mTo25mCount} 次  |  >25m: {report.FragOver25mCount} 次";
-
-            WebRabbitHoleText = report.WebMaxDistinctDomainsIn15Min > 0
-                ? $"15分钟内最多跨 {report.WebMaxDistinctDomainsIn15Min} 个不同域名 · 高频漫游(≥5域/15m) {report.WebRabbitHoleCount} 次"
-                : "网页兔子洞：当日未触发高频跨站漫游";
-
-            ItemStats = report.ItemStats.Select(s => new FocusItemRowModel
+            var cards = new List<FocusItemCardModel>();
+            if (report.ItemStats != null && report.ItemStats.Count > 0)
             {
-                ItemKey = s.ItemKey,
-                DisplayName = s.DisplayName,
-                SubLabel = s.SubLabel,
-                TypeLabel = s.IsWeb ? "域名" : "软件",
-                IsWeb = s.IsWeb,
-                IconFile = s.IconFile,
-                TotalText = Time.ToString(s.TotalSeconds),
-                MaxStreakText = Time.ToString(s.MaxStreakSeconds),
-                MedianText = Time.ToString(s.MedianSeconds),
-                SessionCount = s.SessionCount,
-                IsPinned = s.IsPinned,
-                IsIgnored = false
-            }).ToList();
-
-            PingPongList = report.PingPongStats.Select(p => new FocusPingPongRowModel
-            {
-                PairText = $"{p.ItemAName} ↔ {p.ItemBName}",
-                DetailText = $"往返 {p.RoundTrips} 轮（切换 {p.TotalSwitches} 次 · 累计 {Time.ToString(p.TotalSeconds)}）"
-            }).ToList();
-
-            HourlySwitchBars = BuildHourlyBars(report.HourlySwitches);
-            HourlyFocusDurationChart = BuildHourlyDurationChart(report.HourlyAvgSessionSeconds);
-        }
-
-        private void RefreshPickerList()
-        {
-            string q = (FilterSearchText ?? string.Empty).Trim();
-            IEnumerable<FocusSelectableItem> query = _allAvailableItems;
-            if (!string.IsNullOrEmpty(q))
-            {
-                query = query.Where(i =>
-                    (!string.IsNullOrEmpty(i.DisplayName) && i.DisplayName.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                    || (!string.IsNullOrEmpty(i.SubLabel) && i.SubLabel.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0));
-            }
-            PickerItems = query.Take(24).Select(ToRowModel).ToList();
-        }
-
-        private static FocusItemRowModel ToRowModel(FocusSelectableItem item)
-        {
-            return new FocusItemRowModel
-            {
-                ItemKey = item.ItemKey,
-                DisplayName = item.DisplayName,
-                SubLabel = item.SubLabel,
-                TypeLabel = item.IsWeb ? "域名" : "软件",
-                IsWeb = item.IsWeb,
-                IconFile = item.IconFile,
-                TotalText = Time.ToString(item.DaySeconds > 0 ? item.DaySeconds : item.HistorySeconds),
-                IsPinned = item.IsPinned,
-                IsIgnored = item.IsIgnored
-            };
-        }
-
-        private static List<FocusHourlySwitchBarModel> BuildHourlyBars(int[] hourlySwitches)
-        {
-            int maxVal = hourlySwitches != null && hourlySwitches.Length == 24 ? Math.Max(1, hourlySwitches.Max()) : 1;
-            var list = new List<FocusHourlySwitchBarModel>(24);
-            for (int h = 0; h < 24; h++)
-            {
-                int count = hourlySwitches != null && h < hourlySwitches.Length ? hourlySwitches[h] : 0;
-                double barHeight = count == 0 ? 3 : Math.Max(6, (double)count / maxVal * 72.0);
-                list.Add(new FocusHourlySwitchBarModel
+                int maxCount = Math.Max(1, report.ItemStats.Max(s => s.SessionCount));
+                foreach (var stat in report.ItemStats)
                 {
-                    HourLabel = h % 3 == 0 ? h.ToString("00") : string.Empty,
-                    Switches = count,
-                    BarHeight = barHeight,
-                    ToolTipText = $"{h:00}:00 - {h:00}:59  切换 {count} 次"
-                });
-            }
-            return list;
-        }
+                    double ratio = Math.Sqrt((double)stat.SessionCount / maxCount);
+                    double glowSize = 24.0 + ratio * 72.0;
 
-        private static List<ChartsDataModel> BuildHourlyDurationChart(double[] hourlyAvgSec)
-        {
-            string[] names = new string[24];
-            for (int i = 0; i < 24; i++)
-            {
-                names[i] = i.ToString();
-            }
-            return new List<ChartsDataModel>
-            {
-                new ChartsDataModel
-                {
-                    Name = "平均单次停留",
-                    Values = hourlyAvgSec ?? new double[24],
-                    ColumnNames = names,
-                    Color = StateData.ThemeColor
+                    List<FocusSegmentRowModel> segRows = new List<FocusSegmentRowModel>();
+                    if (segsByKey.TryGetValue(stat.ItemKey, out List<FocusTimelineSegment> itemSegs))
+                    {
+                        segRows = itemSegs.Select(sg => new FocusSegmentRowModel
+                        {
+                            TimeRangeText = $"{sg.StartTime:HH:mm:ss} - {sg.EndTime:HH:mm:ss}",
+                            DurationShortText = FocusFormatHelper.FormatShortDuration(sg.DurationSeconds),
+                            IsHyperfocus = sg.IsHyperfocus
+                        }).ToList();
+                    }
+
+                    cards.Add(new FocusItemCardModel
+                    {
+                        ItemKey = stat.ItemKey,
+                        DisplayName = stat.DisplayName,
+                        SubLabel = stat.SubLabel,
+                        TypeLabel = stat.IsWeb ? "域名" : "应用",
+                        IsWeb = stat.IsWeb,
+                        IconFile = stat.IconFile,
+                        HasValidIcon = FocusFormatHelper.HasValidIconFile(stat.IconFile),
+                        TotalSeconds = stat.TotalSeconds,
+                        TotalShortText = FocusFormatHelper.FormatShortDuration(stat.TotalSeconds),
+                        MaxStreakShortText = FocusFormatHelper.FormatShortDuration(stat.MaxStreakSeconds),
+                        MedianSeconds = stat.MedianSeconds,
+                        MedianShortText = FocusFormatHelper.FormatShortDuration(stat.MedianSeconds),
+                        SessionCount = stat.SessionCount,
+                        GlowSize = glowSize,
+                        GlowBlurRadius = glowSize * 0.55,
+                        IsPinned = stat.IsPinned,
+                        IsIgnored = false,
+                        Segments = segRows
+                    });
                 }
-            };
+            }
+
+            if (report.IgnoredItemStats != null)
+            {
+                foreach (var ign in report.IgnoredItemStats)
+                {
+                    cards.Add(new FocusItemCardModel
+                    {
+                        ItemKey = ign.ItemKey,
+                        DisplayName = ign.DisplayName,
+                        SubLabel = ign.SubLabel,
+                        TypeLabel = ign.IsWeb ? "域名" : "应用",
+                        IsWeb = ign.IsWeb,
+                        IconFile = ign.IconFile,
+                        HasValidIcon = FocusFormatHelper.HasValidIconFile(ign.IconFile),
+                        TotalSeconds = ign.TotalSeconds,
+                        TotalShortText = FocusFormatHelper.FormatShortDuration(ign.TotalSeconds),
+                        MaxStreakShortText = "--",
+                        MedianSeconds = 0,
+                        MedianShortText = "--",
+                        SessionCount = 0,
+                        GlowSize = 0,
+                        GlowBlurRadius = 0,
+                        IsPinned = false,
+                        IsIgnored = true,
+                        Segments = new List<FocusSegmentRowModel>()
+                    });
+                }
+            }
+
+            ItemCards = cards;
+
+            if (IsDetailModalOpen && SelectedItemDetail != null)
+            {
+                var updated = cards.FirstOrDefault(c => string.Equals(c.ItemKey, SelectedItemDetail.ItemKey, StringComparison.OrdinalIgnoreCase));
+                if (updated != null)
+                {
+                    SelectedItemDetail = updated;
+                }
+                else
+                {
+                    IsDetailModalOpen = false;
+                    SelectedItemDetail = null;
+                }
+            }
         }
     }
 }

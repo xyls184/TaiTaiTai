@@ -20,7 +20,9 @@ namespace Core.Servicers.Instances
 
         public TaiDbContext GetReaderContext()
         {
-            return new TaiDbContext();
+            var ctx = new TaiDbContext();
+            ctx.Configuration.AutoDetectChangesEnabled = false;
+            return ctx;
         }
 
         public void CloseReader()

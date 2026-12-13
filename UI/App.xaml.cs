@@ -155,6 +155,9 @@ namespace UI
             //  专注
             services.AddTransient<FocusPage>();
             services.AddTransient<FocusPageVM>();
+            //  节律
+            services.AddTransient<RhythmPage>();
+            services.AddTransient<RhythmPageVM>();
         }
 
         private void OnStartup(object sender, StartupEventArgs e)

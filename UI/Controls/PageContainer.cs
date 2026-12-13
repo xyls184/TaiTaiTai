@@ -339,6 +339,7 @@ namespace UI.Controls
             RenderTransformOrigin = new Point(.5, .5);
 
             animation = new Storyboard();
+            Timeline.SetDesiredFrameRate(animation, 60);
 
             DoubleAnimation scrollAnimation = new DoubleAnimation();
             scrollAnimation.From = 50;

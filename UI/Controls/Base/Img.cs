@@ -1,28 +1,16 @@
 ﻿using Core.Librarys.Image;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using System.Windows.Threading;
 
 namespace UI.Controls.Base
 {
     public class Img : Control
     {
+        private const string DefaultIconFile = "pack://application:,,,/Tai;component/Resources/Icons/defaultIcon.png";
+
         public CornerRadius Radius
         {
             get { return (CornerRadius)GetValue(RadiusProperty); }
@@ -41,9 +29,17 @@ namespace UI.Controls.Base
         public static readonly DependencyProperty SrcProperty =
             DependencyProperty.Register("Src",
                 typeof(string),
-                typeof(Img), new PropertyMetadata("pack://application:,,,/Tai;component/Resources/Icons/defaultIcon.png", new PropertyChangedCallback(OnPropertyChanged)));
+                typeof(Img), new PropertyMetadata(DefaultIconFile));
 
-
+        public ImageSource ImageSource
+        {
+            get { return (ImageSource)GetValue(ImageSourceProperty); }
+            set { SetValue(ImageSourceProperty, value); }
+        }
+        public static readonly DependencyProperty ImageSourceProperty =
+            DependencyProperty.Register("ImageSource",
+                typeof(ImageSource),
+                typeof(Img), new PropertyMetadata(null));
 
         /// <summary>
         /// 图片链接
@@ -60,35 +56,39 @@ namespace UI.Controls.Base
 
         private static void OnPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            var control = (d as Img);
-            if (e.Property == URLProperty && e.OldValue != e.NewValue && e.NewValue != null)
+            var control = d as Img;
+            if (control != null && e.Property == URLProperty && !Equals(e.OldValue, e.NewValue))
             {
-                control.Handle(e.NewValue.ToString());
+                control.Handle(e.NewValue?.ToString());
             }
         }
 
         public Img()
         {
             DefaultStyleKey = typeof(Img);
+            ImageSource = Imager.Load(DefaultIconFile);
         }
 
         private void Handle(string path)
         {
-            string defaultIconFile = "pack://application:,,,/Tai;component/Resources/Icons/defaultIcon.png";
             if (string.IsNullOrEmpty(path))
             {
-                Src = defaultIconFile;
+                Src = DefaultIconFile;
+                ImageSource = Imager.Load(DefaultIconFile);
                 return;
             }
-            if (path.IndexOf("pack:") != -1)
+            if (path.IndexOf("pack:", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 Src = path;
+                ImageSource = Imager.Load(path);
                 return;
             }
 
-            string src = path.IndexOf(":") != -1 ? path : System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
-            Src = File.Exists(src) ? src : defaultIconFile;
+            string src = path.IndexOf(":", StringComparison.Ordinal) >= 0
+                ? path
+                : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
+            Src = File.Exists(src) ? src : DefaultIconFile;
+            ImageSource = Imager.Load(Src);
         }
-
     }
 }

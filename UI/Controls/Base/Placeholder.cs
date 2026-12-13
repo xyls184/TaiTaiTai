@@ -1,10 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace UI.Controls.Base
@@ -17,55 +13,91 @@ namespace UI.Controls.Base
             set { SetValue(CornerRadiusProperty, value); }
         }
         public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register("CornerRadius",
-                typeof(CornerRadius),
-                typeof(Placeholder));
+            typeof(CornerRadius),
+            typeof(Placeholder));
 
         private Border Flash;
-        private bool IsAddEvent = false;
+        private Storyboard _storyboard;
+
         public Placeholder()
         {
             DefaultStyleKey = typeof(Placeholder);
+            Loaded += Placeholder_Loaded;
+            Unloaded += Placeholder_Unloaded;
+            IsVisibleChanged += Placeholder_IsVisibleChanged;
         }
-
-
 
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
             Flash = GetTemplateChild("Flash") as Border;
-            if (!IsAddEvent)
-            {
-                Loaded += Placeholder_Loaded;
-            }
+            UpdateAnimationState();
         }
 
         private void Placeholder_Loaded(object sender, RoutedEventArgs e)
         {
-            Loaded -= Placeholder_Loaded;
-
-            Animation();
+            UpdateAnimationState();
         }
 
-        private void Animation()
+        private void Placeholder_Unloaded(object sender, RoutedEventArgs e)
         {
-            Storyboard storyboard = new Storyboard();
-            DoubleAnimation scrollAnimation = new DoubleAnimation();
-            scrollAnimation.From = -10;
-            scrollAnimation.To = ActualWidth;
+            StopAnimation();
+        }
 
-            scrollAnimation.EasingFunction = new SineEase() { EasingMode = EasingMode.EaseIn };
+        private void Placeholder_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            UpdateAnimationState();
+        }
+
+        private void UpdateAnimationState()
+        {
+            if (IsLoaded && IsVisible && Flash != null)
+            {
+                StartAnimation();
+            }
+            else
+            {
+                StopAnimation();
+            }
+        }
+
+        private void StartAnimation()
+        {
+            if (_storyboard != null || Flash == null)
+            {
+                return;
+            }
+
+            double targetX = ActualWidth > 0 ? ActualWidth + 48 : 160;
+            var storyboard = new Storyboard();
+            Timeline.SetDesiredFrameRate(storyboard, 30);
+
+            var scrollAnimation = new DoubleAnimation
+            {
+                From = -48,
+                To = targetX,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever,
+                Duration = new Duration(TimeSpan.FromSeconds(1.1))
+            };
+
             Storyboard.SetTarget(scrollAnimation, Flash);
             Storyboard.SetTargetProperty(scrollAnimation, new PropertyPath("RenderTransform.Children[0].X"));
-            scrollAnimation.AutoReverse = true;
-            scrollAnimation.RepeatBehavior = RepeatBehavior.Forever;
-            scrollAnimation.Duration = new Duration(TimeSpan.FromSeconds(1));
-
             storyboard.Children.Add(scrollAnimation);
 
-            storyboard.Begin();
-
-            IsAddEvent = true;
+            _storyboard = storyboard;
+            _storyboard.Begin(this, true);
         }
 
+        private void StopAnimation()
+        {
+            if (_storyboard != null)
+            {
+                _storyboard.Stop(this);
+                _storyboard.Remove(this);
+                _storyboard = null;
+            }
+        }
     }
 }

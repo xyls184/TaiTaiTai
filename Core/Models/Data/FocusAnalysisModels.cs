@@ -76,17 +76,54 @@ namespace Core.Models.Data
         public int MedianSeconds { get; set; }
         public int SessionCount { get; set; }
         public bool IsPinned { get; set; }
+        public bool IsIgnored { get; set; }
     }
 
     public class FocusPingPongStat
     {
         public string ItemAKey { get; set; }
         public string ItemAName { get; set; }
+        public string ItemAIconFile { get; set; }
+        public bool ItemAIsWeb { get; set; }
         public string ItemBKey { get; set; }
         public string ItemBName { get; set; }
+        public string ItemBIconFile { get; set; }
+        public bool ItemBIsWeb { get; set; }
         public int RoundTrips { get; set; }
         public int TotalSwitches { get; set; }
         public int TotalSeconds { get; set; }
+    }
+
+    public class FocusRhythmEvent
+    {
+        public DateTime StartTime { get; set; }
+        public int DurationSeconds { get; set; }
+    }
+
+    public class FocusWebVisitPoint
+    {
+        public DateTime StartTime { get; set; }
+        public int SiteId { get; set; }
+    }
+
+    public class FocusHourlyStat
+    {
+        public int Hour { get; set; }
+        public bool HasData { get; set; }
+        public int SessionCount { get; set; }
+        public int MinSeconds { get; set; }
+        public int MaxSeconds { get; set; }
+        public int MedianSeconds { get; set; }
+        public double AvgSeconds { get; set; }
+        public int TotalSeconds { get; set; }
+        public int Switches { get; set; }
+        public int FragUnder30s { get; set; }
+        public int Frag30sTo3m { get; set; }
+        public int Frag3mTo25m { get; set; }
+        public int FragOver25m { get; set; }
+        public int WebDistinctDomains { get; set; }
+        public int WebMaxDistinctIn15Min { get; set; }
+        public int WebRabbitHoleCount { get; set; }
     }
 
     public class FocusHyperfocusEvent
@@ -113,6 +150,7 @@ namespace Core.Models.Data
         public string MaxStreakItemName { get; set; } = "--";
         public string MaxStreakRangeText { get; set; } = "--";
 
+        public int MinSessionSeconds { get; set; }
         public int MedianSessionSeconds { get; set; }
         public int P90SessionSeconds { get; set; }
         public int TotalSessionCount { get; set; }
@@ -126,10 +164,15 @@ namespace Core.Models.Data
         public double AvgSwitchesPerActiveHour { get; set; }
         public int[] HourlySwitches { get; set; } = new int[24];
         public double[] HourlyAvgSessionSeconds { get; set; } = new double[24];
+        public FocusHourlyStat[] HourlyStats { get; set; } = CreateEmptyHourlyStats();
+        public List<FocusRhythmEvent> RhythmEvents { get; set; } = new List<FocusRhythmEvent>();
+        public List<DateTime> SwitchTimestamps { get; set; } = new List<DateTime>();
+        public List<FocusWebVisitPoint> WebVisitPoints { get; set; } = new List<FocusWebVisitPoint>();
 
         public List<FocusHyperfocusEvent> HyperfocusEvents { get; set; } = new List<FocusHyperfocusEvent>();
         public List<FocusPingPongStat> PingPongStats { get; set; } = new List<FocusPingPongStat>();
         public List<FocusItemStat> ItemStats { get; set; } = new List<FocusItemStat>();
+        public List<FocusItemStat> IgnoredItemStats { get; set; } = new List<FocusItemStat>();
         public List<FocusSelectableItem> AvailableItems { get; set; } = new List<FocusSelectableItem>();
 
         public int LateNightActiveSeconds { get; set; }
@@ -137,5 +180,15 @@ namespace Core.Models.Data
 
         public int WebRabbitHoleCount { get; set; }
         public int WebMaxDistinctDomainsIn15Min { get; set; }
+
+        public static FocusHourlyStat[] CreateEmptyHourlyStats()
+        {
+            var stats = new FocusHourlyStat[24];
+            for (int h = 0; h < 24; h++)
+            {
+                stats[h] = new FocusHourlyStat { Hour = h };
+            }
+            return stats;
+        }
     }
 }

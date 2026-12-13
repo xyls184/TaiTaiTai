@@ -42,6 +42,11 @@ namespace Core.Models.Config
         public bool ShowActiveRangeOnly { get; set; } = true;
 
         /// <summary>
+        /// 时间轴顶部是否显示全天总览条
+        /// </summary>
+        public bool ShowOverviewBar { get; set; } = false;
+
+        /// <summary>
         /// 会话流水保留天数
         /// </summary>
         public int RetentionDays { get; set; } = 90;

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using UI.Controls.Select;
 
 namespace UI.Models
 {
@@ -47,5 +48,24 @@ namespace UI.Models
 
         private DateTime ExportDataEndMonthDate_;
         public DateTime ExportDataEndMonthDate { get { return ExportDataEndMonthDate_; } set { ExportDataEndMonthDate_ = value; OnPropertyChanged(); } }
+
+        // 专注页配置
+        private int FocusTopX_ = 3;
+        public int FocusTopX { get { return FocusTopX_; } set { FocusTopX_ = value; OnPropertyChanged(); } }
+
+        private bool FocusShowOverviewBar_;
+        public bool FocusShowOverviewBar { get { return FocusShowOverviewBar_; } set { FocusShowOverviewBar_ = value; OnPropertyChanged(); } }
+
+        private int FocusHyperfocusMinutes_ = 90;
+        public int FocusHyperfocusMinutes { get { return FocusHyperfocusMinutes_; } set { FocusHyperfocusMinutes_ = value; OnPropertyChanged(); } }
+
+        private SelectItemModel FocusRankMode_;
+        public SelectItemModel FocusRankMode { get { return FocusRankMode_; } set { FocusRankMode_ = value; OnPropertyChanged(); } }
+
+        private List<SelectItemModel> FocusRankModeOptions_ = new List<SelectItemModel>();
+        public List<SelectItemModel> FocusRankModeOptions { get { return FocusRankModeOptions_; } set { FocusRankModeOptions_ = value; OnPropertyChanged(); } }
+
+        private bool FocusFilterInternalPages_ = true;
+        public bool FocusFilterInternalPages { get { return FocusFilterInternalPages_; } set { FocusFilterInternalPages_ = value; OnPropertyChanged(); } }
     }
 }

@@ -56,6 +56,11 @@ namespace Core.Librarys.SQLite
         private static string _dbFilePath = Path.Combine(FileHelper.GetRootDirectory(), "Data", "data.db");
         private Action _onDispose;
 
+        static TaiDbContext()
+        {
+            DbConfiguration.SetConfiguration(new SQLiteConfiguration());
+        }
+
         public TaiDbContext() : this(null)
         {
         }
@@ -68,7 +73,6 @@ namespace Core.Librarys.SQLite
        }, true)
         {
             _onDispose = onDispose;
-            DbConfiguration.SetConfiguration(new SQLiteConfiguration());
         }
 
         protected override void Dispose(bool disposing)

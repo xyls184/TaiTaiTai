@@ -6,29 +6,63 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
 namespace UI.Controls.Focus
 {
     /// <summary>
-    /// 类 Apple 睡眠图的多泳道专注时间轴控件（Top X + 其他）
+    /// 类 Apple 睡眠图的多泳道专注时间轴控件（支持顶部总览条、底部双端缩放条与 Ctrl+滚轮缩放）
     /// </summary>
     public class FocusSwimlaneChart : FrameworkElement
     {
         private const double LeftLabelWidth = 148;
         private const double RightPadding = 16;
-        private const double TopPadding = 8;
-        private const double BottomAxisHeight = 28;
+        private const double TopPadding = 6;
+        private const double OverviewBarHeight = 24;
+        private const double OverviewGap = 8;
+        private const double BottomAxisHeight = 24;
+        private const double ScrollbarGap = 6;
+        private const double ScrollbarHeight = 20;
+        private const double BottomPadding = 4;
         private const double RowHeight = 44;
         private const double BarHeight = 24;
+        private const double HandleHitWidth = 9;
+
+        private enum DragMode
+        {
+            None,
+            PanThumb,
+            ResizeLeft,
+            ResizeRight,
+            PanOverview
+        }
 
         private readonly List<Tuple<Rect, FocusTimelineSegment>> _hitSegments = new List<Tuple<Rect, FocusTimelineSegment>>();
         private readonly List<Tuple<Rect, FocusLaneInfo>> _hitLanes = new List<Tuple<Rect, FocusLaneInfo>>();
         private readonly Dictionary<string, SolidColorBrush> _brushCache = new Dictionary<string, SolidColorBrush>(StringComparer.OrdinalIgnoreCase);
 
-        private readonly ToolTip _toolTip;
+        private readonly Popup _hoverPopup;
+        private readonly TextBlock _hoverText;
+        private readonly Border _hoverBorder;
         private FocusTimelineSegment _lastHoveredSegment;
+
+        private double _viewStartFrac = 0.0;
+        private double _viewEndFrac = 1.0;
+
+        private DragMode _dragMode = DragMode.None;
+        private double _dragStartX;
+        private double _dragOrigStartFrac;
+        private double _dragOrigEndFrac;
+
+        private Rect _overviewRect = Rect.Empty;
+        private Rect _scrollbarTrackRect = Rect.Empty;
+        private Rect _scrollbarThumbRect = Rect.Empty;
+        private Rect _leftHandleRect = Rect.Empty;
+        private Rect _rightHandleRect = Rect.Empty;
+        private Rect _plotRect = Rect.Empty;
+        private double _lastFullTotalSeconds = 86400;
 
         public IList<FocusLaneInfo> Lanes
         {
@@ -46,7 +80,7 @@ namespace UI.Controls.Focus
         }
         public static readonly DependencyProperty SegmentsProperty =
             DependencyProperty.Register("Segments", typeof(IList<FocusTimelineSegment>), typeof(FocusSwimlaneChart),
-                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnTimeScopeChanged));
 
         public DateTime WindowStart
         {
@@ -55,7 +89,7 @@ namespace UI.Controls.Focus
         }
         public static readonly DependencyProperty WindowStartProperty =
             DependencyProperty.Register("WindowStart", typeof(DateTime), typeof(FocusSwimlaneChart),
-                new FrameworkPropertyMetadata(DateTime.Today, FrameworkPropertyMetadataOptions.AffectsRender));
+                new FrameworkPropertyMetadata(DateTime.Today, FrameworkPropertyMetadataOptions.AffectsRender, OnTimeScopeChanged));
 
         public DateTime WindowEnd
         {
@@ -64,7 +98,7 @@ namespace UI.Controls.Focus
         }
         public static readonly DependencyProperty WindowEndProperty =
             DependencyProperty.Register("WindowEnd", typeof(DateTime), typeof(FocusSwimlaneChart),
-                new FrameworkPropertyMetadata(DateTime.Today.AddDays(1), FrameworkPropertyMetadataOptions.AffectsRender));
+                new FrameworkPropertyMetadata(DateTime.Today.AddDays(1), FrameworkPropertyMetadataOptions.AffectsRender, OnTimeScopeChanged));
 
         public bool ShowActiveRangeOnly
         {
@@ -73,7 +107,25 @@ namespace UI.Controls.Focus
         }
         public static readonly DependencyProperty ShowActiveRangeOnlyProperty =
             DependencyProperty.Register("ShowActiveRangeOnly", typeof(bool), typeof(FocusSwimlaneChart),
-                new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
+                new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender, OnTimeScopeChanged));
+
+        public bool ShowOverviewBar
+        {
+            get { return (bool)GetValue(ShowOverviewBarProperty); }
+            set { SetValue(ShowOverviewBarProperty, value); }
+        }
+        public static readonly DependencyProperty ShowOverviewBarProperty =
+            DependencyProperty.Register("ShowOverviewBar", typeof(bool), typeof(FocusSwimlaneChart),
+                new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public Brush AccentBrush
+        {
+            get { return (Brush)GetValue(AccentBrushProperty); }
+            set { SetValue(AccentBrushProperty, value); }
+        }
+        public static readonly DependencyProperty AccentBrushProperty =
+            DependencyProperty.Register("AccentBrush", typeof(Brush), typeof(FocusSwimlaneChart),
+                new FrameworkPropertyMetadata(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#5B50F0")), FrameworkPropertyMetadataOptions.AffectsRender));
 
         public Brush TextBrush
         {
@@ -120,16 +172,120 @@ namespace UI.Controls.Focus
 
         public FocusSwimlaneChart()
         {
-            _toolTip = new ToolTip();
-            ToolTip = _toolTip;
-            ToolTipService.SetInitialShowDelay(this, 80);
-            ToolTipService.SetShowDuration(this, 10000);
+            _hoverText = new TextBlock
+            {
+                FontSize = 11.5,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                LineHeight = 18
+            };
+            _hoverText.SetResourceReference(TextBlock.ForegroundProperty, "DefaultTextBrush");
+
+            _hoverBorder = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 7, 10, 7),
+                IsHitTestVisible = false,
+                Child = _hoverText
+            };
+            _hoverBorder.SetResourceReference(Border.BackgroundProperty, "PopupBackgroundBrush");
+            _hoverBorder.SetResourceReference(Border.BorderBrushProperty, "PopupBorderBrush");
+
+            _hoverPopup = new Popup
+            {
+                AllowsTransparency = true,
+                IsHitTestVisible = false,
+                Placement = PlacementMode.Relative,
+                PlacementTarget = this,
+                StaysOpen = true,
+                Child = _hoverBorder
+            };
+
+            Unloaded += FocusSwimlaneChart_Unloaded;
+            IsVisibleChanged += FocusSwimlaneChart_IsVisibleChanged;
+        }
+
+        private static void OnTimeScopeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var chart = d as FocusSwimlaneChart;
+            chart?.ResetViewportToDefault();
+        }
+
+        private void FocusSwimlaneChart_Unloaded(object sender, RoutedEventArgs e)
+        {
+            CloseHoverPopup();
+            EndDrag();
+        }
+
+        private void FocusSwimlaneChart_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!IsVisible)
+            {
+                CloseHoverPopup();
+                EndDrag();
+            }
+        }
+
+        private void CloseHoverPopup()
+        {
+            _lastHoveredSegment = null;
+            if (_hoverPopup != null && _hoverPopup.IsOpen)
+            {
+                _hoverPopup.IsOpen = false;
+            }
+        }
+
+        private void GetFullTimeRange(out DateTime fullStart, out DateTime fullEnd)
+        {
+            DateTime dayBase = WindowStart != DateTime.MinValue ? WindowStart.Date : DateTime.Today;
+            fullStart = dayBase;
+            fullEnd = dayBase.AddDays(1);
+
+            if (ShowActiveRangeOnly && WindowEnd > WindowStart)
+            {
+                DateTime paddedStart = new DateTime(WindowStart.Year, WindowStart.Month, WindowStart.Day, WindowStart.Hour, 0, 0);
+                DateTime paddedEnd = WindowEnd.Minute > 0 || WindowEnd.Second > 0
+                    ? new DateTime(WindowEnd.Year, WindowEnd.Month, WindowEnd.Day, WindowEnd.Hour, 0, 0).AddHours(1)
+                    : new DateTime(WindowEnd.Year, WindowEnd.Month, WindowEnd.Day, WindowEnd.Hour, 0, 0);
+                if (paddedEnd <= paddedStart)
+                {
+                    paddedEnd = paddedStart.AddHours(1);
+                }
+                if ((paddedEnd - paddedStart).TotalHours < 2)
+                {
+                    paddedEnd = paddedStart.AddHours(2);
+                    if (paddedEnd > dayBase.AddDays(1))
+                    {
+                        paddedEnd = dayBase.AddDays(1);
+                    }
+                }
+                fullStart = paddedStart;
+                fullEnd = paddedEnd;
+            }
+        }
+
+        private void ResetViewportToDefault()
+        {
+            GetFullTimeRange(out DateTime fullStart, out DateTime fullEnd);
+            double fullHours = Math.Max(1.0, (fullEnd - fullStart).TotalHours);
+            if (fullHours > 3.0)
+            {
+                _viewEndFrac = 1.0;
+                _viewStartFrac = Math.Max(0.0, 1.0 - 3.0 / fullHours);
+            }
+            else
+            {
+                _viewStartFrac = 0.0;
+                _viewEndFrac = 1.0;
+            }
+            InvalidateVisual();
         }
 
         protected override Size MeasureOverride(Size availableSize)
         {
             int count = Lanes != null && Lanes.Count > 0 ? Lanes.Count : 4;
-            double desiredHeight = TopPadding + count * RowHeight + BottomAxisHeight;
+            double overviewExtra = ShowOverviewBar ? (OverviewBarHeight + OverviewGap) : 0;
+            double desiredHeight = TopPadding + overviewExtra + count * RowHeight + BottomAxisHeight + ScrollbarGap + ScrollbarHeight + BottomPadding;
             double desiredWidth = double.IsInfinity(availableSize.Width) ? 680 : availableSize.Width;
             return new Size(desiredWidth, desiredHeight);
         }
@@ -139,6 +295,12 @@ namespace UI.Controls.Focus
             base.OnRender(dc);
             _hitSegments.Clear();
             _hitLanes.Clear();
+            _overviewRect = Rect.Empty;
+            _scrollbarTrackRect = Rect.Empty;
+            _scrollbarThumbRect = Rect.Empty;
+            _leftHandleRect = Rect.Empty;
+            _rightHandleRect = Rect.Empty;
+            _plotRect = Rect.Empty;
 
             double width = ActualWidth;
             double height = ActualHeight;
@@ -151,8 +313,11 @@ namespace UI.Controls.Focus
 
             double plotLeft = LeftLabelWidth;
             double plotWidth = width - LeftLabelWidth - RightPadding;
-            double plotTop = TopPadding;
-            double plotBottom = plotTop + Lanes.Count * RowHeight;
+            double overviewTop = TopPadding;
+            double plotTop = TopPadding + (ShowOverviewBar ? OverviewBarHeight + OverviewGap : 0);
+            double plotHeight = Lanes.Count * RowHeight;
+            double plotBottom = plotTop + plotHeight;
+            _plotRect = new Rect(plotLeft, plotTop, plotWidth, plotHeight);
 
             Brush textBrush = TextBrush ?? Brushes.Black;
             Brush subBrush = SubTextBrush ?? Brushes.Gray;
@@ -160,8 +325,62 @@ namespace UI.Controls.Focus
             Pen gridPen = new Pen(gridBrush, 1);
             Pen altPen = new Pen(new SolidColorBrush(Color.FromArgb(16, 128, 128, 128)), 1);
             Brush altStripeBrush = new SolidColorBrush(Color.FromArgb(10, 128, 128, 128));
+            Brush accentBrush = AccentBrush ?? GetFrozenBrush("#5B50F0");
 
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+            GetFullTimeRange(out DateTime fullStart, out DateTime fullEnd);
+            double fullTotalSeconds = Math.Max(60, (fullEnd - fullStart).TotalSeconds);
+            _lastFullTotalSeconds = fullTotalSeconds;
+
+            double minFrac = Math.Min(1.0, 300.0 / fullTotalSeconds);
+            if (_viewEndFrac - _viewStartFrac < minFrac)
+            {
+                _viewStartFrac = Math.Max(0, _viewEndFrac - minFrac);
+                if (_viewEndFrac - _viewStartFrac < minFrac)
+                {
+                    _viewEndFrac = Math.Min(1.0, _viewStartFrac + minFrac);
+                }
+            }
+            _viewStartFrac = Math.Max(0, Math.Min(1.0 - minFrac, _viewStartFrac));
+            _viewEndFrac = Math.Max(_viewStartFrac + minFrac, Math.Min(1.0, _viewEndFrac));
+
+            DateTime viewStart = fullStart.AddSeconds(_viewStartFrac * fullTotalSeconds);
+            DateTime viewEnd = fullStart.AddSeconds(_viewEndFrac * fullTotalSeconds);
+            double viewTotalSeconds = Math.Max(60, (viewEnd - viewStart).TotalSeconds);
+
+            // 0. 顶部全景总览条（默认关闭，可在设置开启）
+            if (ShowOverviewBar)
+            {
+                _overviewRect = new Rect(plotLeft, overviewTop, plotWidth, OverviewBarHeight);
+                Brush ovBg = new SolidColorBrush(Color.FromArgb(18, 128, 128, 128));
+                dc.DrawRoundedRectangle(ovBg, altPen, _overviewRect, 5, 5);
+
+                if (Segments != null && Segments.Count > 0)
+                {
+                    int laneCount = Math.Max(1, Lanes.Count);
+                    double bandH = Math.Max(2.0, (OverviewBarHeight - 4.0) / laneCount);
+                    dc.PushClip(new RectangleGeometry(_overviewRect, 5, 5));
+                    foreach (var seg in Segments)
+                    {
+                        if (seg.LaneIndex < 0 || seg.LaneIndex >= laneCount) continue;
+                        double sr = Math.Max(0, Math.Min(1, (seg.StartTime - fullStart).TotalSeconds / fullTotalSeconds));
+                        double er = Math.Max(0, Math.Min(1, (seg.EndTime - fullStart).TotalSeconds / fullTotalSeconds));
+                        double sx = plotLeft + sr * plotWidth;
+                        double sw = Math.Max(1.5, (er - sr) * plotWidth);
+                        double sy = overviewTop + 2 + seg.LaneIndex * bandH;
+                        dc.DrawRectangle(GetFrozenBrush(seg.ColorHex), null, new Rect(sx, sy, sw, Math.Max(1.5, bandH - 0.5)));
+                    }
+                    dc.Pop();
+                }
+
+                double ovLeft = plotLeft + _viewStartFrac * plotWidth;
+                double ovWidth = Math.Max(8, (_viewEndFrac - _viewStartFrac) * plotWidth);
+                Color accentColor = (accentBrush as SolidColorBrush)?.Color ?? Color.FromRgb(91, 80, 240);
+                Brush ovFill = new SolidColorBrush(Color.FromArgb(26, accentColor.R, accentColor.G, accentColor.B));
+                Pen ovPen = new Pen(new SolidColorBrush(Color.FromArgb(180, accentColor.R, accentColor.G, accentColor.B)), 1.2);
+                dc.DrawRoundedRectangle(ovFill, ovPen, new Rect(ovLeft, overviewTop + 1, ovWidth, OverviewBarHeight - 2), 4, 4);
+            }
 
             // 1. 泳道背景与左侧标签
             for (int i = 0; i < Lanes.Count; i++)
@@ -177,11 +396,14 @@ namespace UI.Controls.Focus
                 dc.DrawLine(altPen, new Point(0, rowTop), new Point(width - RightPadding, rowTop));
 
                 Brush laneBrush = GetFrozenBrush(lane.ColorHex);
-                dc.DrawEllipse(laneBrush, null, new Point(12, rowTop + RowHeight / 2 - 6), 4.5, 4.5);
+                dc.DrawEllipse(laneBrush, null, new Point(12, rowTop + RowHeight / 2.0 - 6), 4.5, 4.5);
+                if (lane.IsPinned)
+                {
+                    dc.DrawEllipse(null, new Pen(accentBrush, 1.4), new Point(12, rowTop + RowHeight / 2.0 - 6), 7.2, 7.2);
+                }
 
-                string labelText = lane.IsPinned ? "📌 " + lane.DisplayName : lane.DisplayName;
                 var titleFt = new FormattedText(
-                    labelText,
+                    lane.DisplayName ?? string.Empty,
                     CultureInfo.CurrentUICulture,
                     FlowDirection.LeftToRight,
                     new Typeface(new FontFamily("Microsoft YaHei UI"), FontStyles.Normal,
@@ -192,13 +414,9 @@ namespace UI.Controls.Focus
                 titleFt.MaxTextWidth = LeftLabelWidth - 28;
                 titleFt.MaxLineCount = 1;
                 titleFt.Trimming = TextTrimming.CharacterEllipsis;
-                dc.DrawText(titleFt, new Point(22, rowTop + 6));
+                dc.DrawText(titleFt, new Point(23, rowTop + 6));
 
-                string subText = Time.ToString(lane.TotalSeconds);
-                if (lane.MaxStreakSeconds > 0 && !lane.IsOther)
-                {
-                    subText += " · 最长 " + Time.ToString(lane.MaxStreakSeconds);
-                }
+                string subText = FocusFormatHelper.FormatLaneSubtitle(lane.TotalSeconds, lane.MaxStreakSeconds, lane.IsOther);
                 var subFt = new FormattedText(
                     subText,
                     CultureInfo.CurrentUICulture,
@@ -210,111 +428,337 @@ namespace UI.Controls.Focus
                 subFt.MaxTextWidth = LeftLabelWidth - 28;
                 subFt.MaxLineCount = 1;
                 subFt.Trimming = TextTrimming.CharacterEllipsis;
-                dc.DrawText(subFt, new Point(22, rowTop + 23));
+                dc.DrawText(subFt, new Point(23, rowTop + 23));
 
                 _hitLanes.Add(Tuple.Create(new Rect(0, rowTop, LeftLabelWidth, RowHeight), lane));
             }
             dc.DrawLine(gridPen, new Point(0, plotBottom), new Point(width - RightPadding, plotBottom));
 
-            // 2. 时间轴范围计算
-            DateTime axisStart = WindowStart.Date;
-            DateTime axisEnd = axisStart.AddDays(1);
-            if (ShowActiveRangeOnly && WindowEnd > WindowStart)
+            // 2. 自适应纵向网格与时间刻度
+            DrawAdaptiveTimeTicks(dc, viewStart, viewEnd, viewTotalSeconds, plotLeft, plotWidth, plotTop, plotBottom, width, gridPen, subBrush, dpi);
+
+            // 3. 裁剪并绘制可见区间内的时间块
+            if (Segments != null && Segments.Count > 0)
             {
-                DateTime paddedStart = new DateTime(WindowStart.Year, WindowStart.Month, WindowStart.Day, WindowStart.Hour, 0, 0);
-                DateTime paddedEnd = WindowEnd.Minute > 0 || WindowEnd.Second > 0
-                    ? new DateTime(WindowEnd.Year, WindowEnd.Month, WindowEnd.Day, WindowEnd.Hour, 0, 0).AddHours(1)
-                    : new DateTime(WindowEnd.Year, WindowEnd.Month, WindowEnd.Day, WindowEnd.Hour, 0, 0);
-                if (paddedEnd <= paddedStart)
+                dc.PushClip(new RectangleGeometry(new Rect(plotLeft, plotTop, plotWidth, plotHeight)));
+
+                Pen transitionPen = new Pen(new SolidColorBrush(Color.FromArgb(45, 130, 130, 150)), 1);
+                Pen hyperfocusPen = new Pen(GetFrozenBrush("#F59E0B"), 1.6);
+
+                Point? prevCenter = null;
+                DateTime prevEnd = DateTime.MinValue;
+                int prevLane = -1;
+
+                foreach (var seg in Segments)
                 {
-                    paddedEnd = paddedStart.AddHours(1);
+                    if (seg.LaneIndex < 0 || seg.LaneIndex >= Lanes.Count)
+                    {
+                        continue;
+                    }
+                    if (seg.EndTime <= viewStart || seg.StartTime >= viewEnd)
+                    {
+                        continue;
+                    }
+
+                    double startRatio = (seg.StartTime - viewStart).TotalSeconds / viewTotalSeconds;
+                    double endRatio = (seg.EndTime - viewStart).TotalSeconds / viewTotalSeconds;
+                    double x1 = Math.Max(plotLeft, plotLeft + startRatio * plotWidth);
+                    double x2 = Math.Min(plotLeft + plotWidth, plotLeft + endRatio * plotWidth);
+                    double barWidth = Math.Max(2.5, x2 - x1);
+                    double barTop = plotTop + seg.LaneIndex * RowHeight + (RowHeight - BarHeight) / 2.0;
+
+                    if (prevCenter.HasValue && prevLane != seg.LaneIndex && (seg.StartTime - prevEnd).TotalSeconds <= 120)
+                    {
+                        double connX = x1;
+                        double y1 = prevCenter.Value.Y;
+                        double y2 = barTop + BarHeight / 2.0;
+                        dc.DrawLine(transitionPen, new Point(connX, y1), new Point(connX, y2));
+                    }
+
+                    var rect = new Rect(x1, barTop, barWidth, BarHeight);
+                    Brush segBrush = GetFrozenBrush(seg.ColorHex);
+                    dc.DrawRoundedRectangle(segBrush, seg.IsHyperfocus ? hyperfocusPen : null, rect, 4, 4);
+
+                    _hitSegments.Add(Tuple.Create(new Rect(x1 - 2, barTop - 4, barWidth + 4, BarHeight + 8), seg));
+
+                    prevCenter = new Point(x1 + barWidth, barTop + BarHeight / 2.0);
+                    prevEnd = seg.EndTime;
+                    prevLane = seg.LaneIndex;
                 }
-                if ((paddedEnd - paddedStart).TotalHours < 2)
-                {
-                    paddedEnd = paddedStart.AddHours(2);
-                    if (paddedEnd > axisStart.AddDays(1)) paddedEnd = axisStart.AddDays(1);
-                }
-                axisStart = paddedStart;
-                axisEnd = paddedEnd;
+
+                dc.Pop();
             }
 
-            double totalSeconds = Math.Max(60, (axisEnd - axisStart).TotalSeconds);
+            // 4. 底部 Adobe 风格范围缩放滚动条
+            double sbTop = plotBottom + BottomAxisHeight + ScrollbarGap;
+            _scrollbarTrackRect = new Rect(plotLeft, sbTop, plotWidth, ScrollbarHeight);
 
-            // 3. 纵向网格与小时刻度
-            int totalHours = Math.Max(1, (int)Math.Ceiling((axisEnd - axisStart).TotalHours));
-            int stepHours = totalHours <= 6 ? 1 : (totalHours <= 12 ? 2 : 3);
-            for (int h = 0; h <= totalHours; h += stepHours)
+            Brush trackBg = new SolidColorBrush(Color.FromArgb(20, 128, 128, 128));
+            Pen trackBorder = new Pen(new SolidColorBrush(Color.FromArgb(35, 128, 128, 128)), 1);
+            dc.DrawRoundedRectangle(trackBg, trackBorder, _scrollbarTrackRect, 6, 6);
+
+            // 在轨道上绘制极淡的活跃密度指示
+            if (Segments != null && Segments.Count > 0)
             {
-                DateTime tickTime = axisStart.AddHours(h);
-                if (tickTime > axisEnd) break;
-                double ratio = (tickTime - axisStart).TotalSeconds / totalSeconds;
-                double x = plotLeft + ratio * plotWidth;
-                dc.DrawLine(gridPen, new Point(x, plotTop), new Point(x, plotBottom + 4));
-
-                string label = tickTime == axisStart.Date.AddDays(1) ? "24:00" : tickTime.ToString("HH:mm");
-                var tickFt = new FormattedText(
-                    label,
-                    CultureInfo.CurrentUICulture,
-                    FlowDirection.LeftToRight,
-                    new Typeface("Microsoft YaHei UI"),
-                    10.5,
-                    subBrush,
-                    dpi);
-                double labelX = Math.Min(width - RightPadding - tickFt.Width, Math.Max(plotLeft, x - tickFt.Width / 2));
-                dc.DrawText(tickFt, new Point(labelX, plotBottom + 6));
+                dc.PushClip(new RectangleGeometry(_scrollbarTrackRect, 6, 6));
+                foreach (var seg in Segments)
+                {
+                    double sr = Math.Max(0, Math.Min(1, (seg.StartTime - fullStart).TotalSeconds / fullTotalSeconds));
+                    double er = Math.Max(0, Math.Min(1, (seg.EndTime - fullStart).TotalSeconds / fullTotalSeconds));
+                    double sx = plotLeft + sr * plotWidth;
+                    double sw = Math.Max(1.5, (er - sr) * plotWidth);
+                    Brush tickBrush = new SolidColorBrush(Color.FromArgb(55, 130, 130, 150));
+                    dc.DrawRectangle(tickBrush, null, new Rect(sx, sbTop + 5, sw, ScrollbarHeight - 10));
+                }
+                dc.Pop();
             }
 
-            if (Segments == null || Segments.Count == 0)
+            double thumbLeft = plotLeft + _viewStartFrac * plotWidth;
+            double thumbWidth = Math.Max(22, (_viewEndFrac - _viewStartFrac) * plotWidth);
+            if (thumbLeft + thumbWidth > plotLeft + plotWidth)
             {
+                thumbLeft = plotLeft + plotWidth - thumbWidth;
+            }
+            _scrollbarThumbRect = new Rect(thumbLeft, sbTop + 1, thumbWidth, ScrollbarHeight - 2);
+            _leftHandleRect = new Rect(thumbLeft - 2, sbTop, HandleHitWidth + 2, ScrollbarHeight);
+            _rightHandleRect = new Rect(thumbLeft + thumbWidth - HandleHitWidth, sbTop, HandleHitWidth + 2, ScrollbarHeight);
+
+            Color ac = (accentBrush as SolidColorBrush)?.Color ?? Color.FromRgb(91, 80, 240);
+            Brush thumbFill = new SolidColorBrush(Color.FromArgb(52, ac.R, ac.G, ac.B));
+            Pen thumbPen = new Pen(new SolidColorBrush(Color.FromArgb(165, ac.R, ac.G, ac.B)), 1.2);
+            dc.DrawRoundedRectangle(thumbFill, thumbPen, _scrollbarThumbRect, 5, 5);
+
+            // 左右拖拽手柄竖线
+            Pen gripPen = new Pen(new SolidColorBrush(Color.FromArgb(200, ac.R, ac.G, ac.B)), 1.6)
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round
+            };
+            double gripTop = sbTop + 5;
+            double gripBottom = sbTop + ScrollbarHeight - 5;
+            dc.DrawLine(gripPen, new Point(thumbLeft + 5, gripTop), new Point(thumbLeft + 5, gripBottom));
+            dc.DrawLine(gripPen, new Point(thumbLeft + thumbWidth - 5, gripTop), new Point(thumbLeft + thumbWidth - 5, gripBottom));
+        }
+
+        private void DrawAdaptiveTimeTicks(
+            DrawingContext dc,
+            DateTime viewStart,
+            DateTime viewEnd,
+            double viewTotalSeconds,
+            double plotLeft,
+            double plotWidth,
+            double plotTop,
+            double plotBottom,
+            double totalWidth,
+            Pen gridPen,
+            Brush subBrush,
+            double dpi)
+        {
+            double viewMinutes = viewTotalSeconds / 60.0;
+            int stepMinutes;
+            if (viewMinutes <= 20) stepMinutes = 2;
+            else if (viewMinutes <= 45) stepMinutes = 5;
+            else if (viewMinutes <= 90) stepMinutes = 10;
+            else if (viewMinutes <= 180) stepMinutes = 30;
+            else if (viewMinutes <= 480) stepMinutes = 60;
+            else if (viewMinutes <= 840) stepMinutes = 120;
+            else stepMinutes = 180;
+
+            long stepTicks = TimeSpan.FromMinutes(stepMinutes).Ticks;
+            long firstTick = ((viewStart.Ticks + stepTicks - 1) / stepTicks) * stepTicks;
+            DateTime tickTime = new DateTime(firstTick, viewStart.Kind);
+
+            double lastLabelRight = -100;
+            while (tickTime <= viewEnd.AddSeconds(1))
+            {
+                double ratio = (tickTime - viewStart).TotalSeconds / viewTotalSeconds;
+                if (ratio >= -0.001 && ratio <= 1.001)
+                {
+                    double x = plotLeft + Math.Max(0, Math.Min(1, ratio)) * plotWidth;
+                    dc.DrawLine(gridPen, new Point(x, plotTop), new Point(x, plotBottom + 4));
+
+                    string label = tickTime == viewStart.Date.AddDays(1) ? "24:00" : tickTime.ToString("HH:mm");
+                    var tickFt = new FormattedText(
+                        label,
+                        CultureInfo.CurrentUICulture,
+                        FlowDirection.LeftToRight,
+                        new Typeface("Microsoft YaHei UI"),
+                        10.5,
+                        subBrush,
+                        dpi);
+                    double labelX = Math.Min(totalWidth - RightPadding - tickFt.Width, Math.Max(plotLeft, x - tickFt.Width / 2));
+                    if (labelX > lastLabelRight + 8)
+                    {
+                        dc.DrawText(tickFt, new Point(labelX, plotBottom + 5));
+                        lastLabelRight = labelX + tickFt.Width;
+                    }
+                }
+                tickTime = tickTime.AddMinutes(stepMinutes);
+            }
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonDown(e);
+            Point pt = e.GetPosition(this);
+
+            if (e.ClickCount == 2 && _scrollbarTrackRect.Contains(pt))
+            {
+                _viewStartFrac = 0.0;
+                _viewEndFrac = 1.0;
+                InvalidateVisual();
+                e.Handled = true;
                 return;
             }
 
-            // 4. 绘制连续切换连接线（类似睡眠阶段切换线，淡色垂直过渡）
-            Pen transitionPen = new Pen(new SolidColorBrush(Color.FromArgb(45, 130, 130, 150)), 1);
-            Pen hyperfocusPen = new Pen(GetFrozenBrush("#F59E0B"), 1.6);
-
-            Point? prevCenter = null;
-            DateTime prevEnd = DateTime.MinValue;
-            int prevLane = -1;
-
-            foreach (var seg in Segments)
+            if (ShowOverviewBar && _overviewRect.Contains(pt))
             {
-                if (seg.LaneIndex < 0 || seg.LaneIndex >= Lanes.Count)
-                {
-                    continue;
-                }
+                CloseHoverPopup();
+                _dragMode = DragMode.PanOverview;
+                PanToTrackRatio((pt.X - _overviewRect.Left) / Math.Max(1, _overviewRect.Width));
+                _dragStartX = pt.X;
+                _dragOrigStartFrac = _viewStartFrac;
+                _dragOrigEndFrac = _viewEndFrac;
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
 
-                double startRatio = Math.Max(0, Math.Min(1, (seg.StartTime - axisStart).TotalSeconds / totalSeconds));
-                double endRatio = Math.Max(0, Math.Min(1, (seg.EndTime - axisStart).TotalSeconds / totalSeconds));
-                double x1 = plotLeft + startRatio * plotWidth;
-                double x2 = plotLeft + endRatio * plotWidth;
-                double barWidth = Math.Max(2.5, x2 - x1);
-                double barTop = plotTop + seg.LaneIndex * RowHeight + (RowHeight - BarHeight) / 2.0;
+            if (_leftHandleRect.Contains(pt))
+            {
+                CloseHoverPopup();
+                _dragMode = DragMode.ResizeLeft;
+                _dragStartX = pt.X;
+                _dragOrigStartFrac = _viewStartFrac;
+                _dragOrigEndFrac = _viewEndFrac;
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
 
-                if (prevCenter.HasValue && prevLane != seg.LaneIndex && (seg.StartTime - prevEnd).TotalSeconds <= 120)
-                {
-                    double connX = x1;
-                    double y1 = prevCenter.Value.Y;
-                    double y2 = barTop + BarHeight / 2.0;
-                    dc.DrawLine(transitionPen, new Point(connX, y1), new Point(connX, y2));
-                }
+            if (_rightHandleRect.Contains(pt))
+            {
+                CloseHoverPopup();
+                _dragMode = DragMode.ResizeRight;
+                _dragStartX = pt.X;
+                _dragOrigStartFrac = _viewStartFrac;
+                _dragOrigEndFrac = _viewEndFrac;
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
 
-                var rect = new Rect(x1, barTop, barWidth, BarHeight);
-                Brush segBrush = GetFrozenBrush(seg.ColorHex);
-                dc.DrawRoundedRectangle(segBrush, seg.IsHyperfocus ? hyperfocusPen : null, rect, 4, 4);
+            if (_scrollbarThumbRect.Contains(pt))
+            {
+                CloseHoverPopup();
+                _dragMode = DragMode.PanThumb;
+                _dragStartX = pt.X;
+                _dragOrigStartFrac = _viewStartFrac;
+                _dragOrigEndFrac = _viewEndFrac;
+                CaptureMouse();
+                e.Handled = true;
+                return;
+            }
 
-                _hitSegments.Add(Tuple.Create(new Rect(x1 - 2, barTop - 4, barWidth + 4, BarHeight + 8), seg));
+            if (_scrollbarTrackRect.Contains(pt))
+            {
+                CloseHoverPopup();
+                PanToTrackRatio((pt.X - _scrollbarTrackRect.Left) / Math.Max(1, _scrollbarTrackRect.Width));
+                _dragMode = DragMode.PanThumb;
+                _dragStartX = pt.X;
+                _dragOrigStartFrac = _viewStartFrac;
+                _dragOrigEndFrac = _viewEndFrac;
+                CaptureMouse();
+                e.Handled = true;
+            }
+        }
 
-                prevCenter = new Point(x1 + barWidth, barTop + BarHeight / 2.0);
-                prevEnd = seg.EndTime;
-                prevLane = seg.LaneIndex;
+        private void PanToTrackRatio(double centerRatio)
+        {
+            double span = _viewEndFrac - _viewStartFrac;
+            double newStart = Math.Max(0.0, Math.Min(1.0 - span, centerRatio - span / 2.0));
+            _viewStartFrac = newStart;
+            _viewEndFrac = newStart + span;
+            InvalidateVisual();
+        }
+
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonUp(e);
+            if (_dragMode != DragMode.None)
+            {
+                EndDrag();
+                e.Handled = true;
+            }
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            base.OnLostMouseCapture(e);
+            _dragMode = DragMode.None;
+        }
+
+        private void EndDrag()
+        {
+            _dragMode = DragMode.None;
+            if (IsMouseCaptured)
+            {
+                ReleaseMouseCapture();
             }
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            if (!IsLoaded || !IsVisible)
+            {
+                CloseHoverPopup();
+                return;
+            }
+
             Point pt = e.GetPosition(this);
+
+            if (_dragMode != DragMode.None && _scrollbarTrackRect.Width > 1)
+            {
+                double trackWidth = _scrollbarTrackRect.Width;
+                double deltaFrac = (pt.X - _dragStartX) / trackWidth;
+                double minFrac = Math.Min(1.0, 300.0 / Math.Max(60, _lastFullTotalSeconds));
+
+                if (_dragMode == DragMode.PanThumb || _dragMode == DragMode.PanOverview)
+                {
+                    double span = _dragOrigEndFrac - _dragOrigStartFrac;
+                    double nextStart = Math.Max(0.0, Math.Min(1.0 - span, _dragOrigStartFrac + deltaFrac));
+                    _viewStartFrac = nextStart;
+                    _viewEndFrac = nextStart + span;
+                }
+                else if (_dragMode == DragMode.ResizeLeft)
+                {
+                    double nextStart = Math.Max(0.0, Math.Min(_dragOrigEndFrac - minFrac, _dragOrigStartFrac + deltaFrac));
+                    _viewStartFrac = nextStart;
+                }
+                else if (_dragMode == DragMode.ResizeRight)
+                {
+                    double nextEnd = Math.Min(1.0, Math.Max(_dragOrigStartFrac + minFrac, _dragOrigEndFrac + deltaFrac));
+                    _viewEndFrac = nextEnd;
+                }
+
+                InvalidateVisual();
+                return;
+            }
+
+            if (_leftHandleRect.Contains(pt) || _rightHandleRect.Contains(pt))
+            {
+                Cursor = Cursors.SizeWE;
+                CloseHoverPopup();
+                return;
+            }
+            if (_scrollbarThumbRect.Contains(pt) || (ShowOverviewBar && _overviewRect.Contains(pt)))
+            {
+                Cursor = Cursors.Hand;
+                CloseHoverPopup();
+                return;
+            }
+            Cursor = Cursors.Arrow;
 
             FocusTimelineSegment hit = null;
             for (int i = _hitSegments.Count - 1; i >= 0; i--)
@@ -326,30 +770,87 @@ namespace UI.Controls.Focus
                 }
             }
 
+            if (hit == null)
+            {
+                CloseHoverPopup();
+                return;
+            }
+
             if (hit != _lastHoveredSegment)
             {
                 _lastHoveredSegment = hit;
-                if (hit == null)
+                string kind = hit.IsWeb ? "网页域名" : "桌面应用";
+                string hf = hit.IsHyperfocus ? "\n超聚焦连续时段" : string.Empty;
+                _hoverText.Text = $"{hit.DisplayName}（{kind}）\n{hit.StartTime:HH:mm:ss} - {hit.EndTime:HH:mm:ss}\n停留：{FocusFormatHelper.FormatShortDuration(hit.DurationSeconds)}{hf}";
+            }
+
+            _hoverPopup.HorizontalOffset = pt.X + 12;
+            _hoverPopup.VerticalOffset = pt.Y + 14;
+            if (!_hoverPopup.IsOpen)
+            {
+                _hoverPopup.IsOpen = true;
+            }
+        }
+
+        protected override void OnPreviewMouseWheel(MouseWheelEventArgs e)
+        {
+            base.OnPreviewMouseWheel(e);
+            HandleWheel(e);
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (!e.Handled)
+            {
+                HandleWheel(e);
+            }
+        }
+
+        private void HandleWheel(MouseWheelEventArgs e)
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Control && _plotRect.Width > 1)
+            {
+                double minFrac = Math.Min(1.0, 300.0 / Math.Max(60, _lastFullTotalSeconds));
+                double currentSpan = _viewEndFrac - _viewStartFrac;
+                double factor = e.Delta > 0 ? 0.78 : 1.28;
+                double nextSpan = Math.Max(minFrac, Math.Min(1.0, currentSpan * factor));
+
+                Point pt = e.GetPosition(this);
+                double anchorPlotRatio = Math.Max(0.0, Math.Min(1.0, (pt.X - _plotRect.Left) / _plotRect.Width));
+                double anchorGlobal = _viewStartFrac + anchorPlotRatio * currentSpan;
+
+                double nextStart = anchorGlobal - anchorPlotRatio * nextSpan;
+                nextStart = Math.Max(0.0, Math.Min(1.0 - nextSpan, nextStart));
+                _viewStartFrac = nextStart;
+                _viewEndFrac = nextStart + nextSpan;
+
+                CloseHoverPopup();
+                InvalidateVisual();
+                e.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                double span = _viewEndFrac - _viewStartFrac;
+                if (span < 0.999)
                 {
-                    _toolTip.IsOpen = false;
-                    ToolTip = null;
+                    double step = span * 0.2 * (e.Delta > 0 ? -1 : 1);
+                    double nextStart = Math.Max(0.0, Math.Min(1.0 - span, _viewStartFrac + step));
+                    _viewStartFrac = nextStart;
+                    _viewEndFrac = nextStart + span;
+
+                    CloseHoverPopup();
+                    InvalidateVisual();
                 }
-                else
-                {
-                    string kind = hit.IsWeb ? "网页域名" : "桌面应用";
-                    string hf = hit.IsHyperfocus ? "\n⚡ 超聚焦连续时段" : string.Empty;
-                    _toolTip.Content = $"{hit.DisplayName}（{kind}）\n{hit.StartTime:HH:mm:ss} - {hit.EndTime:HH:mm:ss}\n停留：{Time.ToString(hit.DurationSeconds)}{hf}";
-                    ToolTip = _toolTip;
-                    _toolTip.IsOpen = true;
-                }
+                e.Handled = true;
             }
         }
 
         protected override void OnMouseLeave(MouseEventArgs e)
         {
             base.OnMouseLeave(e);
-            _lastHoveredSegment = null;
-            _toolTip.IsOpen = false;
+            Cursor = Cursors.Arrow;
+            CloseHoverPopup();
         }
 
         protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
@@ -365,7 +866,7 @@ namespace UI.Controls.Focus
             var menu = new ContextMenu();
             var pinItem = new MenuItem
             {
-                Header = hitLane.IsPinned ? $"取消置顶「{hitLane.DisplayName}」" : $"置顶到主泳道「{hitLane.DisplayName}」"
+                Header = hitLane.IsPinned ? $"取消置顶「{hitLane.DisplayName}」" : $"置顶「{hitLane.DisplayName}」"
             };
             pinItem.Click += (s, args) =>
             {
@@ -378,7 +879,7 @@ namespace UI.Controls.Focus
 
             var ignoreItem = new MenuItem
             {
-                Header = $"屏蔽「{hitLane.DisplayName}」（不参与计算）"
+                Header = $"屏蔽「{hitLane.DisplayName}」"
             };
             ignoreItem.Click += (s, args) =>
             {

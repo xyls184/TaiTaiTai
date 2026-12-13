@@ -20,7 +20,7 @@ namespace UI.ViewModels
         public Command OnSelectedCommand { get; set; }
         public Command GotoPageCommand { get; set; }
 
-        private string[] pages = { nameof(IndexPage), nameof(ChartPage), nameof(DataPage), nameof(CategoryPage), nameof(FocusPage) };
+        private string[] pages = { nameof(IndexPage), nameof(ChartPage), nameof(DataPage), nameof(CategoryPage), nameof(FocusPage), nameof(RhythmPage) };
         public MainViewModel(
             IServiceProvider serviceProvider,
             IAppConfig appConfig,
@@ -126,6 +126,14 @@ namespace UI.ViewModels
                 Title = "专注",
                 ID = 4,
                 Uri = nameof(FocusPage),
+            });
+            Items.Add(new Controls.Navigation.Models.NavigationItemModel()
+            {
+                UnSelectedIcon = Controls.Base.IconTypes.Health,
+                SelectedIcon = IconTypes.Health,
+                Title = "节律",
+                ID = 5,
+                Uri = nameof(RhythmPage),
             });
         }
 

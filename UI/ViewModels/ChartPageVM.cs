@@ -105,6 +105,7 @@ namespace UI.ViewModels
         {
             base.Dispose();
             PropertyChanged -= ChartPageVM_PropertyChanged;
+            inputServicer.OnKeyUpInput -= InputServicer_OnKeyUpInput;
             Data = null;
             TopData = null;
         }
