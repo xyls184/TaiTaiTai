@@ -160,9 +160,9 @@
                     <Border Background="{DynamicResource SettingPanelBgBrush}" Padding="20" CornerRadius="10" Margin="0,10,0,0" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1">
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <TextBlock Text="{DynamicResource Str_Setting_From}" VerticalAlignment="Center"/>
-                            <select:DateSelect Date="{Binding DelDataStartMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month"/>
+                            <select:DateSelect Date="{Binding DelDataStartMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month" ShowQuickNav="False"/>
                             <TextBlock Text="{DynamicResource Str_Setting_To}" VerticalAlignment="Center"/>
-                            <select:DateSelect Date="{Binding DelDataEndMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month"/>
+                            <select:DateSelect Date="{Binding DelDataEndMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month" ShowQuickNav="False"/>
                             <Btn:Button Margin="20,0,0,0" Icon="Delete" Content="{DynamicResource Str_Setting_Execute}" MinWidth="80" Padding="14,0" Background="#f51837" Foreground="White" Command="{Binding DelDataCommand}" ToolTip="{DynamicResource Str_Setting_DeleteIrreversibleTip}"/>
                         </StackPanel>
                     </Border>
@@ -172,9 +172,9 @@
                             <TextBlock Text="{DynamicResource Str_Setting_ExportFormatDesc}" Foreground="#989CA1" FontSize="12"/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <TextBlock Text="{DynamicResource Str_Setting_From}" VerticalAlignment="Center"/>
-                                <select:DateSelect Date="{Binding ExportDataStartMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month"/>
+                                <select:DateSelect Date="{Binding ExportDataStartMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month" ShowQuickNav="False"/>
                                 <TextBlock Text="{DynamicResource Str_Setting_To}" VerticalAlignment="Center"/>
-                                <select:DateSelect Date="{Binding ExportDataEndMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month"/>
+                                <select:DateSelect Date="{Binding ExportDataEndMonthDate,Mode=TwoWay}" Margin="10,0" SelectType="Month" ShowQuickNav="False"/>
                                 <Btn:Button Margin="20,0,0,0" Icon="Share" Content="{DynamicResource Str_Setting_Export}" MinWidth="80" Padding="14,0" Command="{Binding ExportDataCommand}"/>
                             </StackPanel>
                             <Border Height="1" Background="{DynamicResource SettingPanelSpliteLineBrush}" Margin="0,14,0,12"/>

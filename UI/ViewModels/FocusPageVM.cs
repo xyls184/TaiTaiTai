@@ -209,27 +209,24 @@ namespace UI.ViewModels
 
             if (!report.HasData)
             {
-                MedianSessionText = "--";
-                FragmentSubText = "--";
+                FragmentPercentText = "0";
+                FragmentDurationText = "--";
                 SwitchCountText = "0";
-                SwitchSubText = L10n.T("0 /时", "0 /hr");
-                HyperfocusCountText = "0";
-                HyperfocusSubText = $"≥ {options.HyperfocusMinutes}m";
+                SwitchSubText = L10n.T("0次/h", "0/h");
+                EffectiveFocusPercentText = "0";
+                EffectiveFocusDurationText = "--";
             }
             else
             {
-                MedianSessionText = FocusFormatHelper.FormatShortDuration(report.MedianSessionSeconds);
-                int totalSegs = Math.Max(1, report.TotalSessionCount);
-                int fragPct = (int)Math.Round(report.FragUnder30sCount * 100.0 / totalSegs);
-                FragmentSubText = L10n.Format("<30s {0} 次 ({1}%)", "<30s: {0} ({1}%)", report.FragUnder30sCount, fragPct);
+                int totalSec = Math.Max(1, report.TotalActiveSeconds);
+                FragmentPercentText = ((int)Math.Round(report.FragUnder30sSeconds * 100.0 / totalSec)).ToString();
+                FragmentDurationText = FocusFormatHelper.FormatShortDuration(report.FragUnder30sSeconds);
 
                 SwitchCountText = report.TotalSwitches.ToString();
-                SwitchSubText = L10n.Format("均值 {0} /时", "Avg {0} /hr", report.AvgSwitchesPerActiveHour);
+                SwitchSubText = L10n.Format("{0}次/h", "{0}/h", (int)Math.Round(report.AvgSwitchesPerActiveHour));
 
-                HyperfocusCountText = L10n.Format("{0} 次", "{0}", report.HyperfocusEvents.Count);
-                HyperfocusSubText = report.LateNightActiveSeconds > 0
-                    ? L10n.Format("≥ {0}m · 深夜 {1}", "≥ {0}m · Night {1}", options.HyperfocusMinutes, FocusFormatHelper.FormatShortDuration(report.LateNightActiveSeconds))
-                    : $"≥ {options.HyperfocusMinutes}m";
+                EffectiveFocusPercentText = ((int)Math.Round(report.EffectiveFocusSeconds * 100.0 / totalSec)).ToString();
+                EffectiveFocusDurationText = FocusFormatHelper.FormatShortDuration(report.EffectiveFocusSeconds);
             }
 
             var segsByKey = (report.Segments ?? new List<FocusTimelineSegment>())

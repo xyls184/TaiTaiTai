@@ -70,11 +70,11 @@ namespace UI.Models
         private List<FocusCategoryLegendItem> CategoryLegends_ = new List<FocusCategoryLegendItem>();
         public List<FocusCategoryLegendItem> CategoryLegends { get { return CategoryLegends_; } set { CategoryLegends_ = value; OnPropertyChanged(); } }
 
-        private string MedianSessionText_ = "--";
-        public string MedianSessionText { get { return MedianSessionText_; } set { MedianSessionText_ = value; OnPropertyChanged(); } }
+        private string FragmentPercentText_ = "0";
+        public string FragmentPercentText { get { return FragmentPercentText_; } set { FragmentPercentText_ = value; OnPropertyChanged(); } }
 
-        private string FragmentSubText_ = "--";
-        public string FragmentSubText { get { return FragmentSubText_; } set { FragmentSubText_ = value; OnPropertyChanged(); } }
+        private string FragmentDurationText_ = "--";
+        public string FragmentDurationText { get { return FragmentDurationText_; } set { FragmentDurationText_ = value; OnPropertyChanged(); } }
 
         private string SwitchCountText_ = "0";
         public string SwitchCountText { get { return SwitchCountText_; } set { SwitchCountText_ = value; OnPropertyChanged(); } }
@@ -82,11 +82,11 @@ namespace UI.Models
         private string SwitchSubText_ = "--";
         public string SwitchSubText { get { return SwitchSubText_; } set { SwitchSubText_ = value; OnPropertyChanged(); } }
 
-        private string HyperfocusCountText_ = "0";
-        public string HyperfocusCountText { get { return HyperfocusCountText_; } set { HyperfocusCountText_ = value; OnPropertyChanged(); } }
+        private string EffectiveFocusPercentText_ = "0";
+        public string EffectiveFocusPercentText { get { return EffectiveFocusPercentText_; } set { EffectiveFocusPercentText_ = value; OnPropertyChanged(); } }
 
-        private string HyperfocusSubText_ = "≥ 90m";
-        public string HyperfocusSubText { get { return HyperfocusSubText_; } set { HyperfocusSubText_ = value; OnPropertyChanged(); } }
+        private string EffectiveFocusDurationText_ = "--";
+        public string EffectiveFocusDurationText { get { return EffectiveFocusDurationText_; } set { EffectiveFocusDurationText_ = value; OnPropertyChanged(); } }
 
         private List<FocusItemCardModel> ItemCards_ = new List<FocusItemCardModel>();
         public List<FocusItemCardModel> ItemCards { get { return ItemCards_; } set { ItemCards_ = value; OnPropertyChanged(); } }

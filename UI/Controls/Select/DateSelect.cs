@@ -52,8 +52,16 @@ namespace UI.Controls.Select
             DependencyProperty.Register("SelectType",
                 typeof(DateSelectType),
                 typeof(DateSelect),
-                new PropertyMetadata(DateSelectType.Day)
+                new PropertyMetadata(DateSelectType.Day, new PropertyChangedCallback(OnSelectTypeChanged))
                 );
+
+        private static void OnSelectTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = d as DateSelect;
+            if (control == null) return;
+            control.UpdateDateStr();
+            control.UpdateStepStates();
+        }
         public DateTime Date
         {
             get { return (DateTime)GetValue(DateProperty); }
@@ -69,9 +77,13 @@ namespace UI.Controls.Select
         private static void onDateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var control = d as DateSelect;
+            if (control == null) return;
             control.Year = control.Date.Year;
             control.Month = control.Date.Month;
             control.SelectedDay = control.Date.Date;
+            control.UpdateDays();
+            control.UpdateDateStr();
+            control.UpdateStepStates();
         }
 
         public int Year
@@ -146,6 +158,39 @@ namespace UI.Controls.Select
             }
         }
 
+        public bool ShowQuickNav
+        {
+            get { return (bool)GetValue(ShowQuickNavProperty); }
+            set { SetValue(ShowQuickNavProperty, value); }
+        }
+        public static readonly DependencyProperty ShowQuickNavProperty =
+            DependencyProperty.Register("ShowQuickNav",
+                typeof(bool),
+                typeof(DateSelect),
+                new PropertyMetadata(true));
+
+        public bool CanStepPrev
+        {
+            get { return (bool)GetValue(CanStepPrevProperty); }
+            set { SetValue(CanStepPrevProperty, value); }
+        }
+        public static readonly DependencyProperty CanStepPrevProperty =
+            DependencyProperty.Register("CanStepPrev",
+                typeof(bool),
+                typeof(DateSelect),
+                new PropertyMetadata(true));
+
+        public bool CanStepNext
+        {
+            get { return (bool)GetValue(CanStepNextProperty); }
+            set { SetValue(CanStepNextProperty, value); }
+        }
+        public static readonly DependencyProperty CanStepNextProperty =
+            DependencyProperty.Register("CanStepNext",
+                typeof(bool),
+                typeof(DateSelect),
+                new PropertyMetadata(false));
+
         private Win32API.LowLevelKeyboardProc mouseProc;
         private static IntPtr hookMouseID = IntPtr.Zero;
         private IntPtr hook;
@@ -153,6 +198,7 @@ namespace UI.Controls.Select
         public Command SetYearCommand { get; set; }
         public Command SetMonthCommand { get; set; }
         public Command DoneCommand { get; set; }
+        public Command StepDateCommand { get; set; }
 
         private bool IsFirstClick = false;
         private Border SelectContainer;
@@ -165,6 +211,7 @@ namespace UI.Controls.Select
             SetYearCommand = new Command(new Action<object>(OnSetYear));
             SetMonthCommand = new Command(new Action<object>(OnSetMonth));
             DoneCommand = new Command(new Action<object>(OnDone));
+            StepDateCommand = new Command(new Action<object>(OnStepDate));
 
 
             Year = Date.Year;
@@ -188,6 +235,7 @@ namespace UI.Controls.Select
             L10n.LanguageChanged -= OnLanguageChanged;
             L10n.LanguageChanged += OnLanguageChanged;
             UpdateDateStr();
+            UpdateStepStates();
         }
 
         private void OnLanguageChanged(object sender, EventArgs e)
@@ -273,6 +321,77 @@ namespace UI.Controls.Select
             IsOpen = false;
         }
 
+        private void OnStepDate(object obj)
+        {
+            if (obj == null || !int.TryParse(obj.ToString(), out int delta) || delta == 0)
+            {
+                return;
+            }
+
+            DateTime minDate = new DateTime(2020, 1, 1);
+            DateTime today = DateTime.Now.Date;
+            DateTime target;
+
+            if (SelectType == DateSelectType.Month)
+            {
+                target = new DateTime(Date.Year, Date.Month, 1).AddMonths(delta);
+                DateTime maxMonth = new DateTime(today.Year, today.Month, 1);
+                if (target < minDate || target > maxMonth)
+                {
+                    return;
+                }
+            }
+            else if (SelectType == DateSelectType.Year)
+            {
+                int targetYear = Date.Year + delta;
+                if (targetYear < 2020 || targetYear > today.Year)
+                {
+                    return;
+                }
+                target = new DateTime(targetYear, 1, 1);
+            }
+            else
+            {
+                target = Date.Date.AddDays(delta);
+                if (target < minDate || target > today)
+                {
+                    return;
+                }
+            }
+
+            IsOpen = false;
+            Date = target;
+        }
+
+        private void UpdateStepStates()
+        {
+            if (Date.Year < 1900)
+            {
+                return;
+            }
+
+            DateTime minDate = new DateTime(2020, 1, 1);
+            DateTime today = DateTime.Now.Date;
+
+            if (SelectType == DateSelectType.Month)
+            {
+                DateTime currentMonth = new DateTime(Date.Year, Date.Month, 1);
+                DateTime maxMonth = new DateTime(today.Year, today.Month, 1);
+                CanStepPrev = currentMonth > minDate;
+                CanStepNext = currentMonth < maxMonth;
+            }
+            else if (SelectType == DateSelectType.Year)
+            {
+                CanStepPrev = Date.Year > 2020;
+                CanStepNext = Date.Year < today.Year;
+            }
+            else
+            {
+                CanStepPrev = Date.Date > minDate;
+                CanStepNext = Date.Date < today;
+            }
+        }
+
         private void OnSetMonth(object obj)
         {
             int newMonth = Month + int.Parse(obj.ToString());
@@ -324,6 +443,7 @@ namespace UI.Controls.Select
             UpdateDays();
 
             UpdateDateStr();
+            UpdateStepStates();
 
 
         }
@@ -335,6 +455,10 @@ namespace UI.Controls.Select
 
         private void UpdateDays()
         {
+            if (Year < 1 || Month < 1 || Month > 12)
+            {
+                return;
+            }
             var list = new List<DayModel>();
 
             var startDay = new DateTime(Year, Month, 1);

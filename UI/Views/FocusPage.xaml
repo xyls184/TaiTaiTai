@@ -35,7 +35,7 @@
                     <select:DateSelect Margin="16,0,0,0" Date="{Binding Date, Mode=TwoWay}" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 3 个精简 KPI 卡片 -->
+                <!-- 3 个官方风格 KPI 卡片 -->
                 <Grid Margin="0,0,0,18">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -45,52 +45,94 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
+                    <!-- 碎片时间占比 -->
                     <Border Grid.Column="0" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Str_Focus_MedianSession}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
-                                    <Border.Background>
-                                        <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
-                                    </Border.Background>
-                                    <base:Icon IconType="Stopwatch" FontSize="13" Foreground="{DynamicResource ThemeBrush}"/>
-                                </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="40" Height="40" CornerRadius="10">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.13"/>
+                                </Border.Background>
+                                <base:Icon IconType="LightningBolt" Foreground="{DynamicResource ThemeBrush}"/>
+                            </Border>
+                            <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="auto"/>
+                                    <RowDefinition Height="auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock>
+                                    <Run Text="{Binding FragmentPercentText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/><Run Text="%" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Focus_FragmentRatio}" Foreground="{DynamicResource SubTextBrush}"/>
                             </Grid>
-                            <TextBlock Text="{Binding MedianSessionText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,6,0,4"/>
-                            <TextBlock Text="{Binding FragmentSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
+                            <Border Grid.Column="2" VerticalAlignment="Bottom">
+                                <TextBlock Text="{Binding FragmentDurationText}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
                     </Border>
 
+                    <!-- 切换次数 -->
                     <Border Grid.Column="2" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Str_Focus_SwitchCount}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
-                                    <Border.Background>
-                                        <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
-                                    </Border.Background>
-                                    <base:Icon IconType="Switch" FontSize="13" Foreground="{DynamicResource ThemeBrush}"/>
-                                </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="40" Height="40" CornerRadius="10">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.13"/>
+                                </Border.Background>
+                                <base:Icon IconType="Switch" Foreground="{DynamicResource ThemeBrush}"/>
+                            </Border>
+                            <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="auto"/>
+                                    <RowDefinition Height="auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock>
+                                    <Run Text="{Binding SwitchCountText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/><Run Text="{DynamicResource Str_Focus_TimesUnit}" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Focus_SwitchCount}" Foreground="{DynamicResource SubTextBrush}"/>
                             </Grid>
-                            <TextBlock Text="{Binding SwitchCountText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,6,0,4"/>
-                            <TextBlock Text="{Binding SwitchSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
+                            <Border Grid.Column="2" VerticalAlignment="Bottom">
+                                <TextBlock Text="{Binding SwitchSubText}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
                     </Border>
 
+                    <!-- 有效专注率 -->
                     <Border Grid.Column="4" Background="{DynamicResource SettingPanelBgBrush}" BorderBrush="{DynamicResource SettingPanelBorderBrush}" BorderThickness="1" Padding="16,14" CornerRadius="10">
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Str_Focus_Hyperfocus}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
-                                <Border HorizontalAlignment="Right" Width="28" Height="28" CornerRadius="8">
-                                    <Border.Background>
-                                        <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.12"/>
-                                    </Border.Background>
-                                    <base:Icon IconType="LightningBolt" FontSize="13" Foreground="{DynamicResource ThemeBrush}"/>
-                                </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="40" Height="40" CornerRadius="10">
+                                <Border.Background>
+                                    <SolidColorBrush Color="{DynamicResource ThemeColor}" Opacity="0.13"/>
+                                </Border.Background>
+                                <base:Icon IconType="Stopwatch" Foreground="{DynamicResource ThemeBrush}"/>
+                            </Border>
+                            <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="auto"/>
+                                    <RowDefinition Height="auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock>
+                                    <Run Text="{Binding EffectiveFocusPercentText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}"/><Run Text="%" FontSize="12" Foreground="{DynamicResource SubTextBrush}"/>
+                                </TextBlock>
+                                <TextBlock Grid.Row="1" Margin="0,3,0,0" Text="{DynamicResource Str_Focus_EffectiveRate}" Foreground="{DynamicResource SubTextBrush}"/>
                             </Grid>
-                            <TextBlock Text="{Binding HyperfocusCountText}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DefaultTextBrush}" Margin="0,6,0,4"/>
-                            <TextBlock Text="{Binding HyperfocusSubText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
+                            <Border Grid.Column="2" VerticalAlignment="Bottom">
+                                <TextBlock Text="{Binding EffectiveFocusDurationText}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
                     </Border>
                 </Grid>
 

@@ -116,9 +116,10 @@
 
     <!-- 专注页 -->
     <sys:String x:Key="Str_Focus_Title">专注</sys:String>
-    <sys:String x:Key="Str_Focus_MedianSession">单次中位</sys:String>
+    <sys:String x:Key="Str_Focus_FragmentRatio">碎片时间占比</sys:String>
     <sys:String x:Key="Str_Focus_SwitchCount">切换次数</sys:String>
-    <sys:String x:Key="Str_Focus_Hyperfocus">超聚焦</sys:String>
+    <sys:String x:Key="Str_Focus_TimesUnit">次</sys:String>
+    <sys:String x:Key="Str_Focus_EffectiveRate">有效专注率</sys:String>
     <sys:String x:Key="Str_Focus_Timeline">专注时间轴</sys:String>
     <sys:String x:Key="Str_Focus_AppsAndDomains">应用和域名</sys:String>
     <sys:String x:Key="Str_Focus_Cumulative">累计</sys:String>

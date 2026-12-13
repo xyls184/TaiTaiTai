@@ -168,9 +168,11 @@ namespace Core.Models.Data
         public int TotalSessionCount { get; set; }
 
         public int FragUnder30sCount { get; set; }
+        public int FragUnder30sSeconds { get; set; }
         public int Frag30sTo3mCount { get; set; }
         public int Frag3mTo25mCount { get; set; }
         public int FragOver25mCount { get; set; }
+        public int EffectiveFocusSeconds { get; set; }
 
         public int TotalSwitches { get; set; }
         public double AvgSwitchesPerActiveHour { get; set; }

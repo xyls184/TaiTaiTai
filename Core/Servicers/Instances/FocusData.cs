@@ -742,6 +742,7 @@ namespace Core.Servicers.Instances
                 if (seg.DurationSeconds < 30)
                 {
                     report.FragUnder30sCount++;
+                    report.FragUnder30sSeconds += seg.DurationSeconds;
                 }
                 else if (seg.DurationSeconds < 180)
                 {
@@ -750,10 +751,12 @@ namespace Core.Servicers.Instances
                 else if (seg.DurationSeconds < 1500)
                 {
                     report.Frag3mTo25mCount++;
+                    report.EffectiveFocusSeconds += seg.DurationSeconds;
                 }
                 else
                 {
                     report.FragOver25mCount++;
+                    report.EffectiveFocusSeconds += seg.DurationSeconds;
                 }
 
                 if (seg.DurationSeconds >= hyperfocusSeconds)

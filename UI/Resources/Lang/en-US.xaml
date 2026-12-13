@@ -116,9 +116,10 @@
 
     <!-- FocusPage -->
     <sys:String x:Key="Str_Focus_Title">Focus</sys:String>
-    <sys:String x:Key="Str_Focus_MedianSession">Median Session</sys:String>
+    <sys:String x:Key="Str_Focus_FragmentRatio">Fragmentation</sys:String>
     <sys:String x:Key="Str_Focus_SwitchCount">Switches</sys:String>
-    <sys:String x:Key="Str_Focus_Hyperfocus">Hyperfocus</sys:String>
+    <x:Static Member="sys:String.Empty" x:Key="Str_Focus_TimesUnit"/>
+    <sys:String x:Key="Str_Focus_EffectiveRate">Effective Focus</sys:String>
     <sys:String x:Key="Str_Focus_Timeline">Focus Timeline</sys:String>
     <sys:String x:Key="Str_Focus_AppsAndDomains">Apps &amp; Domains</sys:String>
     <sys:String x:Key="Str_Focus_Cumulative">Total</sys:String>
