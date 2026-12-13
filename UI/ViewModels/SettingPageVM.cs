@@ -37,7 +37,6 @@ namespace UI.ViewModels
         private readonly IAppData _appData;
         private readonly ICategorys _categorys;
         public Command OpenURL { get; set; }
-        public Command CheckUpdate { get; set; }
         public Command DelDataCommand { get; set; }
         public Command ExportDataCommand { get; set; }
         public Command OpenDbFolderCommand { get; set; }
@@ -62,7 +61,6 @@ namespace UI.ViewModels
             _categorys = categorys;
 
             OpenURL = new Command(new Action<object>(OnOpenURL));
-            CheckUpdate = new Command(new Action<object>(OnCheckUpdate));
             DelDataCommand = new Command(new Action<object>(OnDelData));
             ExportDataCommand = new Command(new Action<object>(OnExportData));
             OpenDbFolderCommand = new Command(new Action<object>(OnOpenDbFolder));
@@ -78,48 +76,6 @@ namespace UI.ViewModels
         }
 
 
-
-        private void OnCheckUpdate(object obj)
-        {
-            try
-            {
-                CheckUpdateBtnVisibility = System.Windows.Visibility.Collapsed;
-                string updaterExePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
-                    "Updater.exe");
-                string updaterCacheExePath = Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "Update",
-                    "Updater.exe");
-                string updateDirPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Update");
-                if (!Directory.Exists(updateDirPath))
-                {
-                    Directory.CreateDirectory(updateDirPath);
-                }
-
-                if (!File.Exists(updaterExePath))
-                {
-                    CheckUpdateBtnVisibility = System.Windows.Visibility.Visible;
-                    mainVM.Toast(L10n.T("升级程序似乎已被删除，请手动前往发布页查看新版本", "Updater.exe seems missing; please check the Releases page manually"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.None);
-                    return;
-                }
-                File.Copy(updaterExePath, updaterCacheExePath, true);
-
-                File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Newtonsoft.Json.dll"), Path.Combine(
-                    AppDomain.CurrentDomain.BaseDirectory,
-                    "Update",
-                    "Newtonsoft.Json.dll"), true);
-
-                ProcessHelper.Run(updaterCacheExePath, new string[] { Version });
-                CheckUpdateBtnVisibility = System.Windows.Visibility.Visible;
-            }
-            catch (Exception ex)
-            {
-                CheckUpdateBtnVisibility = System.Windows.Visibility.Visible;
-
-                Logger.Error(ex.Message);
-                mainVM.Toast(L10n.T("无法正确启动检查更新程序", "Failed to launch the updater"), Controls.Window.ToastType.Error, Controls.Base.IconTypes.None);
-            }
-        }
 
         private void OnOpenURL(object obj)
         {
@@ -187,38 +143,43 @@ namespace UI.ViewModels
 
         private void OnLanguageChanged(object sender, EventArgs e)
         {
-            _isRefreshingLanguage = true;
-            try
-            {
-                int savedTab = TabbarSelectedIndex;
-                TabbarData = BuildTabbarData();
-                TabbarSelectedIndex = savedTab;
-
-                int savedRankId = FocusRankMode != null ? FocusRankMode.Id : (config.Focus != null ? config.Focus.RankMode : 0);
-                _isInitializingFocus = true;
-                FocusRankModeOptions = BuildFocusRankModeOptions();
-                FocusRankMode = FocusRankModeOptions.FirstOrDefault(o => o.Id == savedRankId) ?? FocusRankModeOptions[0];
-                _isInitializingFocus = false;
-
-                OnPropertyChanged(nameof(FocusTopXText));
-                OnPropertyChanged(nameof(FocusHyperfocusMinutesText));
-                RefreshDbStatus();
-                if (!IsShowingLegacyCandidates)
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.DataBind,
+                new Action(() =>
                 {
-                    LegacyImportHintText = GetDefaultLegacyImportHint();
-                }
+                    _isRefreshingLanguage = true;
+                    try
+                    {
+                        int savedTab = TabbarSelectedIndex;
+                        TabbarData = BuildTabbarData();
+                        TabbarSelectedIndex = savedTab;
 
-                if (Data != null)
-                {
-                    var curData = Data;
-                    Data = null;
-                    Data = curData;
-                }
-            }
-            finally
-            {
-                _isRefreshingLanguage = false;
-            }
+                        int savedRankId = FocusRankMode != null ? FocusRankMode.Id : (config.Focus != null ? config.Focus.RankMode : 0);
+                        _isInitializingFocus = true;
+                        FocusRankModeOptions = BuildFocusRankModeOptions();
+                        FocusRankMode = FocusRankModeOptions.FirstOrDefault(o => o.Id == savedRankId) ?? FocusRankModeOptions[0];
+                        _isInitializingFocus = false;
+
+                        OnPropertyChanged(nameof(FocusTopXText));
+                        OnPropertyChanged(nameof(FocusHyperfocusMinutesText));
+                        RefreshDbStatus();
+                        if (!IsShowingLegacyCandidates)
+                        {
+                            LegacyImportHintText = GetDefaultLegacyImportHint();
+                        }
+
+                        if (Data != null)
+                        {
+                            var curData = Data;
+                            Data = null;
+                            Data = curData;
+                        }
+                    }
+                    finally
+                    {
+                        _isRefreshingLanguage = false;
+                    }
+                }));
         }
 
         private void InitDataSettings()

@@ -176,7 +176,6 @@
     <sys:String x:Key="Str_Setting_MaintainDb">Check &amp; Compact</sys:String>
 
     <sys:String x:Key="Str_Setting_AboutVersionPrefix">Tai Version </sys:String>
-    <sys:String x:Key="Str_Setting_CheckUpdate">Check Updates</sys:String>
     <sys:String x:Key="Str_Setting_BrowserPlugin">Browser Tracking Extension</sys:String>
     <sys:String x:Key="Str_Setting_OpenSourcePrefix">Repository </sys:String>
     <sys:String x:Key="Str_Setting_ReleasesPrefix">Releases </sys:String>
@@ -192,8 +191,8 @@
     <sys:String x:Key="Str_ImageSelect_Pick">Choose Image</sys:String>
     <sys:String x:Key="Str_DatePicker_Year">Year</sys:String>
     <sys:String x:Key="Str_DatePicker_Month">Month</sys:String>
-    <sys:String x:Key="Str_DateSelect_YearUnit"></sys:String>
-    <sys:String x:Key="Str_DateSelect_MonthUnit"></sys:String>
+    <x:Static Member="sys:String.Empty" x:Key="Str_DateSelect_YearUnit"/>
+    <x:Static Member="sys:String.Empty" x:Key="Str_DateSelect_MonthUnit"/>
     <sys:String x:Key="Str_DateSelect_Mon">M</sys:String>
     <sys:String x:Key="Str_DateSelect_Tue">T</sys:String>
     <sys:String x:Key="Str_DateSelect_Wed">W</sys:String>

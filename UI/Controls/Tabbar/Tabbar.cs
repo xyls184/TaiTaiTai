@@ -54,7 +54,16 @@ namespace UI.Controls.Tabbar
             }
         }
         public static readonly DependencyProperty DataProperty =
-            DependencyProperty.Register("Data", typeof(ObservableCollection<string>), typeof(Tabbar));
+            DependencyProperty.Register("Data", typeof(ObservableCollection<string>), typeof(Tabbar), new PropertyMetadata(null, new PropertyChangedCallback(OnDataChanged)));
+
+        private static void OnDataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var control = d as Tabbar;
+            if (control != null && e.NewValue != e.OldValue)
+            {
+                control.Render();
+            }
+        }
 
 
         //private StackPanel ItemsPanel;
@@ -107,12 +116,12 @@ namespace UI.Controls.Tabbar
                         SelectedIndex = index;
                     }
                 };
-                if (Data.IndexOf(item) == Data.Count - 1)
+                if (col == Data.Count - 1)
                 {
                     control.Loaded += (e, c) =>
                     {
                         ActiveBlock.Width = control.ActualWidth;
-                        ScrollToActive();
+                        ScrollToActive(SelectedIndex);
                         Reset();
                     };
                 }
@@ -126,6 +135,10 @@ namespace UI.Controls.Tabbar
 
         private void Render()
         {
+            if (ItemsContainer == null)
+            {
+                return;
+            }
             if (Data != null)
             {
                 ItemsContainer.Children.Clear();
@@ -190,9 +203,13 @@ namespace UI.Controls.Tabbar
         #endregion
         private void ScrollToActive(int oldSelectedIndex = 0)
         {
-            if (oldSelectedIndex > ItemsDictionary.Count || ItemsDictionary.Count == 0 || !IsLoaded)
+            if (ItemsDictionary.Count == 0 || !IsLoaded || SelectedIndex < 0 || SelectedIndex >= ItemsDictionary.Count)
             {
                 return;
+            }
+            if (oldSelectedIndex < 0 || oldSelectedIndex >= ItemsDictionary.Count)
+            {
+                oldSelectedIndex = SelectedIndex;
             }
             //  获取选中项
             var item = ItemsDictionary[SelectedIndex];
@@ -218,7 +235,10 @@ namespace UI.Controls.Tabbar
             if (oldSelectedIndex != SelectedIndex)
             {
                 Storyboard.SetTarget(oldFontColorAnimation, oldSelectedItem);
-                storyboard.Children.Add(oldFontColorAnimation);
+                if (!storyboard.Children.Contains(oldFontColorAnimation))
+                {
+                    storyboard.Children.Add(oldFontColorAnimation);
+                }
             }
             else
             {
@@ -229,15 +249,20 @@ namespace UI.Controls.Tabbar
 
         private void Reset()
         {
-            Storyboard storyboard = new Storyboard();
+            if (ItemsContainer == null || SelectedIndex < 0 || SelectedIndex >= ItemsContainer.Children.Count)
+            {
+                return;
+            }
 
             foreach (var item in ItemsContainer.Children)
             {
                 if (item != ItemsContainer.Children[SelectedIndex])
                 {
                     var text = item as TextBlock;
-                    text.Foreground = UI.Base.Color.Colors.GetFromString("#ccc");
-
+                    if (text != null)
+                    {
+                        text.Foreground = UI.Base.Color.Colors.GetFromString("#ccc");
+                    }
                 }
             }
 

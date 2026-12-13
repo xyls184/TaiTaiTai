@@ -176,7 +176,6 @@
     <sys:String x:Key="Str_Setting_MaintainDb">检查并压缩</sys:String>
 
     <sys:String x:Key="Str_Setting_AboutVersionPrefix">Tai 版本号 </sys:String>
-    <sys:String x:Key="Str_Setting_CheckUpdate">检查更新</sys:String>
     <sys:String x:Key="Str_Setting_BrowserPlugin">浏览器统计插件</sys:String>
     <sys:String x:Key="Str_Setting_OpenSourcePrefix">开源 </sys:String>
     <sys:String x:Key="Str_Setting_ReleasesPrefix">发布 </sys:String>

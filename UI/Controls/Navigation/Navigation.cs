@@ -303,11 +303,13 @@ namespace UI.Controls.Navigation
                 foreach (var ritem in e.NewItems)
                 {
                     var item = ritem as NavigationItemModel;
-                    var id = item.ID;
-                    ItemsDictionary[id].Icon = item.UnSelectedIcon;
-                    ItemsDictionary[id].Title = item.Title;
-                    ItemsDictionary[id].SelectedIcon = item.SelectedIcon;
-
+                    if (item != null && ItemsDictionary.ContainsKey(item.ID))
+                    {
+                        var id = item.ID;
+                        ItemsDictionary[id].Icon = item.UnSelectedIcon;
+                        ItemsDictionary[id].Title = item.Title;
+                        ItemsDictionary[id].SelectedIcon = item.SelectedIcon;
+                    }
                 }
             }
         }

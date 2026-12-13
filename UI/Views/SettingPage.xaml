@@ -16,7 +16,7 @@
     <StackPanel Margin="20">
 
         <TextBlock Text="{DynamicResource Str_Setting_Title}" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,20"/>
-        <Tabbar:Tabbar Width="390" HorizontalAlignment="Left" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}"/>
+        <Tabbar:Tabbar Width="460" HorizontalAlignment="Left" Data="{Binding TabbarData}" SelectedIndex="{Binding TabbarSelectedIndex,Mode=TwoWay}"/>
 
         <TabControl 
                 SelectedIndex="{Binding TabbarSelectedIndex}"
@@ -282,7 +282,6 @@
                             <TextBlock VerticalAlignment="Center">
                                 <Run Text="{DynamicResource Str_Setting_AboutVersionPrefix}"/><Run Text="{Binding Version}"/>
                             </TextBlock>
-                            <Btn:Button Visibility="{Binding CheckUpdateBtnVisibility}" Command="{Binding CheckUpdate}" Margin="20,0,0,0" VerticalAlignment="Center" MinWidth="120" Padding="14,0" Icon="SetlockScreen" Content="{DynamicResource Str_Setting_CheckUpdate}"/>
                         </StackPanel>
                         <TextBlock Margin="0,30,0,0">
                                 <Hyperlink Command="{Binding OpenURL}" CommandParameter="https://github.com/Planshit/Tai/discussions/279"><Run Text="{DynamicResource Str_Setting_BrowserPlugin}"/></Hyperlink>

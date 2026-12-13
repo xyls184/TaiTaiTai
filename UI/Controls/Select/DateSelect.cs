@@ -178,14 +178,26 @@ namespace UI.Controls.Select
             SelectedDay = Date.Date;
             mouseProc = HookCallback;
 
+            Loaded += DateSelect_Loaded;
             Unloaded += DateSelect_Unloaded;
             MouseLeftButtonUp += Select_MouseLeftButtonUp;
         }
 
+        private void DateSelect_Loaded(object sender, RoutedEventArgs e)
+        {
+            L10n.LanguageChanged -= OnLanguageChanged;
+            L10n.LanguageChanged += OnLanguageChanged;
+            UpdateDateStr();
+        }
 
+        private void OnLanguageChanged(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(UpdateDateStr));
+        }
 
         private void DateSelect_Unloaded(object sender, RoutedEventArgs e)
         {
+            L10n.LanguageChanged -= OnLanguageChanged;
             if (hook != IntPtr.Zero)
             {
                 Win32API.UnhookWindowsHookEx(hook);

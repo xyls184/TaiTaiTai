@@ -161,13 +161,14 @@ namespace Core.Servicers.Instances
                     }
                 }
 
-                ConfigChanged?.Invoke(oldConfig ?? config, config);
-
+                var prevConfig = oldConfig ?? config;
                 CopyToOldConfig();
+
+                ConfigChanged?.Invoke(prevConfig, config);
             }
             catch (Exception ex)
             {
-                Logger.Error(ex.Message);
+                Logger.Error(ex.ToString());
             }
         }
 

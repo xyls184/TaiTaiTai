@@ -59,7 +59,9 @@ namespace UI.ViewModels
             };
             for (int i = 0; i < Items.Count && i < titles.Length; i++)
             {
-                Items[i].Title = titles[i];
+                var item = Items[i];
+                item.Title = titles[i];
+                Items[i] = item;
             }
         }
 

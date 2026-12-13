@@ -154,7 +154,7 @@ namespace UI.Servicers
                     return;
                 }
                 var oldLangs = MergedDictionaries
-                    .Where(m => m.Source != null && m.Source.OriginalString.Contains("/Resources/Lang/"))
+                    .Where(m => m.Source != null && m.Source.OriginalString.IndexOf("/Resources/Lang/", StringComparison.OrdinalIgnoreCase) >= 0)
                     .ToList();
                 foreach (var oldLang in oldLangs)
                 {
@@ -217,7 +217,7 @@ namespace UI.Servicers
             //清除旧主题
             if (this.themeName != null)
             {
-                var oldStyles = MergedDictionaries.Where(m => m.Source.OriginalString.Contains(this.themeName) || m.Source.OriginalString.Contains("Generic")).ToList();
+                var oldStyles = MergedDictionaries.Where(m => m.Source != null && (m.Source.OriginalString.Contains(this.themeName) || m.Source.OriginalString.Contains("Generic"))).ToList();
                 if (oldStyles != null)
                 {
                     foreach (var oldStyle in oldStyles)

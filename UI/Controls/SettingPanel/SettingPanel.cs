@@ -215,14 +215,7 @@ namespace UI.Controls.SettingPanel
         /// </summary>
         private void RenderSinglePanel()
         {
-            configData = Activator.CreateInstance(Data.GetType());
-            foreach (PropertyInfo prop in Data.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
-            {
-                if (prop.CanRead && prop.CanWrite)
-                {
-                    prop.SetValue(configData, prop.GetValue(Data, null), null);
-                }
-            }
+            configData = CloneConfigObject(Data);
 
             // 遍历方法特性
             foreach (PropertyInfo pi in Data.GetType().GetProperties())
@@ -356,6 +349,28 @@ namespace UI.Controls.SettingPanel
             return uIElement;
         }
 
+        private static object CloneConfigObject(object source)
+        {
+            object clone = Activator.CreateInstance(source.GetType());
+            foreach (PropertyInfo prop in source.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (prop.CanRead && prop.CanWrite)
+                {
+                    prop.SetValue(clone, prop.GetValue(source, null), null);
+                }
+            }
+            return clone;
+        }
+
+        private void CommitSingleConfigChange(PropertyInfo pi, object value)
+        {
+            var updated = CloneConfigObject(configData ?? Data);
+            pi.SetValue(updated, value);
+            configData = updated;
+            isCanRender = false;
+            Data = configData;
+        }
+
         /// <summary>
         /// 渲染颜色选择配置项
         /// </summary>
@@ -368,9 +383,7 @@ namespace UI.Controls.SettingPanel
             control.Color = (string)pi.GetValue(Data);
             control.OnSelected += (e, c) =>
             {
-                pi.SetValue(configData, control.Color);
-                isCanRender = false;
-                Data = configData;
+                CommitSingleConfigChange(pi, control.Color);
             };
 
             var item = new SettingPanelItem();
@@ -412,10 +425,7 @@ namespace UI.Controls.SettingPanel
             control.Tag = this;
             control.OnSelectedItemChanged += (e, c) =>
             {
-                pi.SetValue(configData, control.SelectedItem.Data);
-
-                isCanRender = false;
-                Data = configData;
+                CommitSingleConfigChange(pi, control.SelectedItem.Data);
             };
             //var inputControl = new Toggle.Toggle();
             //inputControl.ToggleChanged += (e, c) =>
@@ -441,10 +451,7 @@ namespace UI.Controls.SettingPanel
             inputControl.OffText = L10n.T("关", "Off");
             inputControl.ToggleChanged += (e, c) =>
             {
-                pi.SetValue(configData, inputControl.IsChecked);
-
-                isCanRender = false;
-                Data = configData;
+                CommitSingleConfigChange(pi, inputControl.IsChecked);
             };
 
             inputControl.IsChecked = (bool)pi.GetValue(Data);
@@ -471,10 +478,7 @@ namespace UI.Controls.SettingPanel
                     {
                         newData.Add(item.ToString());
                     }
-                    pi.SetValue(configData, newData);
-
-                    isCanRender = false;
-                    Data = configData;
+                    CommitSingleConfigChange(pi, newData);
                 };
             };
             listControl.Margin = new Thickness(15, 0, 15, 10);
